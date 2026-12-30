@@ -55,6 +55,7 @@ int Evaluate(CGameWorld &Source, int LocalId, CNetObj_PlayerInput Input, int Tic
 {
 	CGameWorld World;
 	World.CopyWorld(&Source, CGameWorld::ECopyMode::MOVEMENT_SIMULATION);
+	World.m_LocalClientId = LocalId;
 	World.m_WorldConfig.m_PredictTiles = true;
 	World.m_WorldConfig.m_PredictDDRace = true;
 	World.m_WorldConfig.m_PredictFreeze = 1;
