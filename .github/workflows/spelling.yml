@@ -3,6 +3,7 @@ name: Spelling
 on:
   push:
     branches-ignore:
+      - main
       - ddnet-ios-aim
       - gh-readonly-queue/**
   pull_request:

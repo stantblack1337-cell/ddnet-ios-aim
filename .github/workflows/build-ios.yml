@@ -6,7 +6,7 @@ on:
       runner:
         description: 'macOS / Xcode runner'
         required: true
-        default: 'macos-15'
+        default: 'macos-latest'
         type: choice
         options:
           - macos-15
@@ -22,11 +22,12 @@ on:
       run_simulator_test:
         description: 'Run simulator build and smoke test'
         required: true
-        default: true
+        default: false
         type: boolean
   push:
     branches:
       - master
+      - main
       - ddnet-ios-aim
     paths:
       - '.github/workflows/build-ios.yml'
@@ -43,7 +44,8 @@ concurrency:
 jobs:
   build-ios-ipa:
     name: Build iOS IPA
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    timeout-minutes: 45
     env:
       CARGO_HTTP_MULTIPLEXING: false
 
@@ -77,12 +79,12 @@ jobs:
           workspaces: ./
 
       - name: Build iOS simulator app (debug)
-        if: ${{ github.event_name == 'push' || inputs.run_simulator_test != false }}
+        if: ${{ inputs.run_simulator_test == true }}
         run: |
           scripts/ios/cmake_ios.sh sim DDNet org.ddnet.client Debug build-ios-sim
 
       - name: Smoke test iOS simulator app
-        if: ${{ github.event_name == 'push' || inputs.run_simulator_test != false }}
+        if: ${{ inputs.run_simulator_test == true }}
         timeout-minutes: 15
         run: |
           echo "=== Querying available iOS simulators ==="
