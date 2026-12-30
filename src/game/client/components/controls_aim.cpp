@@ -41,7 +41,8 @@ void CControls::ApplyAim()
 			return;
 		Range = std::min(Range, static_cast<float>(Tuning.m_HookLength));
 		Speed = static_cast<float>(Tuning.m_HookFireSpeed) * static_cast<float>(SERVER_TICK_SPEED);
-		Lifetime = Speed > 0.0f ? Range / Speed : 0.0f;
+		Offset = CCharacterCore::PhysicalSize() * 1.5f;
+		Lifetime = Speed > 0.0f ? std::max(Range - Offset, 0.0f) / Speed : 0.0f;
 	}
 	else if(Weapon == WEAPON_GUN || Weapon == WEAPON_GRENADE)
 	{

@@ -13,6 +13,8 @@ int main()
 	assert(Aim::Intercept(vec2(300, 30), vec2(50, -20), 1000, 7, 2, Aim::MuzzleOffset, Direction, Flight));
 	const vec2 Grenade = Direction * (Aim::MuzzleOffset + 1000 * Flight) + vec2(0, 7.0f / 10000 * 1000 * 1000 * Flight * Flight);
 	assert(distance(Grenade, vec2(300, 30) + vec2(50, -20) * Flight) < 0.01f);
+	assert(Aim::Intercept(vec2(300, 0), vec2(0, 50), 4000, 0, (380.0f - 42.0f) / 4000, 42, Direction, Flight));
+	assert(distance(Direction * (42 + 4000 * Flight), vec2(300, 0) + vec2(0, 50) * Flight) < 0.01f);
 	assert(!Aim::Intercept(vec2(500, 0), vec2(3000, 0), 1000, 0, 2, 0, Direction, Flight));
 	assert(!Aim::Intercept(vec2(500, 0), vec2(0, 0), 0, 0, 2, 0, Direction, Flight));
 	assert(!Aim::Intercept(vec2(500, 0), vec2(0, 0), 1000, 0, 0.1f, 0, Direction, Flight));
