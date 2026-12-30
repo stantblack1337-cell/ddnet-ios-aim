@@ -1,0 +1,30 @@
+name: Publish verified IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - name: Download successful build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ddnet-ios-ipa
+          path: ipa-artifact
+          run-id: 52842307322
+          github-token: ${{ github.token }}
+
+      - name: Verify IPA and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          echo 'a046d86a2488b1bb8e3e2a41292322fec9dcf074b4d22fdaa225eb040cf17c10  ipa-artifact/DDNet.ipa' | shasum -a 256 -c -
+          gh release upload ios-aim-b116208 ipa-artifact/DDNet.ipa --clobber
+          gh release edit ios-aim-b116208 --draft=false --latest
