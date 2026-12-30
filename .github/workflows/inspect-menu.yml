@@ -1,0 +1,47 @@
+name: Inspect native control menu
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Prepare simulator target
+        run: |
+          rustup target add x86_64-apple-ios
+          xcodebuild -version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-bin: false
+      - name: Build native simulator application
+        run: scripts/ios/cmake_ios.sh sim DDNet org.ddnet.client Debug build-menu-sim
+      - name: Capture the five native menu pages
+        timeout-minutes: 12
+        run: |
+          mkdir -p menu-review
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(v["udid"] for vs in d.values() for v in vs if v.get("isAvailable",True) and "iPhone" in v.get("name","")))')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build-menu-sim/Debug-iphonesimulator/DDNet.app
+          for PAGE in 0 1 2 3 4; do
+            xcrun simctl terminate "$UDID" org.ddnet.client || true
+            xcrun simctl launch "$UDID" org.ddnet.client 'cl_show_welcome 0' 'cl_skip_start_menu 1' "assist_menu $PAGE"
+            sleep 10
+            xcrun simctl io "$UDID" screenshot "menu-review/page-$PAGE.png"
+          done
+          CONTAINER=$(xcrun simctl get_app_container "$UDID" org.ddnet.client data)
+          find "$CONTAINER/Documents" -name '*.log' -type f -exec cp {} menu-review/ \;
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: menu-review
+          path: menu-review/
+          if-no-files-found: warn

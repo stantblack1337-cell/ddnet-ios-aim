@@ -2657,6 +2657,9 @@ if(CLIENT)
     components/controls.cpp
     components/controls_aim.cpp
     components/controls_hammer.cpp
+    components/controls_laser.cpp
+    components/controls_avoid.cpp
+    components/avoid_helpers.h
     components/controls_visuals.cpp
     components/hammer_helpers.h
     components/aim_math.h

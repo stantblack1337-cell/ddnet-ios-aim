@@ -47,6 +47,8 @@ bool CControls::ApplyAutoHammer()
 			continue;
 		vec2 Direction;
 		const vec2 NextTarget = pTarget->Core()->m_Pos + pTarget->Core()->m_Vel;
+		if(!Aim::InFov(m_aMousePos[Dummy], NextTarget - NextOrigin, static_cast<float>(g_Config.m_ClHammerFov)))
+			continue;
 		if(!Assist::HammerTarget(NextOrigin, NextTarget, static_cast<float>(g_Config.m_ClHammerRadius), CCharacterCore::PhysicalSize(), Direction))
 			continue;
 		BestDistance = Distance;

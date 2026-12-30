@@ -78,6 +78,8 @@ jobs:
           build-aim-test/aim-math-test
           c++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/hammer.cpp -o build-aim-test/hammer-test
           build-aim-test/hammer-test
+          c++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/assist.cpp -o build-aim-test/assist-test
+          build-aim-test/assist-test
           python3 tests/touch_config.py
 
       - name: Cache Rust dependencies

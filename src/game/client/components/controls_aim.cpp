@@ -35,6 +35,8 @@ void CControls::ApplyAim()
 	float Range = static_cast<float>(g_Config.m_ClAimRange);
 	float Speed = 0.0f, Curvature = 0.0f, Lifetime = 0.0f, Offset = 0.0f;
 	const int Weapon = pGame->m_Snap.m_pLocalCharacter->m_Weapon;
+	if(Weapon == WEAPON_LASER && !Hook)
+		return;
 	if(Hook)
 	{
 		if(!static_cast<float>(Tuning.m_PlayerHooking) || pGame->m_PredictedChar.m_Solo || pGame->m_PredictedChar.m_HookHitDisabled)

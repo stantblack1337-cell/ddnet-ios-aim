@@ -19,6 +19,17 @@ inline float AngularDistance(vec2 A, vec2 B)
 	return std::abs(std::atan2(A.x * B.y - A.y * B.x, dot(A, B)));
 }
 
+inline bool InFov(vec2 Reference, vec2 Candidate, float Degrees)
+{
+	if(!std::isfinite(Degrees) || Degrees <= 0.0f || !std::isfinite(length(Candidate)))
+		return false;
+	if(Degrees >= 360.0f || length(Candidate) < MinDistance)
+		return true;
+	if(length(Reference) < MinDistance)
+		Reference = vec2(1.0f, 0.0f);
+	return AngularDistance(Reference, Candidate) <= Degrees * PI / 360.0f;
+}
+
 // Solve |target(t) - gravity(t)| = muzzle offset + speed*t.
 // The first sign change selects the faster, lower ballistic arc.
 inline bool Intercept(vec2 Delta, vec2 Velocity, float Speed, float Curvature,

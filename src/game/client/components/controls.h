@@ -4,6 +4,7 @@
 #define GAME_CLIENT_COMPONENTS_CONTROLS_H
 
 #include "hammer_helpers.h"
+#include "avoid_helpers.h"
 
 #include <base/vmath.h>
 
@@ -60,6 +61,17 @@ public:
 private:
 	void ApplyAim();
 	bool ApplyAutoHammer();
+	bool ApplyLaserAim();
+	void ApplyAvoidFreeze();
+	int m_aLaserTarget[NUM_DUMMIES] = {-1, -1};
+	int m_aAvoidEvalTick[NUM_DUMMIES] = {-1, -1};
+	CNetObj_PlayerInput m_aAvoidInput[NUM_DUMMIES]{};
+	int m_aAvoidDirection[NUM_DUMMIES]{};
+	int m_aAvoidJump[NUM_DUMMIES]{};
+	bool m_aAvoidChanged[NUM_DUMMIES]{};
+	vec2 m_aAvoidOrigin[NUM_DUMMIES]{};
+	vec2 m_aaAvoidPath[NUM_DUMMIES][Assist::MaxFreezeTicks + 1]{};
+	int m_aAvoidPathCount[NUM_DUMMIES]{};
 	Assist::CFireComposer m_aHammerFire[NUM_DUMMIES];
 	int64_t m_aNextHammerTime[NUM_DUMMIES]{};
 	int m_aAimTarget[NUM_DUMMIES] = {-1, -1};

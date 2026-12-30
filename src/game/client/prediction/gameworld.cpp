@@ -666,15 +666,19 @@ void CGameWorld::NetObjEnd()
 	}
 }
 
-void CGameWorld::CopyWorld(CGameWorld *pFrom)
+void CGameWorld::CopyWorld(CGameWorld *pFrom, ECopyMode Mode)
 {
 	if(pFrom == this || !pFrom)
 		return;
 	m_IsValidCopy = false;
-	m_pParent = pFrom;
-	if(m_pParent->m_pChild && m_pParent->m_pChild != this)
-		m_pParent->m_pChild->m_IsValidCopy = false;
-	pFrom->m_pChild = this;
+	const bool Linked = Mode == ECopyMode::LINKED;
+	m_pParent = Linked ? pFrom : nullptr;
+	if(Linked)
+	{
+		if(m_pParent->m_pChild && m_pParent->m_pChild != this)
+			m_pParent->m_pChild->m_IsValidCopy = false;
+		pFrom->m_pChild = this;
+	}
 
 	m_GameTick = pFrom->m_GameTick;
 	m_pCollision = pFrom->m_pCollision;
@@ -683,7 +687,10 @@ void CGameWorld::CopyWorld(CGameWorld *pFrom)
 	m_pMapBugs = pFrom->m_pMapBugs;
 	m_Teams = pFrom->m_Teams;
 	m_Core.m_vSwitchers = pFrom->m_Core.m_vSwitchers;
-	m_PredictedEvents = pFrom->m_PredictedEvents;
+	if(Linked)
+		m_PredictedEvents = pFrom->m_PredictedEvents;
+	else
+		m_PredictedEvents.clear();
 	// delete the previous entities
 	Clear();
 	for(int i = 0; i < MAX_CLIENTS; i++)
@@ -694,6 +701,8 @@ void CGameWorld::CopyWorld(CGameWorld *pFrom)
 	// copy and add the new entities
 	for(int Type = 0; Type < NUM_ENTTYPES; Type++)
 	{
+		if(!Linked && Type != ENTTYPE_CHARACTER)
+			continue;
 		for(CEntity *pEnt = pFrom->FindLast(Type); pEnt; pEnt = pEnt->TypePrev())
 		{
 			CEntity *pCopy = nullptr;
@@ -711,8 +720,11 @@ void CGameWorld::CopyWorld(CGameWorld *pFrom)
 				pCopy = new CPlasma(*((CPlasma *)pEnt));
 			if(pCopy)
 			{
-				pCopy->m_pParent = pEnt;
-				pEnt->m_pChild = pCopy;
+				pCopy->m_pParent = Linked ? pEnt : nullptr;
+				if(Linked)
+					pEnt->m_pChild = pCopy;
+				else
+					pCopy->m_pChild = nullptr;
 				this->InsertEntity(pCopy);
 			}
 		}

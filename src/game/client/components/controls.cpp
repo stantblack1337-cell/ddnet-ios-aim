@@ -52,7 +52,10 @@ void CControls::ResetInput(int Dummy)
 	m_aInputData[Dummy] = m_aLastData[Dummy];
 	m_aHammerFire[Dummy].Reset(m_aInputData[Dummy].m_Fire);
 	m_aNextHammerTime[Dummy] = 0;
-	m_aAimTarget[Dummy] = m_aHammerTarget[Dummy] = -1;
+	m_aAvoidEvalTick[Dummy] = -1;
+	m_aAvoidPathCount[Dummy] = 0;
+	m_aAvoidChanged[Dummy] = false;
+	m_aAimTarget[Dummy] = m_aHammerTarget[Dummy] = m_aLaserTarget[Dummy] = -1;
 
 	m_aInputDirectionLeft[Dummy] = 0;
 	m_aInputDirectionRight[Dummy] = 0;
@@ -191,14 +194,16 @@ void CControls::OnMessage(int Msg, void *pRawMsg)
 int CControls::SnapInput(int *pData)
 {
 	const int Dummy = g_Config.m_ClDummy;
-	m_aAimTarget[Dummy] = m_aHammerTarget[Dummy] = -1;
+	m_aAimTarget[Dummy] = m_aHammerTarget[Dummy] = m_aLaserTarget[Dummy] = -1;
 	struct CManualFireRestore
 	{
 		int &m_Fire;
+		int &m_Jump;
 		int m_Manual;
+		int m_ManualJump;
 		bool m_Active = false;
-		~CManualFireRestore() { if(m_Active) m_Fire = m_Manual; }
-	} Restore{m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Fire};
+		~CManualFireRestore() { if(m_Active) { m_Fire = m_Manual; m_Jump = m_ManualJump; } }
+	} Restore{m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Jump, m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Jump};
 	auto ComposeFire = [&]() {
 		m_aHammerFire[Dummy].Begin(Restore.m_Manual, INPUT_STATE_MASK);
 		m_aInputData[Dummy].m_Fire = m_aHammerFire[Dummy].Counter();
@@ -274,19 +279,20 @@ int CControls::SnapInput(int *pData)
 			m_aMousePos[g_Config.m_ClDummy].x = 1;
 		}
 
-		if(!g_Config.m_DbgStress)
-		{
-			ComposeFire();
-			if(!ApplyAutoHammer())
-				ApplyAim();
-		}
-
 		// set direction
 		m_aInputData[g_Config.m_ClDummy].m_Direction = 0;
 		if(m_aInputDirectionLeft[g_Config.m_ClDummy] && !m_aInputDirectionRight[g_Config.m_ClDummy])
 			m_aInputData[g_Config.m_ClDummy].m_Direction = -1;
 		if(!m_aInputDirectionLeft[g_Config.m_ClDummy] && m_aInputDirectionRight[g_Config.m_ClDummy])
 			m_aInputData[g_Config.m_ClDummy].m_Direction = 1;
+
+		if(!g_Config.m_DbgStress)
+		{
+			ComposeFire();
+			ApplyAvoidFreeze();
+			if(!ApplyAutoHammer() && !ApplyLaserAim())
+				ApplyAim();
+		}
 
 		// dummy copy moves
 		if(g_Config.m_ClDummyCopyMoves)

@@ -2791,3 +2791,111 @@ Tap a color to edit hue and opacity.
 
 Settings saved when closing menu.
 == Сохраняются при закрытии меню.
+
+TARGETING
+== НАВЕДЕНИЕ
+
+LIMITS
+== ПРЕДЕЛЫ
+
+FOV
+== FOV
+
+Laser uses its own settings.
+== Лазер настраивается отдельно.
+
+Hold fire or launch hook.
+== Работает при стрельбе или хуке.
+
+LASER TARGETING
+== НАВЕДЕНИЕ ЛАЗЕРА
+
+Silent laser aim
+== Silent-аим лазера
+
+One-tick target prediction
+== Упреждение на один тик
+
+Show laser FOV
+== Показывать FOV лазера
+
+Manual fire. Crosshair stays manual.
+== Стрельба вручную, прицел не двигается.
+
+LASER LIMITS
+== ПРЕДЕЛЫ ЛАЗЕРА
+
+Laser FOV
+== FOV лазера
+
+Laser range
+== Дальность лазера
+
+Server reach and walls still apply.
+== Дальность и стены задаёт сервер.
+
+AUTO HAMMER
+== АВТО-МОЛОТОК
+
+Show activation zone
+== Показывать зону удара
+
+Direction follows your manual aim.
+== Сектор следует за твоим прицелом.
+
+HAMMER ZONE
+== ЗОНА МОЛОТКА
+
+Sector angle
+== Угол сектора
+
+360° selects every direction.
+== 360° — удары во все стороны.
+
+AVOID FREEZE
+== AVOID FREEZE
+
+Enable avoid freeze
+== Включить avoid freeze
+
+Allow counter-steering
+== Разрешить контрдвижение
+
+Allow automatic jump
+== Разрешить автопрыжок
+
+Work while hooking
+== Работать при использовании хука
+
+Show prediction path
+== Показывать прогноз пути
+
+Ordinary movement inputs only.
+== Только обычное управление игроком.
+
+PREDICTION
+== ПРОГНОЗ
+
+Lookahead
+== Горизонт прогноза
+
+Safety margin
+== Запас до фриза
+
+Brake mode is used by default.
+== По умолчанию — только торможение.
+
+Cannot rescue every falling path.
+== Не спасает от любого падения.
+
+OVERLAYS
+== ОТОБРАЖЕНИЕ
+
+COLORS
+== ЦВЕТА
+
+Laser color
+== Цвет лазера
+
+Prediction color
+== Цвет прогноза

@@ -48,7 +48,7 @@ jobs:
           BUILD_COMMIT=$(gh run view "$BUILD_RUN" --json headSha --jq .headSha)
           unzip -p ipa-artifact/DDNet.ipa Payload/DDNet.app/data/touch_controls.json > ipa-artifact/touch_controls.json
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --draft --target "$BUILD_COMMIT" --title 'DDNet iOS — Touch Menu, Aim, Visuals, Hammer 360' --notes "Build: https://github.com/$GH_REPO/actions/runs/$BUILD_RUN"
+            gh release create "$RELEASE_TAG" --draft --target "$BUILD_COMMIT" --title 'DDNet iOS — Control' --notes "Build: https://github.com/$GH_REPO/actions/runs/$BUILD_RUN"
           fi
           gh release upload "$RELEASE_TAG" ipa-artifact/DDNet.ipa ipa-artifact/touch_controls.json --clobber
           gh release edit "$RELEASE_TAG" --draft=false --latest
