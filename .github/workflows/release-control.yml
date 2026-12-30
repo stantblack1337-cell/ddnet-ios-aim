@@ -1,0 +1,79 @@
+name: Deliver Control IPA
+
+on:
+  workflow_run:
+    workflows: ['Build iOS Client (IPA)']
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: release-control-7fe9c84
+  cancel-in-progress: false
+
+jobs:
+  deliver:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_sha == '7fe9c849b0250112b94677cf2814c679b3249719'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ddnet-ios-ipa
+          path: ipa-artifact
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Validate device package
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, plistlib, struct, zipfile
+          from pathlib import Path
+          p = Path('ipa-artifact/DDNet.ipa')
+          root = 'Payload/DDNet.app/'
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              info = plistlib.loads(z.read(root + 'Info.plist'))
+              assert info['CFBundleIdentifier'] == 'org.ddnet.client'
+              binary = z.read(root + info['CFBundleExecutable'])
+              magic, cpu, subtype, kind = struct.unpack_from('<4I', binary)
+              assert (magic, cpu, kind) == (0xfeedfacf, 0x100000c, 2)
+              for key in ('+assist_menu', 'cl_hammer_fov', 'cl_laser_aim', 'cl_laser_fov', 'cl_avoid_freeze', 'DDNET  /  CONTROL'):
+                  assert key.encode() in binary, key
+              touch = z.read(root + 'data/touch_controls.json')
+              buttons = json.loads(touch)['touch-buttons']
+              assert len(buttons) == 21
+              assert sum(b['behavior'].get('command') == '+assist_menu' for b in buttons) == 1
+              Path('ipa-artifact/touch_controls.json').write_bytes(touch)
+          with p.open('rb') as f:
+              digest = hashlib.file_digest(f, 'sha256').hexdigest()
+          Path('ipa-artifact/SHA256SUMS').write_text(digest + '  DDNet.ipa\n')
+          print('Verified arm64 Control IPA:', digest)
+          PY
+      - name: Publish verified package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUILD_RUN: ${{ github.event.workflow_run.id }}
+          BUILD_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          TAG=ios-control-7fe9c84
+          cat > release-notes.md <<EOF
+          Отдельное графитовое меню: Aim, Laser, Hammer, Movement, Visuals.
+          Молоток: сектор 1–360° и радиус. Silent laser: собственные FOV, дальность и прогноз.
+          Avoid freeze: торможение, опциональные подруливание/прыжок, горизонт прогноза и запас.
+          Сохранены исходные touch-кнопки; меню открывается кнопкой CHEAT.
+
+          Build: https://github.com/$GH_REPO/actions/runs/$BUILD_RUN
+          Commit: $BUILD_COMMIT
+          EOF
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --target "$BUILD_COMMIT" --title 'DDNet iOS — Control' --notes-file release-notes.md
+          fi
+          gh release upload "$TAG" ipa-artifact/DDNet.ipa ipa-artifact/touch_controls.json ipa-artifact/SHA256SUMS --clobber
+          gh release edit "$TAG" --draft=false --latest
