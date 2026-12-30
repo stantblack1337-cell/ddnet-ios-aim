@@ -50,6 +50,9 @@ void CControls::ResetInput(int Dummy)
 	m_aLastData[Dummy].m_Fire &= INPUT_STATE_MASK;
 	m_aLastData[Dummy].m_Jump = 0;
 	m_aInputData[Dummy] = m_aLastData[Dummy];
+	m_aHammerFire[Dummy].Reset(m_aInputData[Dummy].m_Fire);
+	m_aNextHammerTime[Dummy] = 0;
+	m_aAimTarget[Dummy] = m_aHammerTarget[Dummy] = -1;
 
 	m_aInputDirectionLeft[Dummy] = 0;
 	m_aInputDirectionRight[Dummy] = 0;
@@ -57,6 +60,7 @@ void CControls::ResetInput(int Dummy)
 
 void CControls::OnPlayerDeath()
 {
+	std::fill(std::begin(m_aNextHammerTime), std::end(m_aNextHammerTime), 0);
 	for(int &AmmoCount : m_aAmmoCount)
 		AmmoCount = 0;
 }
@@ -186,6 +190,20 @@ void CControls::OnMessage(int Msg, void *pRawMsg)
 
 int CControls::SnapInput(int *pData)
 {
+	const int Dummy = g_Config.m_ClDummy;
+	m_aAimTarget[Dummy] = m_aHammerTarget[Dummy] = -1;
+	struct CManualFireRestore
+	{
+		int &m_Fire;
+		int m_Manual;
+		bool m_Active = false;
+		~CManualFireRestore() { if(m_Active) m_Fire = m_Manual; }
+	} Restore{m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Fire};
+	auto ComposeFire = [&]() {
+		m_aHammerFire[Dummy].Begin(Restore.m_Manual, INPUT_STATE_MASK);
+		m_aInputData[Dummy].m_Fire = m_aHammerFire[Dummy].Counter();
+		Restore.m_Active = true;
+	};
 	// update player state
 	if(GameClient()->m_Chat.IsActive())
 		m_aInputData[g_Config.m_ClDummy].m_PlayerFlags = PLAYERFLAG_CHATTING;
@@ -225,6 +243,8 @@ int CControls::SnapInput(int *pData)
 	{
 		if(!GameClient()->m_GameInfo.m_BugDDRaceInput)
 			ResetInput(g_Config.m_ClDummy);
+		else
+			ComposeFire();
 
 		mem_copy(pData, &m_aInputData[g_Config.m_ClDummy], sizeof(m_aInputData[0]));
 
@@ -254,7 +274,12 @@ int CControls::SnapInput(int *pData)
 			m_aMousePos[g_Config.m_ClDummy].x = 1;
 		}
 
-		ApplyAim();
+		if(!g_Config.m_DbgStress)
+		{
+			ComposeFire();
+			if(!ApplyAutoHammer())
+				ApplyAim();
+		}
 
 		// set direction
 		m_aInputData[g_Config.m_ClDummy].m_Direction = 0;

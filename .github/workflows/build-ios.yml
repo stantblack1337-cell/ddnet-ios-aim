@@ -35,6 +35,8 @@ on:
     paths:
       - '.github/workflows/build-ios.yml'
       - 'scripts/ios/**'
+      - 'data/touch_controls.json'
+      - 'tests/**'
       - 'src/**'
       - 'CMakeLists.txt'
       - 'Cargo.toml'
@@ -69,11 +71,14 @@ jobs:
             rustup target add x86_64-apple-ios
           fi
 
-      - name: Test aim trajectory math
+      - name: Test aim, hammer and touch controls
         run: |
           mkdir -p build-aim-test
           c++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/aim_math.cpp -o build-aim-test/aim-math-test
           build-aim-test/aim-math-test
+          c++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/hammer.cpp -o build-aim-test/hammer-test
+          build-aim-test/hammer-test
+          python3 tests/touch_config.py
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2

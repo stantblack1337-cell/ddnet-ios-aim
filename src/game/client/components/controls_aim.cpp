@@ -61,6 +61,7 @@ void CControls::ApplyAim()
 	float BestAngle = static_cast<float>(g_Config.m_ClAimFov) * Aim::PI / 360.0f;
 	vec2 BestDirection;
 	bool Found = false;
+	int BestId = -1;
 	for(int Id = 0; Id < MAX_CLIENTS; ++Id)
 	{
 		if(Id == LocalId || !pGame->m_Snap.m_aCharacters[Id].m_Active || pGame->IsOtherTeam(Id))
@@ -105,9 +106,11 @@ void CControls::ApplyAim()
 		BestAngle = Angle;
 		BestDirection = Direction;
 		Found = true;
+		BestId = Id;
 	}
 	if(Found)
 	{
+		m_aAimTarget[Dummy] = BestId;
 		// Correct only the outgoing aim; keep the touch stick and camera under manual control.
 		const vec2 Target = BestDirection * std::max(length(Manual), 1.0f);
 		InputData.m_TargetX = static_cast<int>(std::round(Target.x));
@@ -115,35 +118,4 @@ void CControls::ApplyAim()
 		if(InputData.m_TargetX == 0 && InputData.m_TargetY == 0)
 			InputData.m_TargetX = 1;
 	}
-}
-
-void CControls::RenderAimFov()
-{
-	if(!g_Config.m_ClAimEnabled || !g_Config.m_ClAimShowFov ||
-		Client()->State() != IClient::STATE_ONLINE || !GameClient()->m_Snap.m_pLocalCharacter ||
-		GameClient()->m_Snap.m_SpecInfo.m_Active)
-		return;
-	const vec2 Manual = m_aMousePos[g_Config.m_ClDummy];
-	if(length(Manual) < Aim::MinDistance)
-		return;
-	const vec2 Origin = GameClient()->m_LocalCharacterPos;
-	const float Center = std::atan2(Manual.y, Manual.x);
-	const float Half = g_Config.m_ClAimFov * Aim::PI / 360.0f;
-	const float Radius = static_cast<float>(g_Config.m_ClAimRange);
-	auto Point = [&](float Angle) { return Origin + vec2(std::cos(Angle), std::sin(Angle)) * Radius; };
-	IGraphics::CLineItem aLines[Aim::ConeSteps + 2];
-	vec2 Previous = Point(Center - Half);
-	aLines[0] = IGraphics::CLineItem(Origin.x, Origin.y, Previous.x, Previous.y);
-	for(int Step = 1; Step <= Aim::ConeSteps; ++Step)
-	{
-		const vec2 Next = Point(Center - Half + 2.0f * Half * Step / Aim::ConeSteps);
-		aLines[Step] = IGraphics::CLineItem(Previous.x, Previous.y, Next.x, Next.y);
-		Previous = Next;
-	}
-	aLines[Aim::ConeSteps + 1] = IGraphics::CLineItem(Origin.x, Origin.y, Previous.x, Previous.y);
-	Graphics()->TextureClear();
-	Graphics()->LinesBegin();
-	Graphics()->SetColor(0.3f, 0.8f, 1.0f, 0.45f);
-	Graphics()->LinesDraw(aLines, Aim::ConeSteps + 2);
-	Graphics()->LinesEnd();
 }

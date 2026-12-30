@@ -3,6 +3,8 @@
 #ifndef GAME_CLIENT_COMPONENTS_CONTROLS_H
 #define GAME_CLIENT_COMPONENTS_CONTROLS_H
 
+#include "hammer_helpers.h"
+
 #include <base/vmath.h>
 
 #include <engine/client.h>
@@ -53,10 +55,15 @@ public:
 	int SnapInput(int *pData);
 	void ClampMousePos();
 	void ResetInput(int Dummy);
-	void RenderAimFov();
+	void RenderAssistVisuals();
 
 private:
 	void ApplyAim();
+	bool ApplyAutoHammer();
+	Assist::CFireComposer m_aHammerFire[NUM_DUMMIES];
+	int64_t m_aNextHammerTime[NUM_DUMMIES]{};
+	int m_aAimTarget[NUM_DUMMIES] = {-1, -1};
+	int m_aHammerTarget[NUM_DUMMIES] = {-1, -1};
 	static void ConKeyInputState(IConsole::IResult *pResult, void *pUserData);
 	static void ConKeyInputCounter(IConsole::IResult *pResult, void *pUserData);
 	static void ConKeyInputSet(IConsole::IResult *pResult, void *pUserData);

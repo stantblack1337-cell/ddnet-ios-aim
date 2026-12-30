@@ -47,6 +47,7 @@ static constexpr std::chrono::milliseconds BIND_REPEAT_INITIAL_DELAY = 250ms;
 static constexpr std::chrono::nanoseconds BIND_REPEAT_RATE = std::chrono::nanoseconds(1s) / 15;
 
 static constexpr const char *const CONFIGURATION_FILENAME = "touch_controls.json";
+static constexpr CTouchControls::CUnitRect ASSIST_MENU_BUTTON_RECT{500000, 15000, 170000, 85000};
 
 /* This is required for the localization script to find the labels of the default bind buttons specified in the configuration file:
 Localizable("Move left") Localizable("Move right") Localizable("Jump") Localizable("Prev. weapon") Localizable("Next weapon")
@@ -776,6 +777,28 @@ void CTouchControls::OnInit()
 	if(!LoadConfigurationFromFile(IStorage::TYPE_ALL))
 	{
 		Client()->AddWarning(SWarning(Localize("Error loading touch controls"), Localize("Could not load touch controls from file. See local console for details.")));
+		return;
+	}
+	if(g_Config.m_ClAssistTouchVersion == 0)
+	{
+		bool Found = false;
+		for(const auto &Button : m_vTouchButtons)
+		{
+			if(str_comp(Button.m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0 &&
+				str_comp(static_cast<const CBindTouchButtonBehavior *>(Button.m_pBehavior.get())->GetCommand(), "+assist_menu") == 0)
+				Found = true;
+		}
+		if(!Found)
+		{
+			auto *pButton = NewButton();
+			pButton->m_UnitRect = ASSIST_MENU_BUTTON_RECT;
+			pButton->m_pBehavior = std::make_unique<CBindTouchButtonBehavior>("CHEAT", CButtonLabel::EType::PLAIN, "+assist_menu");
+			pButton->UpdatePointers();
+			pButton->UpdateScreenFromUnitRect();
+			pButton->UpdateBackgroundCorners();
+		}
+		if(Found || SaveConfigurationToFile())
+			g_Config.m_ClAssistTouchVersion = 1;
 	}
 }
 

@@ -2692,3 +2692,102 @@ Always predict frozen players
 
 No country flags match your filter criteria
 == 
+
+Cheat
+== Чит
+
+Visuals
+== Визуалы
+
+Open Cheat menu
+== Открыть меню чита
+
+Aim assistance
+== Помощь в прицеливании
+
+Enable aim assistance
+== Включить аим
+
+Assist while firing
+== Аим при стрельбе
+
+Assist on hook launch
+== Аим при запуске хука
+
+Predict target movement
+== Упреждение движения цели
+
+FOV (degrees)
+== FOV (градусы)
+
+Aim range
+== Дальность аима
+
+Fire / launch hook to activate aim.
+== Аим включается при стрельбе или хуке.
+
+Auto hammer 360
+== Авто-молоток 360°
+
+Enable auto hammer
+== Включить авто-молоток
+
+Auto equip hammer
+== Автовыбор молотка
+
+Hammer radius
+== Радиус молотка
+
+Aims and swings in all directions.
+== Наведение и удар во все стороны.
+
+Server reach and reload still apply.
+== Дальность и задержку задаёт сервер.
+
+Disabled while frozen or in menus.
+== Не бьёт в заморозке и в меню.
+
+Enable visuals
+== Включить визуалы
+
+Show FOV cone
+== Показывать FOV
+
+Show hammer radius
+== Показывать радиус молотка
+
+Highlight selected target
+== Выделять выбранную цель
+
+Player boxes
+== Рамки игроков
+
+Lines to players
+== Линии к игрокам
+
+FOV color
+== Цвет FOV
+
+Hammer color
+== Цвет радиуса молотка
+
+Marker color
+== Цвет маркеров
+
+Menu colors
+== Цвета меню
+
+Accent color
+== Цвет акцента
+
+Background color
+== Цвет фона
+
+Reset colors
+== Сбросить цвета
+
+Tap a color to edit hue and opacity.
+== Нажми на цвет для его настройки.
+
+Settings saved when closing menu.
+== Сохраняются при закрытии меню.

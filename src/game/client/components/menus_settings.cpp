@@ -52,7 +52,7 @@ void CMenus::RenderSettings(CUIRect MainView)
 		Localize("DDNet"),
 		Localize("Assets"),
 		Localize("Credits"),
-		Localize("Aim")};
+		Localize("Cheat")};
 	static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
 
 	for(int i = 0; i < SETTINGS_LENGTH; i++)
@@ -124,7 +124,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 	else if(g_Config.m_UiSettingsPage == SETTINGS_AIM)
 	{
 		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_CONTROLS);
-		RenderSettingsAim(MainView);
+		CUIRect OpenButton;
+		MainView.HSplitTop(42.0f, &OpenButton, &MainView);
+		static CButtonContainer s_OpenAssist;
+		if(DoButton_Menu(&s_OpenAssist, Localize("Open Cheat menu"), 0, &OpenButton))
+			m_AssistQuickMenu = true;
 	}
 	else
 	{

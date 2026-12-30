@@ -2656,6 +2656,9 @@ if(CLIENT)
     components/console.h
     components/controls.cpp
     components/controls_aim.cpp
+    components/controls_hammer.cpp
+    components/controls_visuals.cpp
+    components/hammer_helpers.h
     components/aim_math.h
     components/controls.h
     components/countryflags.cpp

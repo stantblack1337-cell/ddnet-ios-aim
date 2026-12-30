@@ -2,6 +2,19 @@ name: Publish verified IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      build_run:
+        description: Successful IPA build run ID
+        required: true
+        type: string
+      release_tag:
+        description: Release tag
+        required: true
+        type: string
+      sha256:
+        description: Verified IPA SHA-256
+        required: true
+        type: string
 
 permissions:
   actions: read
@@ -17,14 +30,25 @@ jobs:
         with:
           name: ddnet-ios-ipa
           path: ipa-artifact
-          run-id: 52842307322
+          run-id: ${{ inputs.build_run }}
           github-token: ${{ github.token }}
 
       - name: Verify IPA and publish release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          BUILD_RUN: ${{ inputs.build_run }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          IPA_DIGEST: ${{ inputs.sha256 }}
         run: |
-          echo 'a046d86a2488b1bb8e3e2a41292322fec9dcf074b4d22fdaa225eb040cf17c10  ipa-artifact/DDNet.ipa' | shasum -a 256 -c -
-          gh release upload ios-aim-b116208 ipa-artifact/DDNet.ipa --clobber
-          gh release edit ios-aim-b116208 --draft=false --latest
+          [[ "$IPA_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$RELEASE_TAG" =~ ^[a-zA-Z0-9._-]+$ ]]
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          printf '%s  %s\n' "$IPA_DIGEST" 'ipa-artifact/DDNet.ipa' | shasum -a 256 -c -
+          BUILD_COMMIT=$(gh run view "$BUILD_RUN" --json headSha --jq .headSha)
+          unzip -p ipa-artifact/DDNet.ipa Payload/DDNet.app/data/touch_controls.json > ipa-artifact/touch_controls.json
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --draft --target "$BUILD_COMMIT" --title 'DDNet iOS — Touch Menu, Aim, Visuals, Hammer 360' --notes "Build: https://github.com/$GH_REPO/actions/runs/$BUILD_RUN"
+          fi
+          gh release upload "$RELEASE_TAG" ipa-artifact/DDNet.ipa ipa-artifact/touch_controls.json --clobber
+          gh release edit "$RELEASE_TAG" --draft=false --latest

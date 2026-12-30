@@ -141,6 +141,8 @@ protected:
 	int m_Popup;
 	bool m_ShowStart;
 	bool m_MenuActive;
+	bool m_AssistQuickMenu = false;
+	int m_AssistTab = 0;
 
 	bool m_DummyNamePlatePreview = false;
 
@@ -671,6 +673,7 @@ public:
 
 	void OnInterfacesInit(CGameClient *pClient) override;
 	void OnInit() override;
+	void OnConsoleInit() override;
 
 	void OnStateChange(int NewState, int OldState) override;
 	void OnWindowResize() override;

@@ -1037,6 +1037,29 @@ void CMenus::Render()
 		Screen.Margin(10.0f, &Screen);
 	}
 
+	if(m_AssistQuickMenu && m_Popup == POPUP_NONE &&
+		(ClientState == IClient::STATE_ONLINE || ClientState == IClient::STATE_DEMOPLAYBACK || ClientState == IClient::STATE_OFFLINE))
+	{
+		CUIRect Overlay = *Ui()->Screen();
+		Overlay.Draw(ColorRGBA(0.01f, 0.015f, 0.03f, 0.68f), IGraphics::CORNER_NONE, 0.0f);
+		CUIRect Window = Overlay;
+		Window.w = std::min(Overlay.w - 24.0f, 960.0f);
+		Window.h = std::min(Overlay.h - 24.0f, 520.0f);
+		Window.x = Overlay.x + (Overlay.w - Window.w) * 0.5f;
+		Window.y = Overlay.y + (Overlay.h - Window.h) * 0.5f;
+		CUIRect Shadow = Window;
+		Shadow.x -= 6.0f;
+		Shadow.y -= 6.0f;
+		Shadow.w += 12.0f;
+		Shadow.h += 12.0f;
+		Shadow.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.38f), IGraphics::CORNER_ALL, 18.0f);
+		Window.Draw(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClAssistAccentColor, true)).WithAlpha(0.5f), IGraphics::CORNER_ALL, 14.0f);
+		Window.Margin(1.5f, &Window);
+		RenderSettingsAim(Window);
+		Ui()->RenderPopupMenus();
+		return;
+	}
+
 	switch(ClientState)
 	{
 	case IClient::STATE_QUITTING:
@@ -2268,6 +2291,10 @@ void CMenus::PopupConfirmDemoReplaceVideo()
 
 void CMenus::SetActive(bool Active)
 {
+	if(!Active && m_MenuActive && m_AssistQuickMenu && !ConfigManager()->Save())
+		log_error("assist_menu", "Could not save assistance settings");
+	if(!Active)
+		m_AssistQuickMenu = false;
 	if(Active != m_MenuActive)
 	{
 		Ui()->SetHotItem(nullptr);
@@ -2328,6 +2355,7 @@ bool CMenus::OnInput(const IInput::CEvent &Event)
 
 void CMenus::OnStateChange(int NewState, int OldState)
 {
+	m_AssistQuickMenu = false;
 	// reset active item
 	Ui()->SetActiveItem(nullptr);
 

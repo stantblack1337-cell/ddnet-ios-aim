@@ -950,7 +950,7 @@ inline bool CPlayers::IsPlayerInfoAvailable(int ClientId) const
 
 void CPlayers::OnRender()
 {
-	GameClient()->m_Controls.RenderAimFov();
+	GameClient()->m_Controls.RenderAssistVisuals();
 
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
