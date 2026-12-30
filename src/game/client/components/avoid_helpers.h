@@ -7,6 +7,7 @@ constexpr int MaxFreezeTicks = 12;
 constexpr int MaxAvoidCandidates = 6;
 constexpr int MinAvoidGainTicks = 2;
 constexpr int MaxCrossedTiles = 32;
+constexpr int MaxSimulatedEntities = 256;
 constexpr float TileSize = 32.0f;
 constexpr float MaxHazardSearch = 512.0f;
 

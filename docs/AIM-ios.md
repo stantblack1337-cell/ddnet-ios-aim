@@ -20,7 +20,7 @@ Laser firing is controlled exclusively by its own enable switch, FOV (1–360 de
 
 ## Avoid freeze
 
-Uses isolated movement simulations of the engine's predicted characters and copied switch state. Simulation copies do not modify the source world's parent/child links, prediction caches or map. Only ordinary direction/jump inputs are adjusted; no position rewriting, teleporting or changes to freeze state are sent to the server.
+Uses isolated movement simulations of the engine's predicted characters and copied switch state. Simulation copies do not modify the source world's parent/child links, prediction caches or map. The final outgoing aim and held weapon actions are included in the forecast, with a 256-entity simulation budget. Only ordinary direction/jump inputs are adjusted; no position rewriting, teleporting or changes to freeze state are sent to the server.
 
 Settings: enable; prediction horizon 40–240 ms (2–12 ticks); safety margin 0–10; counter-steering; optional jumps; operation while hooking; prediction path visualization. Default behavior is braking without automatic jumps or hook interference. Input evaluations are cached within each prediction tick. The baseline path is left unchanged when it is safe; at most six alternatives are compared when freeze is predicted. Low-cost safe inputs are preferred; a partially safe input must improve time-to-danger by at least two ticks.
 

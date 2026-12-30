@@ -3,6 +3,7 @@
 #include <engine/shared/config.h>
 #include <game/client/gameclient.h>
 #include <game/client/prediction/entities/character.h>
+#include <game/client/prediction/entity.h>
 #include <game/collision.h>
 #include <game/mapitems.h>
 
@@ -59,13 +60,12 @@ int Evaluate(CGameWorld &Source, int LocalId, CNetObj_PlayerInput Input, int Tic
 	World.m_WorldConfig.m_PredictTiles = true;
 	World.m_WorldConfig.m_PredictDDRace = true;
 	World.m_WorldConfig.m_PredictFreeze = 1;
-	World.m_WorldConfig.m_PredictWeapons = false;
+	World.m_WorldConfig.m_PredictWeapons = true;
 	World.m_WorldConfig.m_PredictEvents = false;
 	World.m_PredictedEvents.clear();
 	auto *pLocal = World.GetCharacterById(LocalId);
 	if(!pLocal)
 		return 0;
-	Input.m_Fire = Input.m_WantedWeapon = Input.m_NextWeapon = Input.m_PrevWeapon = 0;
 	Count = 1;
 	Path[0] = pLocal->Core()->m_Pos;
 	for(int Step = 1; Step <= Ticks; ++Step)
@@ -77,6 +77,14 @@ int Evaluate(CGameWorld &Source, int LocalId, CNetObj_PlayerInput Input, int Tic
 		pLocal->OnPredictedInput(&Input);
 		++World.m_GameTick;
 		World.Tick();
+		int Entities = 0;
+		for(int Type = 0; Type < CGameWorld::NUM_ENTTYPES; ++Type)
+			for(auto *pEntity = World.FindFirst(Type); pEntity; pEntity = pEntity->TypeNext())
+				if(++Entities > Assist::MaxSimulatedEntities)
+				{
+					Count = 0;
+					return -1;
+				}
 		pLocal = World.GetCharacterById(LocalId);
 		if(!pLocal)
 			return Step - 1;
@@ -148,6 +156,8 @@ void CControls::ApplyAvoidFreeze()
 	std::array<vec2, Assist::MaxFreezeTicks + 1> BestPath;
 	int BestCount = 0;
 	const int Baseline = Evaluate(pGame->m_PredictedWorld, LocalId, Input, Ticks, g_Config.m_ClAvoidFreezeMargin, BestPath, BestCount);
+	if(Baseline < 0)
+		return;
 	Assist::CMovementChoice Best{Input.m_Direction, Input.m_Jump, Baseline, 0};
 	if(Baseline < Ticks)
 	{
@@ -166,6 +176,8 @@ void CControls::ApplyAvoidFreeze()
 				std::array<vec2, Assist::MaxFreezeTicks + 1> CandidatePath;
 				int Count = 0;
 				const int Safe = Evaluate(pGame->m_PredictedWorld, LocalId, CandidateInput, Ticks, g_Config.m_ClAvoidFreezeMargin, CandidatePath, Count);
+				if(Safe < 0)
+					continue;
 				Assist::CMovementChoice Candidate{Direction, Jump, Safe, (Direction == Input.m_Direction ? 0 : (Direction == 0 ? 1 : 2)) + (Jump != Input.m_Jump ? 3 : 0)};
 				if(Assist::ImprovesMovement(Candidate, Baseline, Ticks) && Assist::PreferMovement(Candidate, Best, Ticks))
 				{

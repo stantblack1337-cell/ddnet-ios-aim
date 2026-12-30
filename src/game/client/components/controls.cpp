@@ -289,9 +289,9 @@ int CControls::SnapInput(int *pData)
 		if(!g_Config.m_DbgStress)
 		{
 			ComposeFire();
-			ApplyAvoidFreeze();
 			if(!ApplyAutoHammer() && !ApplyLaserAim())
 				ApplyAim();
+			ApplyAvoidFreeze();
 		}
 
 		// dummy copy moves
