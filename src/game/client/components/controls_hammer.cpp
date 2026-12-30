@@ -60,7 +60,7 @@ bool CControls::ApplyAutoHammer()
 
 	if(pGame->m_Snap.m_pLocalCharacter->m_Weapon != WEAPON_HAMMER || pLocal->GetActiveWeapon() != WEAPON_HAMMER)
 	{
-		if(!g_Config.m_ClHammerAutoSwitch)
+		if(!g_Config.m_ClHammerAutoSwitch || (InputData.m_Fire & 1))
 			return false;
 		m_aHammerTarget[Dummy] = BestId;
 		InputData.m_WantedWeapon = WEAPON_HAMMER + 1;
