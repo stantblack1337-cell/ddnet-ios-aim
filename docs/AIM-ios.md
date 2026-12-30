@@ -12,7 +12,7 @@ The full FOV is centered on the manually aimed direction. Assistance changes out
 
 ## Build
 
-Use Actions → Build iOS Client (IPA) → Run workflow, runner macos-latest, Release. Source dependencies are pinned by the ddnet-libs submodule. The workflow builds for arm64 devices and packages DDNet.ipa; the optional simulator build includes a launch smoke test. The default build creates the device IPA only.
+Use Actions → Build iOS Client (IPA) → Run workflow, runner xcode-27, Release. Source dependencies are pinned by the ddnet-libs submodule. The workflow builds for arm64 devices and packages DDNet.ipa; the optional simulator build includes a launch smoke test. The default build creates the device IPA only.
 
 Local macOS build:
 
