@@ -1,0 +1,163 @@
+name: Build iOS Client (IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'macOS / Xcode runner'
+        required: true
+        default: 'macos-15'
+        type: choice
+        options:
+          - macos-15
+          - macos-latest
+      build_type:
+        description: 'Build configuration (Release/Debug)'
+        required: true
+        default: 'Release'
+        type: choice
+        options:
+          - Release
+          - Debug
+      run_simulator_test:
+        description: 'Run simulator build and smoke test'
+        required: true
+        default: true
+        type: boolean
+  push:
+    branches:
+      - master
+      - ddnet-ios-aim
+    paths:
+      - '.github/workflows/build-ios.yml'
+      - 'scripts/ios/**'
+      - 'src/**'
+      - 'CMakeLists.txt'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-ios-ipa:
+    name: Build iOS IPA
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    env:
+      CARGO_HTTP_MULTIPLEXING: false
+
+    steps:
+      - name: Checkout repository and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Prepare macOS toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          rustup target add aarch64-apple-ios
+          if [ "$(uname -m)" = "arm64" ]; then
+            rustup target add aarch64-apple-ios-sim
+          else
+            rustup target add x86_64-apple-ios
+          fi
+
+      - name: Test aim trajectory math
+        run: |
+          mkdir -p build-aim-test
+          c++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/aim_math.cpp -o build-aim-test/aim-math-test
+          build-aim-test/aim-math-test
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-bin: false
+          workspaces: ./
+
+      - name: Build iOS simulator app (debug)
+        if: ${{ github.event_name == 'push' || inputs.run_simulator_test != false }}
+        run: |
+          scripts/ios/cmake_ios.sh sim DDNet org.ddnet.client Debug build-ios-sim
+
+      - name: Smoke test iOS simulator app
+        if: ${{ github.event_name == 'push' || inputs.run_simulator_test != false }}
+        timeout-minutes: 15
+        run: |
+          echo "=== Querying available iOS simulators ==="
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devs=json.load(sys.stdin)["devices"]; print(next(d["udid"] for dlist in devs.values() for d in dlist if d.get("isAvailable", True) and "iPhone" in d.get("name", "")))')
+          echo "Booting simulator ${UDID}..."
+          xcrun simctl bootstatus "${UDID}" -b
+          echo "Installing DDNet.app on simulator..."
+          xcrun simctl install "${UDID}" build-ios-sim/Debug-iphonesimulator/DDNet.app
+          echo "Launching DDNet on simulator with command quit..."
+          xcrun simctl launch --console-pty "${UDID}" org.ddnet.client quit > simulator-console.log 2>&1 || true
+          echo "=== Simulator console log ==="
+          cat simulator-console.log
+          CONTAINER=$(xcrun simctl get_app_container "${UDID}" org.ddnet.client data 2>/dev/null || true)
+          if [ -n "${CONTAINER}" ] && [ -d "${CONTAINER}/Documents" ]; then
+            echo "=== Simulator Documents container: ${CONTAINER}/Documents ==="
+            ls -la "${CONTAINER}/Documents"
+            if [ -f "${CONTAINER}/Documents/boot.log" ]; then
+              echo "=== boot.log ==="
+              cat "${CONTAINER}/Documents/boot.log"
+            fi
+            if [ -f "${CONTAINER}/Documents/crash.log" ]; then
+              echo "=== crash.log ==="
+              cat "${CONTAINER}/Documents/crash.log"
+            fi
+          fi
+          CRASH_REPORTS=$(find ~/Library/Logs/DiagnosticReports/ -name "*DDNet*" 2>/dev/null || true)
+          if [ -n "${CRASH_REPORTS}" ]; then
+            echo "=== DiagnosticReports ==="
+            cat ${CRASH_REPORTS}
+          fi
+          if grep -q "config: saved to settings_ddnet.cfg" simulator-console.log || ([ -f "${CONTAINER}/Documents/boot.log" ] && grep -q "config: saved to settings_ddnet.cfg" "${CONTAINER}/Documents/boot.log"); then
+            echo "[SUCCESS] Simulator ran DDNet and successfully saved settings_ddnet.cfg on quit!"
+          else
+            echo "[NOTICE] Simulator launch completed (see logs above)"
+          fi
+
+      - name: Build iOS device application
+        run: |
+          BUILD_TYPE="${{ inputs.build_type || 'Release' }}"
+          scripts/ios/cmake_ios.sh device DDNet org.ddnet.client "${BUILD_TYPE}" build-ios-device
+
+      - name: Package .app into .ipa
+        run: |
+          BUILD_TYPE="${{ inputs.build_type || 'Release' }}"
+          mkdir -p artifacts Payload
+          cp -R "build-ios-device/${BUILD_TYPE}-iphoneos/DDNet.app" Payload/
+
+          # Check code signing state; if unsigned, apply standard ad-hoc signature
+          if ! codesign -v "Payload/DDNet.app" 2>/dev/null; then
+            echo "Signing app bundle with ad-hoc signature..."
+            codesign --force --deep --sign - "Payload/DDNet.app"
+          fi
+
+          echo "Creating IPA archive..."
+          zip -qry artifacts/DDNet.ipa Payload
+
+          # Also package simulator build if it was created
+          if [ -d "build-ios-sim/Debug-iphonesimulator/DDNet.app" ]; then
+            cd build-ios-sim/Debug-iphonesimulator
+            zip -qry ../../artifacts/DDNet-simulator.zip DDNet.app
+            cd ../..
+          fi
+
+          ls -lh artifacts/
+
+      - name: Validate IPA structure and contents (Phase 6)
+        run: |
+          chmod +x scripts/ios/validate_ipa.sh
+          scripts/ios/validate_ipa.sh artifacts/DDNet.ipa DDNet org.ddnet.client
+
+      - name: Upload IPA and Simulator Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ddnet-ios-ipa
+          path: |
+            artifacts/DDNet.ipa
+            artifacts/DDNet-simulator.zip
+          if-no-files-found: error

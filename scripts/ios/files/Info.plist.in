@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+	<dict>
+		<key>CFBundleDevelopmentRegion</key>
+		<string>en</string>
+		<key>CFBundleDisplayName</key>
+		<string>${CLIENT_EXECUTABLE}</string>
+		<key>CFBundleExecutable</key>
+		<string>${CLIENT_EXECUTABLE}</string>
+		<key>CFBundleIdentifier</key>
+		<string>${IOS_BUNDLE_IDENTIFIER}</string>
+		<key>CFBundleInfoDictionaryVersion</key>
+		<string>6.0</string>
+		<key>CFBundleName</key>
+		<string>${CLIENT_EXECUTABLE}</string>
+		<key>CFBundlePackageType</key>
+		<string>APPL</string>
+		<key>CFBundleShortVersionString</key>
+		<string>${PROJECT_VERSION}</string>
+		<key>CFBundleVersion</key>
+		<string>${PROJECT_VERSION}</string>
+		<key>LSRequiresIPhoneOS</key>
+		<true/>
+		<!-- An empty launch screen uses the default background instead of the
+		     legacy scaling mode, which would letterbox the app on newer devices. -->
+		<key>UILaunchScreen</key>
+		<dict/>
+		<key>UIApplicationSceneManifest</key>
+		<dict>
+			<key>UIApplicationSupportsMultipleScenes</key>
+			<false/>
+			<key>UISceneConfigurations</key>
+			<dict>
+				<key>UIWindowSceneSessionRoleApplication</key>
+				<array>
+					<dict>
+						<key>UISceneConfigurationName</key>
+						<string>Default Configuration</string>
+						<key>UISceneDelegateClassName</key>
+						<string>DDNetSceneDelegate</string>
+					</dict>
+				</array>
+			</dict>
+		</dict>
+		<key>UIRequiredDeviceCapabilities</key>
+		<array>
+			<string>arm64</string>
+		</array>
+		<key>UISupportedInterfaceOrientations</key>
+		<array>
+			<string>UIInterfaceOrientationLandscapeRight</string>
+			<string>UIInterfaceOrientationLandscapeLeft</string>
+			<string>UIInterfaceOrientationPortrait</string>
+		</array>
+		<!-- Landscape-only apps must opt out of iPad multitasking -->
+		<key>UIRequiresFullScreen</key>
+		<true/>
+		<key>UISupportedInterfaceOrientations~ipad</key>
+		<array>
+			<string>UIInterfaceOrientationLandscapeRight</string>
+			<string>UIInterfaceOrientationLandscapeLeft</string>
+			<string>UIInterfaceOrientationPortrait</string>
+			<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		</array>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleURLName</key>
+				<string>DDNet server link</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>ddnet</string>
+				</array>
+			</dict>
+		</array>
+		<!-- Local network permission for finding LAN servers -->
+		<key>NSLocalNetworkUsageDescription</key>
+		<string>DDNet discovers and connects to LAN game servers on your local network.</string>
+		<key>NSBonjourServices</key>
+		<array>
+			<string>_teeworlds._udp</string>
+			<string>_ddnet._udp</string>
+		</array>
+		<!-- SDL references CoreBluetooth for wireless game controllers -->
+		<key>NSBluetoothAlwaysUsageDescription</key>
+		<string>DDNet uses Bluetooth to connect wireless game controllers.</string>
+		<key>NSBluetoothPeripheralUsageDescription</key>
+		<string>DDNet uses Bluetooth to connect wireless game controllers.</string>
+		<key>UIStatusBarHidden</key>
+		<true/>
+		<key>UIViewControllerBasedStatusBarAppearance</key>
+		<true/>
+		<key>UIApplicationSupportsIndirectInputEvents</key>
+		<true/>
+		<key>CADisableMinimumFrameDurationOnPhone</key>
+		<true/>
+		<!-- Only exempt standard TLS encryption is used, declaring it avoids a
+		     manual compliance answer in App Store Connect for every upload. -->
+		<key>ITSAppUsesNonExemptEncryption</key>
+		<false/>
+		<key>UIFileSharingEnabled</key>
+		<true/>
+		<key>LSSupportsOpeningDocumentsInPlace</key>
+		<true/>
+		<key>LSApplicationQueriesSchemes</key>
+		<array>
+			<string>shareddocuments</string>
+		</array>
+		<key>UIDeviceFamily</key>
+		<array>
+			<integer>1</integer>
+			<integer>2</integer>
+		</array>
+	</dict>
+</plist>
