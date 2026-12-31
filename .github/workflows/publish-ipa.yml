@@ -11,6 +11,10 @@ on:
         description: Release tag
         required: true
         type: string
+      menu_run:
+        description: Optional successful shared native UI capture run
+        required: false
+        type: string
       sha256:
         description: Verified IPA SHA-256
         required: true
@@ -33,6 +37,15 @@ jobs:
           run-id: ${{ inputs.build_run }}
           github-token: ${{ github.token }}
 
+      - name: Download verified menu previews
+        if: ${{ inputs.menu_run != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: crimson-native-menu
+          path: ui-artifact
+          run-id: ${{ inputs.menu_run }}
+          github-token: ${{ github.token }}
+
       - name: Verify IPA and publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -51,4 +64,9 @@ jobs:
             gh release create "$RELEASE_TAG" --draft --target "$BUILD_COMMIT" --title 'DDNet iOS — Control' --notes "Build: https://github.com/$GH_REPO/actions/runs/$BUILD_RUN"
           fi
           gh release upload "$RELEASE_TAG" ipa-artifact/DDNet.ipa ipa-artifact/touch_controls.json --clobber
+          if [ -f ui-artifact/russian-page-0.png ]; then
+            cp ui-artifact/russian-page-0.png ipa-artifact/menu-preview.png
+            cp ui-artifact/russian-page-4.png ipa-artifact/hook-preview.png
+            gh release upload "$RELEASE_TAG" ipa-artifact/menu-preview.png ipa-artifact/hook-preview.png --clobber
+          fi
           gh release edit "$RELEASE_TAG" --draft=false --latest
