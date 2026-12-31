@@ -2660,6 +2660,7 @@ if(CLIENT)
     components/controls_laser.cpp
     components/controls_avoid.cpp
     components/avoid_helpers.h
+    components/assist_bindings.h
     components/controls_visuals.cpp
     components/hook_effects.cpp
     components/hook_effects.h

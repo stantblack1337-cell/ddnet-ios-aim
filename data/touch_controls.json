@@ -1,330 +1,414 @@
 {
-	"direct-touch-ingame": "disabled",
-	"direct-touch-spectate": "aim",
-	"touch-buttons": [
-		{
-			"x": 49999,
-			"y": 760860,
-			"w": 199998,
-			"h": 200000,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "<",
-				"label-type": "localized",
-				"command": "+left"
-			}
-		},
-		{
-			"x": 249997,
-			"y": 760177,
-			"w": 199998,
-			"h": 200000,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": ">",
-				"label-type": "localized",
-				"command": "+right"
-			}
-		},
-		{
-			"x": 269403,
-			"y": 265521,
-			"w": 167122,
-			"h": 251851,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "fire",
-				"label-type": "localized",
-				"command": "+fire"
-			}
-		},
-		{
-			"x": 762678,
-			"y": 120519,
-			"w": 171168,
-			"h": 269622,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "hook",
-				"label-type": "localized",
-				"command": "+hook"
-			}
-		},
-		{
-			"x": 473367,
-			"y": 861519,
-			"w": 99999,
-			"h": 100000,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "dead",
-				"label-type": "localized",
-				"command": "kill"
-			}
-		},
-		{
-			"x": 79181,
-			"y": 194443,
-			"w": 184467,
-			"h": 318083,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "jump",
-				"label-type": "localized",
-				"command": "+jump"
-			}
-		},
-		{
-			"x": 590000,
-			"y": 125395,
-			"w": 167181,
-			"h": 237359,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "next gun",
-				"label-type": "localized",
-				"command": "+prevweapon"
-			}
-		},
-		{
-			"x": 0,
-			"y": 606832,
-			"w": 50000,
-			"h": 89352,
-			"shape": "rect",
-			"visibilities": [],
-			"behavior": {
-				"type": "bind",
-				"label": "spec",
-				"label-type": "localized",
-				"command": "say /spec"
-			}
-		},
-		{
-			"x": 592920,
-			"y": 560000,
-			"w": 400000,
-			"h": 440000,
-			"shape": "rect",
-			"visibilities": [
-				"ingame"
-			],
-			"behavior": {
-				"type": "predefined",
-				"id": "joystick-aim"
-			}
-		},
-		{
-			"x": 40975,
-			"y": 46279,
-			"w": 83333,
-			"h": 83333,
-			"shape": "rect",
-			"visibilities": [],
-			"behavior": {
-				"type": "predefined",
-				"id": "extra-menu",
-				"number": 1
-			}
-		},
-		{
-			"x": 16667,
-			"y": 133333,
-			"w": 83333,
-			"h": 66667,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "Tab",
-				"label-type": "localized",
-				"command": "+scoreboard"
-			}
-		},
-		{
-			"x": 116667,
-			"y": 133333,
-			"w": 83333,
-			"h": 66667,
-			"shape": "rect",
-			"visibilities": [
-				"ingame",
-				"extra-menu"
-			],
-			"behavior": {
-				"type": "predefined",
-				"id": "emoticon"
-			}
-		},
-		{
-			"x": 0,
-			"y": 400000,
-			"w": 83333,
-			"h": 66667,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu",
-				"vote-active"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "vote yes",
-				"label-type": "localized",
-				"command": "vote yes"
-			}
-		},
-		{
-			"x": 0,
-			"y": 500000,
-			"w": 83333,
-			"h": 66667,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu",
-				"vote-active"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "vote no",
-				"label-type": "localized",
-				"command": "vote no"
-			}
-		},
-		{
-			"x": 56660,
-			"y": 541122,
-			"w": 122903,
-			"h": 110684,
-			"shape": "rect",
-			"visibilities": [
-				"dummy-connected"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "dummy",
-				"label-type": "localized",
-				"command": "toggle cl_dummy 0 1"
-			}
-		},
-		{
-			"x": 406666,
-			"y": 133333,
-			"w": 83333,
-			"h": 66667,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "copymove",
-				"label-type": "localized",
-				"command": "toggle cl_dummy_copy_moves 0 1"
-			}
-		},
-		{
-			"x": 499998,
-			"y": 133333,
-			"w": 83333,
-			"h": 63333,
-			"shape": "rect",
-			"visibilities": [
-				"extra-menu"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "entity",
-				"label-type": "localized",
-				"command": "toggle cl_overlay_entities 0 100"
-			}
-		},
-		{
-			"x": 376667,
-			"y": 3,
-			"w": 103333,
-			"h": 96667,
-			"shape": "rect",
-			"visibilities": [],
-			"behavior": {
-				"type": "bind",
-				"label": "chat",
-				"label-type": "localized",
-				"command": "chat all"
-			}
-		},
-		{
-			"x": 280000,
-			"y": 16667,
-			"w": 83333,
-			"h": 83333,
-			"shape": "rect",
-			"visibilities": [],
-			"behavior": {
-				"type": "bind",
-				"label": "zoom out",
-				"label-type": "localized",
-				"command": "zoom-"
-			}
-		},
-		{
-			"x": 190000,
-			"y": 16667,
-			"w": 83333,
-			"h": 83333,
-			"shape": "rect",
-			"visibilities": [
-				"zoom-allowed"
-			],
-			"behavior": {
-				"type": "bind",
-				"label": "default zoom",
-				"label-type": "localized",
-				"command": "zoom"
-			}
-		},
-		{
-			"x": 500000,
-			"y": 15000,
-			"w": 170000,
-			"h": 85000,
-			"shape": "rect",
-			"visibilities": [],
-			"behavior": {
-				"type": "bind",
-				"label": "CHEAT",
-				"label-type": "plain",
-				"command": "+assist_menu"
-			}
-		}
-	]
+  "direct-touch-ingame": "disabled",
+  "direct-touch-spectate": "aim",
+  "touch-buttons": [
+    {
+      "x": 49999,
+      "y": 760860,
+      "w": 199998,
+      "h": 200000,
+      "shape": "rect",
+      "visibilities": [
+        "ingame"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "<",
+        "label-type": "localized",
+        "command": "+left"
+      }
+    },
+    {
+      "x": 249997,
+      "y": 760177,
+      "w": 199998,
+      "h": 200000,
+      "shape": "rect",
+      "visibilities": [
+        "ingame"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": ">",
+        "label-type": "localized",
+        "command": "+right"
+      }
+    },
+    {
+      "x": 269403,
+      "y": 265521,
+      "w": 167122,
+      "h": 251851,
+      "shape": "rect",
+      "visibilities": [
+        "ingame"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "fire",
+        "label-type": "localized",
+        "command": "+fire"
+      }
+    },
+    {
+      "x": 762678,
+      "y": 120519,
+      "w": 171168,
+      "h": 269622,
+      "shape": "rect",
+      "visibilities": [
+        "ingame"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "hook",
+        "label-type": "localized",
+        "command": "+hook"
+      }
+    },
+    {
+      "x": 473367,
+      "y": 861519,
+      "w": 99999,
+      "h": 100000,
+      "shape": "rect",
+      "visibilities": [
+        "ingame"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "dead",
+        "label-type": "localized",
+        "command": "kill"
+      }
+    },
+    {
+      "x": 79181,
+      "y": 194443,
+      "w": 184467,
+      "h": 318083,
+      "shape": "rect",
+      "visibilities": [
+        "ingame"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "jump",
+        "label-type": "localized",
+        "command": "+jump"
+      }
+    },
+    {
+      "x": 590000,
+      "y": 125395,
+      "w": 167181,
+      "h": 237359,
+      "shape": "rect",
+      "visibilities": [
+        "ingame"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "next gun",
+        "label-type": "localized",
+        "command": "+prevweapon"
+      }
+    },
+    {
+      "x": 0,
+      "y": 606832,
+      "w": 50000,
+      "h": 89352,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "bind",
+        "label": "spec",
+        "label-type": "localized",
+        "command": "say /spec"
+      }
+    },
+    {
+      "x": 592920,
+      "y": 560000,
+      "w": 400000,
+      "h": 440000,
+      "shape": "rect",
+      "visibilities": [
+        "ingame"
+      ],
+      "behavior": {
+        "type": "predefined",
+        "id": "joystick-aim"
+      }
+    },
+    {
+      "x": 40975,
+      "y": 46279,
+      "w": 83333,
+      "h": 83333,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "predefined",
+        "id": "extra-menu",
+        "number": 1
+      }
+    },
+    {
+      "x": 16667,
+      "y": 133333,
+      "w": 83333,
+      "h": 66667,
+      "shape": "rect",
+      "visibilities": [
+        "extra-menu"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "Tab",
+        "label-type": "localized",
+        "command": "+scoreboard"
+      }
+    },
+    {
+      "x": 116667,
+      "y": 133333,
+      "w": 83333,
+      "h": 66667,
+      "shape": "rect",
+      "visibilities": [
+        "ingame",
+        "extra-menu"
+      ],
+      "behavior": {
+        "type": "predefined",
+        "id": "emoticon"
+      }
+    },
+    {
+      "x": 0,
+      "y": 400000,
+      "w": 83333,
+      "h": 66667,
+      "shape": "rect",
+      "visibilities": [
+        "extra-menu",
+        "vote-active"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "vote yes",
+        "label-type": "localized",
+        "command": "vote yes"
+      }
+    },
+    {
+      "x": 0,
+      "y": 500000,
+      "w": 83333,
+      "h": 66667,
+      "shape": "rect",
+      "visibilities": [
+        "extra-menu",
+        "vote-active"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "vote no",
+        "label-type": "localized",
+        "command": "vote no"
+      }
+    },
+    {
+      "x": 56660,
+      "y": 541122,
+      "w": 122903,
+      "h": 110684,
+      "shape": "rect",
+      "visibilities": [
+        "dummy-connected"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "dummy",
+        "label-type": "localized",
+        "command": "toggle cl_dummy 0 1"
+      }
+    },
+    {
+      "x": 406666,
+      "y": 133333,
+      "w": 83333,
+      "h": 66667,
+      "shape": "rect",
+      "visibilities": [
+        "extra-menu"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "copymove",
+        "label-type": "localized",
+        "command": "toggle cl_dummy_copy_moves 0 1"
+      }
+    },
+    {
+      "x": 499998,
+      "y": 133333,
+      "w": 83333,
+      "h": 63333,
+      "shape": "rect",
+      "visibilities": [
+        "extra-menu"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "entity",
+        "label-type": "localized",
+        "command": "toggle cl_overlay_entities 0 100"
+      }
+    },
+    {
+      "x": 376667,
+      "y": 3,
+      "w": 103333,
+      "h": 96667,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "bind",
+        "label": "chat",
+        "label-type": "localized",
+        "command": "chat all"
+      }
+    },
+    {
+      "x": 280000,
+      "y": 16667,
+      "w": 83333,
+      "h": 83333,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "bind",
+        "label": "zoom out",
+        "label-type": "localized",
+        "command": "zoom-"
+      }
+    },
+    {
+      "x": 190000,
+      "y": 16667,
+      "w": 83333,
+      "h": 83333,
+      "shape": "rect",
+      "visibilities": [
+        "zoom-allowed"
+      ],
+      "behavior": {
+        "type": "bind",
+        "label": "default zoom",
+        "label-type": "localized",
+        "command": "zoom"
+      }
+    },
+    {
+      "x": 500000,
+      "y": 15000,
+      "w": 58000,
+      "h": 60000,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "bind",
+        "label": "MENU",
+        "label-type": "plain",
+        "command": "+assist_menu"
+      }
+    },
+    {
+      "x": 562000,
+      "y": 15000,
+      "w": 58000,
+      "h": 60000,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "bind",
+        "label": "FIRE",
+        "label-type": "plain",
+        "command": "+assist_fire"
+      }
+    },
+    {
+      "x": 624000,
+      "y": 15000,
+      "w": 58000,
+      "h": 60000,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "bind",
+        "label": "HOOK",
+        "label-type": "plain",
+        "command": "+assist_hook"
+      }
+    },
+    {
+      "x": 686000,
+      "y": 15000,
+      "w": 58000,
+      "h": 60000,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "bind",
+        "label": "LSR",
+        "label-type": "plain",
+        "command": "+assist_laser"
+      }
+    },
+    {
+      "x": 748000,
+      "y": 15000,
+      "w": 58000,
+      "h": 60000,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "bind",
+        "label": "HMR",
+        "label-type": "plain",
+        "command": "+assist_hammer"
+      }
+    },
+    {
+      "x": 810000,
+      "y": 15000,
+      "w": 58000,
+      "h": 60000,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "bind",
+        "label": "AF",
+        "label-type": "plain",
+        "command": "+assist_freeze"
+      }
+    },
+    {
+      "x": 872000,
+      "y": 15000,
+      "w": 58000,
+      "h": 60000,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "bind",
+        "label": "CHN",
+        "label-type": "plain",
+        "command": "+assist_chain"
+      }
+    }
+  ]
 }

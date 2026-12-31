@@ -3230,3 +3230,99 @@ Visuals
 [Crimson navigation]
 Appearance
 == Оформление
+
+[Compact navigation]
+Aim
+== Наведение
+
+[Compact navigation]
+Movement
+== Движение
+
+[Compact navigation]
+Visuals
+== Визуалы
+
+[Compact navigation]
+Interface
+== Интерфейс
+
+[Compact menu]
+FUNCTIONS
+== ФУНКЦИИ
+
+[Compact menu]
+Fire aim
+== Аим стрельбы
+
+[Compact menu]
+Hook aim
+== Аим хука
+
+[Compact menu]
+Silent laser
+== Сайлент лазера
+
+[Compact menu]
+Auto hammer
+== Автомолоток
+
+[Compact menu]
+Each function is independent.
+== Каждая функция включается отдельно.
+
+[Compact menu]
+SHARED AIM PARAMETERS
+== ПАРАМЕТРЫ НАВЕДЕНИЯ
+
+[Compact menu]
+One FOV for fire, hook and laser.
+== Общий FOV стрельбы, хука и лазера.
+
+[Compact menu]
+HAMMER ZONE
+== ЗОНА МОЛОТКА
+
+[Compact menu]
+HOOK STYLE
+== СТИЛЬ ХУКА
+
+[Compact menu]
+INDICATORS
+== ИНДИКАТОРЫ
+
+[Compact menu]
+Shared aim FOV
+== Общий FOV аима
+
+[Compact menu]
+ON-SCREEN BINDS
+== КНОПКИ НА ЭКРАНЕ
+
+[Compact menu]
+Show compact buttons
+== Компактные кнопки
+
+[Compact menu]
+Button opacity
+== Непрозрачность кнопок
+
+[Compact menu]
+Separate button for each function.
+== Отдельная кнопка для каждой функции.
+
+[Compact menu]
+APPEARANCE
+== ОФОРМЛЕНИЕ
+
+[Compact menu]
+Ring
+== Кольцо
+
+[Compact menu]
+Brackets
+== Скобки
+
+[Compact menu]
+Move buttons with the touch layout editor.
+== Положение — в редакторе кнопок.

@@ -1,0 +1,39 @@
+#include <game/client/components/assist_bindings.h>
+#include <cassert>
+
+int main()
+{
+	CConfig Config{};
+	Config.m_ClAssistVisuals = 1;
+	Config.m_ClAimFire = Config.m_ClAimHook = 1;
+	AssistBindings::Migrate(Config);
+	assert(Config.m_ClAimFire == 0 && Config.m_ClAimHook == 0);
+	assert(AssistBindings::Toggle(AssistBindings::FIRE, Config));
+	assert(Config.m_ClAimFire == 1 && Config.m_ClAimHook == 0 && Config.m_ClLaserAim == 0 && Config.m_ClAimEnabled == 0);
+	assert(AssistBindings::Toggle(AssistBindings::LASER, Config));
+	assert(Config.m_ClLaserAim == 1 && Config.m_ClAimFire == 1 && Config.m_ClAimHook == 0);
+	assert(AssistBindings::Toggle(AssistBindings::HOOK, Config));
+	assert(Config.m_ClAimHook == 1 && Config.m_ClLaserAim == 1);
+	AssistBindings::Migrate(Config);
+	assert(Config.m_ClAimFire == 1 && Config.m_ClAimHook == 1);
+	Config.m_ClHookFxStyle = 3;
+	assert(AssistBindings::Toggle(AssistBindings::CHAIN, Config) && Config.m_ClHookFxStyle == 0);
+	assert(AssistBindings::Toggle(AssistBindings::CHAIN, Config) && Config.m_ClHookFxStyle == 3);
+	assert(!AssistBindings::Toggle(AssistBindings::MENU, Config));
+	for(int Id = 0; Id < AssistBindings::COUNT; ++Id)
+	{
+		assert(AssistBindings::Find(AssistBindings::Buttons[Id].m_pCommand) == Id);
+		const auto R = AssistBindings::DefaultRect(Id);
+		assert(R.m_X >= 0 && R.m_Y >= 0 && R.m_X + R.m_W <= 1000000 && R.m_Y + R.m_H <= 1000000);
+		if(Id > 0) assert(AssistBindings::DefaultRect(Id - 1).m_X + R.m_W < R.m_X);
+	}
+	assert(AssistBindings::Find("+fire") == -1);
+	CConfig Legacy{};
+	Legacy.m_ClAssistVisuals = 1;
+	Legacy.m_ClLaserAim = 1;
+	Legacy.m_ClLaserFov = 70;
+	Legacy.m_ClLaserRange = 700;
+	Legacy.m_ClLaserPrediction = 1;
+	AssistBindings::Migrate(Legacy);
+	assert(Legacy.m_ClAimFov == 70 && Legacy.m_ClAimRange == 700 && Legacy.m_ClAimPrediction == 1 && Legacy.m_ClLaserAim == 1);
+}

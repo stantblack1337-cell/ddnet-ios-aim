@@ -2,25 +2,21 @@
 
 Based on femboypig/ddnet-ios commit 24b86e2. Original licensing and credits remain in licence.txt and the source files.
 
-## Crimson interface
+## Compact Crimson interface
 
-Edition 02 replaces the original menu layout: a crimson/dark palette, a new brand header, compact two-line sidebar items, seven dedicated pages, bordered cards, inline descriptions, animated switches, aligned value chips and a live hook-effect preview. The pages are Aim, Laser, Hammer, Movement, Hook, Visuals and Appearance. The first launch migrates the former menu palette to Crimson; Appearance allows customization afterward.
+Edition 03 uses a compact 840 × 480 floating window with four horizontal tabs: Aim, Movement, Visuals and Interface. Dark neutral surfaces, a red accent, small checkboxes and aligned value controls replace the former sidebar. The layout scrolls on smaller screens and uses two columns when space permits. Russian labels are included.
 
-## Touch menu
+## Independent functions and touch buttons
 
-The bundled touch_controls.json preserves all 20 buttons supplied by the user and appends a CHEAT button at the top center. The button executes +assist_menu and opens a separate centered window over the game, with its own Crimson UI, sidebar navigation, consistent switch rows, value-aligned sliders and dedicated Aim, Laser, Hammer, Movement, Hook, Visuals and Appearance pages. It does not open the standard settings page. Controls scroll vertically on smaller screens; wide screens use two columns. A fallback launcher is available under Settings → Cheat.
+There is no master aim or visuals switch. Fire aim, hook aim, silent laser and auto hammer each have their own enable control in the Aim tab. Fire, hook and laser share FOV (1–360 degrees), maximum distance (50–2000) and prediction settings. Hammer keeps its physical activation sector and radius. Each visual indicator is independently configurable.
 
-When upgrading an existing installation, the first launch adds the CHEAT button to the saved touch layout without replacing existing controls. The migration runs once and saves its version, so later deliberate button edits/deletions remain respected. Importing the supplied JSON also provides the complete updated layout.
+The bundled touch layout preserves the user's original 20 controls and adds seven compact buttons: MENU, FIRE, HOOK, LSR, HMR, AF and CHN. They open the menu or toggle only the named function. Active states are shown in the accent color; CHN restores the previously selected chain style. The Interface tab controls button visibility and opacity and provides an interactive preview. Positions can be edited in the normal touch-layout editor.
 
-Menu settings are saved on closing the separate window. The menu uses existing touch input, color picker and scrolling widgets, including their popup handling. The Russian translation includes the new controls.
+A one-time migration adds missing buttons to existing saved layouts, preserves custom positions and updates only the unmodified legacy menu button. Later intentional deletions remain respected. Old master configuration values are read only for migration; they do not gate runtime functions. Menu settings save on close and button toggles save immediately.
 
-## Aim
+## Aim and silent laser
 
-Enable aim assistance and select fire and/or hook. Full FOV: 1–180 degrees; maximum range: 50–2000 world units. Aim activates when firing or launching a hook, preserving the manual touch stick and camera. Existing flying/attached hooks are not redirected. Gun/grenade trajectories use server tuning, projectile drop and optional linear target prediction. DDNet laser/shotgun and melee use their weapon reach. Bounces and teleporter paths are not predicted.
-
-## Silent laser aim
-
-Laser firing is controlled exclusively by its own enable switch, FOV (1–360 degrees), range and optional one-tick target prediction. It activates only while the user fires the laser. The general aim settings do not take over laser fire. The outgoing aim vector is corrected; the local crosshair, touch stick, camera and local weapon-facing direction remain manual. The actual laser ray and server interaction remain authoritative. Walls, server laser reach, collision teams and intervening characters are checked. Bounce shots and teleporter paths are not reconstructed.
+Fire aim activates on manual firing; hook aim activates on initial hook launch. Existing flying or attached hooks are not redirected. Gun/grenade prediction uses server tuning and projectile drop. The silent laser corrects only the outgoing aim while firing the laser; the local crosshair, touch stick, camera and weapon-facing direction remain manual. Walls, server range, collision teams and intervening characters are checked. Bounce and teleporter shots are not reconstructed.
 
 ## Avoid freeze
 
@@ -40,11 +36,11 @@ Automatic presses use a separate modulo fire counter. The raw touch/key counter 
 
 ## Hook chain effects
 
-Hook effects are attached to the actual interpolated hook position in RenderHook, including hooks attached to players. Original leaves the chain unchanged; Crimson tints the head and links and adds a restrained energy ribbon; Prism cycles its hue; Pulse adds travelling highlights and an endpoint ring. Width, speed, opacity, color and application to other visible players are adjustable. The effects respect the Visuals master toggle, normal hook visibility, team alpha and screen clipping. Geometry and pulse counts are bounded; rendering never changes hook physics. A live preview is included on the Hook page.
+Hook effects are attached to the actual interpolated hook position in RenderHook, including hooks attached to players. Original leaves the chain unchanged; Crimson tints the head and links and adds a restrained energy ribbon; Prism cycles its hue; Pulse adds travelling highlights and an endpoint ring. Width, speed, opacity, color and application to other visible players are adjustable. The effects respect normal hook visibility, team alpha and screen clipping. Geometry and pulse counts are bounded; rendering never changes hook physics. A live preview is included on the Visuals page.
 
 ## Visuals and colors
 
-Master visuals toggle; animated target brackets; optional local velocity arrow and manual reticle; corner player frames; unsafe baseline versus corrected path (safe paths use the configured color, still-unsafe paths remain orange); general FOV cone; independent laser cone; hammer activation sector; optional freeze prediction path; selected target highlights; player boxes; lines to interactable tees. Colors and alpha can be changed for the FOV, hammer circle, markers, menu accent and menu background, laser cone and prediction path. Reset colors restores the defaults. Visuals draw existing client snapshots; they do not change server visibility or interaction rules.
+Individual indicators include shared aim FOV, hammer sector, target markers, player frames, connection lines, velocity, reticle and predicted paths. Colors and alpha are editable in Interface; chain appearance is editable in Visuals. These draw client snapshots and do not change server visibility or interaction rules.
 
 ## Build and verification
 
@@ -70,8 +66,4 @@ python3 tests/touch_config.py
 
 Publish verified IPA is a separate workflow. Supply a successful build run ID, a new release tag, and the verified IPA SHA-256. It downloads that exact build, verifies the digest, extracts its touch_controls.json and publishes both files using the repository-scoped Actions token.
 
-Inspect native control menu builds the simulator app and captures its seven pages through `assist_menu 0..6` after waiting for native component initialization. These are actual simulator captures, not a separate HTML mockup.
-
-The longer horizon and stronger input options improve early braking opportunities, but there is no guarantee of rescuing every fall, strong external force or delayed server correction. Real gameplay and performance on the user’s device remain separate from compilation and static package checks.
-
-Shared-interface verification can run on Linux/OpenGL with the same C++ menu implementation. The capture workflow checks all seven pages, Russian labels, native slider mouse input, color-picker presentation, scrolling and color-alpha persistence across a native restart. This is separate from the arm64 iOS package build.
+Inspect native compact menu builds the same C++ interface on Linux/OpenGL, captures all four pages in English and Russian, exercises independent function commands with the obsolete master disabled, and checks color-alpha persistence across restart. This is separate from the arm64 iOS package build and physical-device gameplay testing.

@@ -19,7 +19,7 @@ bool CControls::ApplyLaserAim()
 	auto &Input = m_aInputData[Dummy];
 	if(Input.m_Hook && pGame->m_Snap.m_pLocalCharacter->m_HookState == HOOK_IDLE)
 		return false;
-	// Laser fire has its own settings; the general aim module does not take over.
+	// Laser has an independent activation switch and uses the shared aim parameters.
 	if(!g_Config.m_ClLaserAim || !(Input.m_Fire & 1))
 		return true;
 	const int LocalId = pGame->m_Snap.m_LocalClientId;
@@ -30,8 +30,8 @@ bool CControls::ApplyLaserAim()
 	vec2 Manual = m_aMousePos[Dummy];
 	if(length(Manual) < Aim::MinDistance)
 		Manual = vec2(1.0f, 0.0f);
-	const float Range = std::min(static_cast<float>(g_Config.m_ClLaserRange), static_cast<float>(pGame->m_aTuning[Dummy].m_LaserReach));
-	float BestAngle = static_cast<float>(g_Config.m_ClLaserFov) * Aim::PI / 360.0f;
+	const float Range = std::min(static_cast<float>(g_Config.m_ClAimRange), static_cast<float>(pGame->m_aTuning[Dummy].m_LaserReach));
+	float BestAngle = static_cast<float>(g_Config.m_ClAimFov) * Aim::PI / 360.0f;
 	vec2 BestDirection;
 	int BestId = -1;
 	for(int Id = 0; Id < MAX_CLIENTS; ++Id)
@@ -41,10 +41,10 @@ bool CControls::ApplyLaserAim()
 		auto *pTarget = pGame->m_PredictedWorld.GetCharacterById(Id);
 		if(!pTarget)
 			continue;
-		const vec2 Target = pTarget->Core()->m_Pos + (g_Config.m_ClLaserPrediction ? pTarget->Core()->m_Vel : vec2(0.0f, 0.0f));
+		const vec2 Target = pTarget->Core()->m_Pos + (g_Config.m_ClAimPrediction ? pTarget->Core()->m_Vel : vec2(0.0f, 0.0f));
 		const vec2 Delta = Target - Origin;
 		const float Distance = length(Delta);
-		if(Distance < Aim::MinDistance || Distance > Range || !Aim::InFov(Manual, Delta, static_cast<float>(g_Config.m_ClLaserFov)))
+		if(Distance < Aim::MinDistance || Distance > Range || !Aim::InFov(Manual, Delta, static_cast<float>(g_Config.m_ClAimFov)))
 			continue;
 		const float Angle = Aim::AngularDistance(Manual, Delta);
 		if(Angle > BestAngle || Collision()->IntersectLine(Origin, Target, nullptr, nullptr))

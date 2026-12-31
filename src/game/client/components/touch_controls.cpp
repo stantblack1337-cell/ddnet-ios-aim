@@ -1,4 +1,5 @@
 #include "touch_controls.h"
+#include "assist_bindings.h"
 
 #include <base/color.h>
 #include <base/dbg.h>
@@ -249,6 +250,9 @@ void CTouchControls::CTouchButton::UpdateVisibilityGame()
 	m_VisibilityCached = std::all_of(m_vVisibilities.begin(), m_vVisibilities.end(), [&](CButtonVisibility Visibility) {
 		return m_pTouchControls->m_aVisibilityFunctions[(int)Visibility.m_Type].m_Function() == Visibility.m_Parity;
 	});
+	if(str_comp(m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0 &&
+		AssistBindings::Find(static_cast<const CBindTouchButtonBehavior *>(m_pBehavior.get())->GetCommand()) > 0 && !g_Config.m_ClAssistQuickBinds)
+		m_VisibilityCached = false;
 	if(m_VisibilityCached && !PrevVisibility)
 	{
 		m_VisibilityStartTime = time_get_nanoseconds();
@@ -282,6 +286,18 @@ void CTouchControls::CTouchButton::Render(std::optional<bool> Selected, std::opt
 	else
 		ScreenRect = m_ScreenRect;
 
+	if(str_comp(m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0)
+	{
+		const int Id = AssistBindings::Find(static_cast<const CBindTouchButtonBehavior *>(m_pBehavior.get())->GetCommand());
+		if(Id >= 0)
+		{
+			bool Active = Id == AssistBindings::MENU ? m_pTouchControls->GameClient()->m_Menus.IsActive() : AssistBindings::Active(Id, g_Config);
+			if(Selected.has_value())
+				Active = *Selected;
+			m_pTouchControls->RenderAssistBind(ScreenRect, m_pBehavior->GetLabel(), Active || m_pBehavior->IsActive(), g_Config.m_ClAssistQuickAlpha / 100.0f);
+			return;
+		}
+	}
 	ColorRGBA ButtonColor;
 	// "Selected" can decide which color to use, while not disturbing the original color check.
 	ButtonColor = m_pBehavior->IsActive() || Selected.value_or(false) ? m_pTouchControls->m_BackgroundColorActive : m_pTouchControls->m_BackgroundColorInactive;
@@ -327,6 +343,43 @@ void CTouchControls::CTouchButton::Render(std::optional<bool> Selected, std::opt
 	{
 		const char *pLabel = LabelData.m_Type == CButtonLabel::EType::LOCALIZED ? Localize(LabelData.m_pLabel) : LabelData.m_pLabel;
 		m_pTouchControls->Ui()->DoLabel(&LabelRect, pLabel, FontSize, TEXTALIGN_MC, LabelProps);
+	}
+}
+
+void CTouchControls::RenderAssistBind(const CUIRect &Rect, const CButtonLabel &Label, bool Active, float Alpha) const
+{
+	const ColorRGBA Accent = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClAssistAccentColor, true));
+	Rect.Draw(Active ? Accent.WithAlpha(Alpha * 0.75f) : ColorRGBA(0.23f, 0.23f, 0.27f, Alpha * 0.8f), IGraphics::CORNER_ALL, Rect.h * 0.12f);
+	CUIRect Inner = Rect;
+	Inner.Margin(Rect.h * 0.025f, &Inner);
+	Inner.Draw(Active ? ColorRGBA(0.19f, 0.065f, 0.09f, Alpha) : ColorRGBA(0.045f, 0.045f, 0.055f, Alpha), IGraphics::CORNER_ALL, Rect.h * 0.1f);
+	CUIRect Text = Rect;
+	Text.VMargin(Rect.w * 0.09f, &Text);
+	const auto Previous = TextRender()->GetTextColor();
+	const auto Outline = TextRender()->GetTextOutlineColor();
+	TextRender()->TextOutlineColor(ColorRGBA(0, 0, 0, 0));
+	TextRender()->TextColor(Active ? Accent.WithAlpha(Alpha) : ColorRGBA(0.78f, 0.78f, 0.82f, Alpha));
+	if(Label.m_Type == CButtonLabel::EType::ICON)
+		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+	SLabelProperties Properties;
+	Properties.m_MaxWidth = Text.w;
+	Ui()->DoLabel(&Text, Label.m_Type == CButtonLabel::EType::LOCALIZED ? Localize(Label.m_pLabel) : Label.m_pLabel, Rect.h * 0.36f, TEXTALIGN_MC, Properties);
+	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+	TextRender()->TextColor(Previous);
+	TextRender()->TextOutlineColor(Outline);
+}
+
+void CTouchControls::RenderAssistBindPreview(CUIRect Rect, bool Interactive)
+{
+	for(int Id = 0; Id < AssistBindings::COUNT; ++Id)
+	{
+		CUIRect Button;
+		Rect.VSplitLeft(Rect.w / (AssistBindings::COUNT - Id), &Button, &Rect);
+		Button.VMargin(2.0f, &Button);
+		const bool Active = Id != AssistBindings::MENU && AssistBindings::Active(Id, g_Config);
+		if(Interactive && Id != AssistBindings::MENU && Ui()->DoButtonLogic(&AssistBindings::Buttons[Id], Active, &Button, BUTTONFLAG_LEFT))
+			Console()->ExecuteLine(AssistBindings::Buttons[Id].m_pCommand, -1);
+		RenderAssistBind(Button, {CButtonLabel::EType::PLAIN, AssistBindings::Buttons[Id].m_pLabel}, Active, g_Config.m_ClAssistQuickAlpha / 100.0f);
 	}
 }
 
@@ -697,6 +750,8 @@ void CTouchControls::CBindTouchButtonBehavior::OnDeactivate(bool ByFinger)
 
 void CTouchControls::CBindTouchButtonBehavior::OnUpdate()
 {
+	if(AssistBindings::Find(m_Command) >= 0)
+		return;
 	const auto Now = time_get_nanoseconds();
 	if(m_Repeating)
 	{
@@ -779,26 +834,39 @@ void CTouchControls::OnInit()
 		Client()->AddWarning(SWarning(Localize("Error loading touch controls"), Localize("Could not load touch controls from file. See local console for details.")));
 		return;
 	}
-	if(g_Config.m_ClAssistTouchVersion == 0)
+	if(g_Config.m_ClAssistTouchVersion < 2)
 	{
-		bool Found = false;
-		for(const auto &Button : m_vTouchButtons)
+		bool Changed = false;
+		for(int Id = 0; Id < AssistBindings::COUNT; ++Id)
 		{
-			if(str_comp(Button.m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0 &&
-				str_comp(static_cast<const CBindTouchButtonBehavior *>(Button.m_pBehavior.get())->GetCommand(), "+assist_menu") == 0)
-				Found = true;
-		}
-		if(!Found)
-		{
+			CTouchButton *pFound = nullptr;
+			for(auto &Button : m_vTouchButtons)
+				if(str_comp(Button.m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0 &&
+					str_comp(static_cast<const CBindTouchButtonBehavior *>(Button.m_pBehavior.get())->GetCommand(), AssistBindings::Buttons[Id].m_pCommand) == 0)
+					pFound = &Button;
+			const auto Default = AssistBindings::DefaultRect(Id);
+			if(pFound)
+			{
+				if(Id == AssistBindings::MENU && pFound->m_UnitRect == ASSIST_MENU_BUTTON_RECT)
+				{
+					pFound->m_UnitRect = {Default.m_X, Default.m_Y, Default.m_W, Default.m_H};
+					pFound->m_pBehavior = std::make_unique<CBindTouchButtonBehavior>("MENU", CButtonLabel::EType::PLAIN, "+assist_menu");
+					pFound->UpdatePointers();
+					pFound->UpdateScreenFromUnitRect();
+					Changed = true;
+				}
+				continue;
+			}
 			auto *pButton = NewButton();
-			pButton->m_UnitRect = ASSIST_MENU_BUTTON_RECT;
-			pButton->m_pBehavior = std::make_unique<CBindTouchButtonBehavior>("CHEAT", CButtonLabel::EType::PLAIN, "+assist_menu");
+			pButton->m_UnitRect = {Default.m_X, Default.m_Y, Default.m_W, Default.m_H};
+			pButton->m_pBehavior = std::make_unique<CBindTouchButtonBehavior>(AssistBindings::Buttons[Id].m_pLabel, CButtonLabel::EType::PLAIN, AssistBindings::Buttons[Id].m_pCommand);
 			pButton->UpdatePointers();
 			pButton->UpdateScreenFromUnitRect();
 			pButton->UpdateBackgroundCorners();
+			Changed = true;
 		}
-		if(Found || SaveConfigurationToFile())
-			g_Config.m_ClAssistTouchVersion = 1;
+		if(!Changed || SaveConfigurationToFile())
+			g_Config.m_ClAssistTouchVersion = 2;
 	}
 }
 

@@ -41,23 +41,17 @@ void Circle(IGraphics *pGraphics, vec2 Center, float Radius)
 void CControls::RenderAssistVisuals()
 {
 	auto *pGame = GameClient();
-	if(!g_Config.m_ClAssistVisuals || Client()->State() != IClient::STATE_ONLINE ||
+	if(Client()->State() != IClient::STATE_ONLINE ||
 		!pGame->m_Snap.m_pLocalCharacter || pGame->m_Snap.m_SpecInfo.m_Active)
 		return;
 	const int Dummy = g_Config.m_ClDummy;
 	const vec2 Origin = pGame->m_LocalCharacterPos;
 	Graphics()->TextureClear();
 	Graphics()->LinesBegin();
-	const int Weapon = pGame->m_Snap.m_pLocalCharacter->m_Weapon;
-	if(g_Config.m_ClAimEnabled && g_Config.m_ClAimShowFov && Weapon != WEAPON_LASER)
+	if(g_Config.m_ClAimShowFov && (g_Config.m_ClAimFire || g_Config.m_ClAimHook || g_Config.m_ClLaserAim))
 	{
 		Graphics()->SetColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClAimColor, true)));
 		Sector(Graphics(), Origin, static_cast<float>(g_Config.m_ClAimRange), m_aMousePos[Dummy], static_cast<float>(g_Config.m_ClAimFov));
-	}
-	if(g_Config.m_ClLaserAim && g_Config.m_ClLaserShowFov && Weapon == WEAPON_LASER)
-	{
-		Graphics()->SetColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClLaserColor, true)));
-		Sector(Graphics(), Origin, std::min(static_cast<float>(g_Config.m_ClLaserRange), static_cast<float>(pGame->m_aTuning[Dummy].m_LaserReach)), m_aMousePos[Dummy], static_cast<float>(g_Config.m_ClLaserFov));
 	}
 	if(g_Config.m_ClAutoHammer && g_Config.m_ClHammerShowRadius)
 	{
@@ -114,7 +108,7 @@ void CControls::RenderAssistVisuals()
 		if(Id == pGame->m_Snap.m_LocalClientId || !pGame->m_Snap.m_aCharacters[Id].m_Active || pGame->IsOtherTeam(Id))
 			continue;
 		const vec2 Position = pGame->m_aClients[Id].m_RenderPos;
-		const bool Selected = (g_Config.m_ClAimEnabled && Id == m_aAimTarget[Dummy]) || (g_Config.m_ClAutoHammer && Id == m_aHammerTarget[Dummy]) || (g_Config.m_ClLaserAim && Id == m_aLaserTarget[Dummy]);
+		const bool Selected = (Id == m_aAimTarget[Dummy]) || (g_Config.m_ClAutoHammer && Id == m_aHammerTarget[Dummy]) || (g_Config.m_ClLaserAim && Id == m_aLaserTarget[Dummy]);
 		Graphics()->SetColor(Selected ? Marker : Marker.WithMultipliedAlpha(0.5f));
 		if(Selected && g_Config.m_ClAssistShowTargets)
 		{

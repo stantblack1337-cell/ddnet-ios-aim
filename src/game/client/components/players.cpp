@@ -535,7 +535,7 @@ void CPlayers::RenderHook(
 	float d = distance(Pos, HookPos);
 	if(d < 0.01f)
 		return;
-	const bool HookFx = g_Config.m_ClAssistVisuals && g_Config.m_ClHookFxStyle > 0 && g_Config.m_ClHookFxAlpha > 0 && ClientId >= 0 &&
+	const bool HookFx = g_Config.m_ClHookFxStyle > 0 && g_Config.m_ClHookFxAlpha > 0 && ClientId >= 0 &&
 		(ClientId == GameClient()->m_Snap.m_LocalClientId || g_Config.m_ClHookFxOthers);
 	ColorRGBA HookTint(1.0f, 1.0f, 1.0f, Alpha);
 	if(HookFx)

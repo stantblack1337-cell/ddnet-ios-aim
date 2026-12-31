@@ -94,32 +94,27 @@ def click(x, y):
 
 try:
     start_client()
-    for page in range(7):
+    for page in range(4):
         capture(f'page-{page}', [f'assist_menu {page}'])
-    capture('slider-before', ['assist_menu 0'])
-    click(1200, 369)
+    # Exercise the real commands with the obsolete master disabled.
+    command('cl_aim_enabled 0')
+    names = ['cl_aim_fire', 'cl_aim_hook', 'cl_laser_aim', 'cl_auto_hammer', 'cl_avoid_freeze']
+    binds = ['+assist_fire', '+assist_hook', '+assist_laser', '+assist_hammer', '+assist_freeze']
+    for name in names:
+        command(f'{name} 0')
+    for index, bind in enumerate(binds):
+        command(bind)
+        assert [query_int(name) for name in names] == [int(i <= index) for i in range(len(names))]
+    command('cl_hook_fx_style 3')
+    command('+assist_chain')
+    assert query_int('cl_hook_fx_style') == 0
+    command('+assist_chain')
+    assert query_int('cl_hook_fx_style') == 3
+    for page in range(4):
+        capture(f'russian-page-{page}', ['cl_languagefile languages/russian.txt', f'assist_menu {page}'])
+    for style in (1, 2, 3):
+        capture(f'hook-style-{style}', [f'cl_hook_fx_style {style}', 'assist_menu 2'])
     value = query_int('cl_aim_fov')
-    assert 1 <= value <= 180 and value != 30, value
-    capture('slider-after', [])
-    command('cl_aim_fov 30')
-    command('assist_menu 6')
-    time.sleep(0.5)
-    click(795, 339)
-    capture('color-picker', [])
-    subprocess.run(['xdotool', 'key', 'Escape'], check=True)
-    command('assist_menu 3')
-    time.sleep(0.5)
-    move_cursor(1200, 620)
-    subprocess.run(['xdotool', 'click', '--repeat', '4', '--delay', '100', '5'], check=True)
-    capture('movement-bottom', [])
-    for style in (2, 3):
-        capture(f'hook-style-{style}', [f'cl_hook_fx_style {style}', 'assist_menu 4'])
-    for page in (0, 3, 4):
-        command(f'assist_menu {page}')
-        if page == 3:
-            time.sleep(0.5)
-            subprocess.run(['xdotool', 'click', '--repeat', '4', '--delay', '100', '4'], check=True)
-        capture(f'russian-page-{page}', ['cl_languagefile languages/russian.txt'])
     color = 0x80facb99
     command(f'cl_hook_fx_color {color}')
     assert query_int('cl_hook_fx_color') == color
@@ -129,7 +124,7 @@ try:
     assert query_int('cl_hook_fx_color') == color, 'Saved color alpha changed after restart'
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'fov_after_click': value, 'color_alpha_round_trip': True, 'native_exit': 0}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'independent_function_commands': True, 'chain_style_restored': True, 'shared_fov': value, 'color_alpha_round_trip': True, 'native_exit': 0}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()

@@ -66,7 +66,7 @@ jobs:
           gh release upload "$RELEASE_TAG" ipa-artifact/DDNet.ipa ipa-artifact/touch_controls.json --clobber
           if [ -f ui-artifact/russian-page-0.png ]; then
             cp ui-artifact/russian-page-0.png ipa-artifact/menu-preview.png
-            cp ui-artifact/russian-page-4.png ipa-artifact/hook-preview.png
+            cp ui-artifact/russian-page-2.png ipa-artifact/hook-preview.png
             gh release upload "$RELEASE_TAG" ipa-artifact/menu-preview.png ipa-artifact/hook-preview.png --clobber
           fi
           gh release edit "$RELEASE_TAG" --draft=false --latest

@@ -13,17 +13,18 @@ void CControls::ApplyAim()
 {
 	auto *pGame = GameClient();
 	const int LocalId = pGame->m_Snap.m_LocalClientId;
-	if(!g_Config.m_ClAimEnabled || Client()->State() != IClient::STATE_ONLINE ||
+	if(Client()->State() != IClient::STATE_ONLINE ||
 		pGame->m_Snap.m_SpecInfo.m_Active || !pGame->m_Snap.m_pLocalCharacter ||
 		LocalId < 0 || LocalId >= MAX_CLIENTS || pGame->IsWorldPaused())
 		return;
 
 	const int Dummy = g_Config.m_ClDummy;
 	auto &InputData = m_aInputData[Dummy];
-	const bool Hook = InputData.m_Hook != 0;
-	// Never redirect a hook already travelling or attached to a tee/wall.
-	if(Hook && (!g_Config.m_ClAimHook || pGame->m_Snap.m_pLocalCharacter->m_HookState != HOOK_IDLE))
+	const bool LaunchingHook = InputData.m_Hook && pGame->m_Snap.m_pLocalCharacter->m_HookState == HOOK_IDLE;
+	// The initial hook direction is shared with fire; a manual hook launch takes priority.
+	if(LaunchingHook && !g_Config.m_ClAimHook)
 		return;
+	const bool Hook = LaunchingHook && g_Config.m_ClAimHook;
 	if(!Hook && (!g_Config.m_ClAimFire || !(InputData.m_Fire & 1)))
 		return;
 

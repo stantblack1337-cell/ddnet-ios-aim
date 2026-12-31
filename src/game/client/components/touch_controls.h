@@ -49,6 +49,7 @@ public:
 	void OnWindowResize() override;
 	bool OnTouchState(std::vector<IInput::CTouchFingerState> &vTouchFingerStates) override;
 	void OnRender() override;
+	void RenderAssistBindPreview(CUIRect Rect, bool Interactive = true);
 
 	bool LoadConfigurationFromFile(int StorageType);
 	bool LoadConfigurationFromClipboard();
@@ -501,6 +502,7 @@ public:
 	};
 
 private:
+	void RenderAssistBind(const CUIRect &Rect, const CButtonLabel &Label, bool Active, float Alpha) const;
 	/**
 	 * Mode of direct touch input while ingame.
 	 *
