@@ -352,7 +352,7 @@ void CTouchControls::RenderAssistBind(const CUIRect &Rect, const CButtonLabel &L
 	Rect.Draw(Active ? Accent.WithAlpha(Alpha * 0.75f) : ColorRGBA(0.23f, 0.23f, 0.27f, Alpha * 0.8f), IGraphics::CORNER_ALL, Rect.h * 0.12f);
 	CUIRect Inner = Rect;
 	Inner.Margin(Rect.h * 0.025f, &Inner);
-	Inner.Draw(Active ? ColorRGBA(0.19f, 0.065f, 0.09f, Alpha) : ColorRGBA(0.045f, 0.045f, 0.055f, Alpha), IGraphics::CORNER_ALL, Rect.h * 0.1f);
+	Inner.Draw(Active ? ColorRGBA(Accent.r * 0.2f, Accent.g * 0.2f, Accent.b * 0.2f, Alpha) : ColorRGBA(0.045f, 0.045f, 0.055f, Alpha), IGraphics::CORNER_ALL, Rect.h * 0.1f);
 	CUIRect Text = Rect;
 	Text.VMargin(Rect.w * 0.09f, &Text);
 	const auto Previous = TextRender()->GetTextColor();

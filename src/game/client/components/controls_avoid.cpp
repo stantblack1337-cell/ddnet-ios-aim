@@ -298,6 +298,7 @@ void CControls::ApplyAvoidFreeze()
 		m_aRescueAnchor[Dummy] = RescueAnchor;
 		m_aRescueStartTick[Dummy] = Tick;
 	}
+	if(!Best.m_Hook) m_aRescueActive[Dummy] = false;
 	m_aAvoidTarget[Dummy] = BestTarget;
 	m_aAvoidChanged[Dummy] = RescueSelected || Best.m_Direction != Input.m_Direction || Best.m_Jump != Input.m_Jump || Best.m_Hook != Input.m_Hook;
 	m_aAvoidDirection[Dummy] = Best.m_Direction;
