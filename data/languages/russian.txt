@@ -3374,3 +3374,19 @@ Satin
 [SILT]
 Preview background
 == Фон предпросмотра
+
+[SILT]
+Radius
+== Радиус
+
+[SILT]
+Prediction (ms)
+== Прогноз, мс
+
+[SILT]
+Gain (ticks)
+== Выигрыш, тики
+
+[SILT]
+Hook hold (ms)
+== Удержание хука, мс

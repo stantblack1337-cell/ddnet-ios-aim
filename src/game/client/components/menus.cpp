@@ -809,14 +809,16 @@ void CMenus::OnInit()
 	AssistBindings::Migrate(g_Config);
 	if(g_Config.m_ClAssistStyleVersion < 5)
 	{
-		for(unsigned *pColor : {&g_Config.m_ClAimColor, &g_Config.m_ClHammerColor, &g_Config.m_ClAssistTargetColor, &g_Config.m_ClLaserColor, &g_Config.m_ClAvoidFreezeColor})
-			if((*pColor >> 24) == 0)
-				*pColor |= 0xff000000u;
+		if(g_Config.m_ClAssistStyleVersion < 4)
+		{
+			for(unsigned *pColor : {&g_Config.m_ClAimColor, &g_Config.m_ClHammerColor, &g_Config.m_ClAssistTargetColor, &g_Config.m_ClLaserColor, &g_Config.m_ClAvoidFreezeColor})
+				if((*pColor >> 24) == 0) *pColor |= 0xff000000u;
+			if(g_Config.m_ClHookFxStyle == 1) g_Config.m_ClHookFxStyle = 4;
+			if(g_Config.m_ClAssistLastHookStyle == 1) g_Config.m_ClAssistLastHookStyle = 4;
+			if(g_Config.m_ClHookFxColor == 0xfffacb99u) g_Config.m_ClHookFxColor = DefaultConfig::ClHookFxColor;
+		}
 		g_Config.m_ClAssistAccentColor = DefaultConfig::ClAssistAccentColor;
 		g_Config.m_ClAssistBackgroundColor = DefaultConfig::ClAssistBackgroundColor;
-		if(g_Config.m_ClHookFxStyle == 1) g_Config.m_ClHookFxStyle = 4;
-		if(g_Config.m_ClAssistLastHookStyle == 1) g_Config.m_ClAssistLastHookStyle = 4;
-		if(g_Config.m_ClHookFxColor == 0xfffacb99u) g_Config.m_ClHookFxColor = DefaultConfig::ClHookFxColor;
 		g_Config.m_ClAssistStyleVersion = 5;
 	}
 	if(!g_Config.m_ClAvoidFreezeVersion)

@@ -120,6 +120,33 @@ try:
     for material in range(3):
         capture(f'material-{material}', [f'cl_assist_material {material}', 'assist_menu 0'])
     command('cl_assist_material 1')
+    command('assist_menu 0')
+    time.sleep(0.5)
+    click(863, 232)
+    assert [query_int(name) for name in names] == [0, 1, 1, 1, 1]
+    capture('independent-switch', [])
+    click(863, 232)
+    click(1180, 237)
+    assert query_int('cl_aim_fov') != 30
+    capture('slider-after', [])
+    click(916, 122)
+    assert query_int('cl_aim_fov') == 30
+    assert [query_int(name) for name in names] == [1, 1, 1, 1, 1]
+    command('assist_menu 3')
+    time.sleep(0.5)
+    click(596, 313)
+    assert [query_int(name) for name in names] == [0, 1, 1, 1, 1]
+    capture('compact-bind-off', [])
+    click(596, 313)
+    click(1228, 234)
+    capture('color-picker', [])
+    subprocess.run(['xdotool', 'key', 'Escape'], check=True)
+    command('assist_menu 0')
+    for material, y in [(0, 458), (1, 501), (2, 544)]:
+        click(350, y)
+        assert query_int('cl_assist_material') == material
+        capture(f'material-mouse-{material}', [])
+    click(350, 501)
     color = 0x80facb99
     command(f'cl_hook_fx_color {color}')
     assert query_int('cl_hook_fx_color') == color
@@ -129,9 +156,10 @@ try:
     assert query_int('cl_hook_fx_color') == color, 'Saved color alpha changed after restart'
     assert [query_int(name) for name in names] == [1, 1, 1, 1, 1], 'Independent states changed after restart'
     assert query_int('cl_avoid_freeze_rescue_hook') == 1
+    assert query_int('cl_assist_material') == 1
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'native_exit': 0}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'native_exit': 0}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()

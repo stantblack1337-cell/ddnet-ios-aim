@@ -56,7 +56,7 @@ void CMenus::OnConsoleInit()
 void CMenus::RenderSettingsAim(CUIRect MainView)
 {
 	const ColorRGBA Background = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClAssistBackgroundColor, true));
-	const ColorRGBA Accent = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClAssistAccentColor, true));
+	const ColorRGBA Accent = g_Config.m_ClAssistAccentColor == DefaultConfig::ClAssistAccentColor ? ColorRGBA(1.0f,195.0f/255,124.0f/255,1) : color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClAssistAccentColor, true));
 	const ColorRGBA Surface(0.03f, 0.03f, 0.04f, 0.0f), Raised(0.97f, 0.96f, 0.94f, 0.06f);
 	const ColorRGBA Border(1.0f, 1.0f, 1.0f, 29.0f/255.0f), Muted(190.0f/255.0f,187.0f/255.0f,178.0f/255.0f,1.0f), White(247.0f/255.0f,245.0f/255.0f,240.0f/255.0f,1.0f);
 	struct STextRestore
@@ -113,16 +113,40 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		Top.y = Rect.y + Rect.h - 1; Top.Draw(Color,0,0);
 		CUIRect Edge{Rect.x,Rect.y+Radius,1,Rect.h-2*Radius}; Edge.Draw(Color,0,0); Edge.x += Rect.w-1; Edge.Draw(Color,0,0);
 	};
-	for(int Index = 16; Index > 0; --Index)
-		Outline({X-Index,Y+7-Index,Shell.w+2*Index,Shell.h+2*Index},18.0f+Index,ColorRGBA(0,0,0,(25.0f-Index)/255.0f));
-	const int Material = std::clamp(g_Config.m_ClAssistMaterial,0,2);
-	if(m_aSiltSurfaces[Material+1].IsValid())
+	if(g_Config.m_ClAssistParticles)
 	{
-		Graphics()->TextureSet(m_aSiltSurfaces[Material+1]); Graphics()->QuadsBegin(); Graphics()->SetColor(ColorRGBA(1,1,1,1));
+		const float Time=Client()->LocalTime(), Scale=Shell.w/880.0f;
+		Graphics()->TextureClear(); Graphics()->QuadsBegin();
+		for(int Index=0;Index<49;++Index)
+		{
+			const float V=std::fmod(0.3135f*Index+Time*0.023f,1.0f), Fade=std::sin(V*pi);
+			const vec2 Point(X-32*Scale+(((Index*471)%1256)+12*std::sin(Time*0.55f+Index))*Scale,Y-76*Scale+624*(1-V)*Scale);
+			Graphics()->SetColor(Accent.WithAlpha(Fade*24.0f/255)); Graphics()->DrawCircle(Point.x,Point.y,4*Scale,12);
+			Graphics()->SetColor(White.WithAlpha(Fade*208.0f/255)); Graphics()->DrawCircle(Point.x,Point.y,1.3f*Scale,8);
+		}
+		Graphics()->QuadsEnd();
+	}
+	for(int Index = 16; Index > 0; --Index)
+		CUIRect{X-Index,Y+7-Index,Shell.w+2*Index,Shell.h+2*Index}.Draw(ColorRGBA(0,0,0,(25.0f-Index)*0.12f/255.0f),IGraphics::CORNER_ALL,18.0f+Index);
+	const int Material = std::clamp(g_Config.m_ClAssistMaterial,0,2);
+	static int From=Material, To=Material;
+	static float Transition=1;
+	if(Material!=To)
+	{
+		if(Material==From) {std::swap(From,To); Transition=1-Transition;}
+		else {From=To;To=Material;Transition=0;}
+	}
+	Transition=std::min(1.0f,Transition+std::clamp(Client()->RenderFrameTime(),0.0f,0.1f)*5.8f);
+	const float Amount=Transition*Transition*(3-2*Transition);
+	auto SurfacePass=[&](int Index,float Opacity) {
+		if(!m_aSiltSurfaces[Index+1].IsValid()) return;
+		Graphics()->TextureSet(m_aSiltSurfaces[Index+1]); Graphics()->QuadsBegin(); Graphics()->SetColor(ColorRGBA(1,1,1,Opacity));
 		Graphics()->QuadsSetSubset(32.0f/1256,76.0f/624,912.0f/1256,548.0f/624);
 		IGraphics::CQuadItem Quad(X,Y,Shell.w,Shell.h); Graphics()->QuadsDrawTL(&Quad,1); Graphics()->QuadsEnd(); Graphics()->QuadsSetSubset(0,0,1,1); Graphics()->TextureClear();
-	}
-	else Shell.Draw(ColorRGBA(0.075f,0.075f,0.085f,1),IGraphics::CORNER_ALL,18);
+	};
+	if(!m_aSiltSurfaces[To+1].IsValid()) Shell.Draw(ColorRGBA(0.075f,0.075f,0.085f,1),IGraphics::CORNER_ALL,18);
+	if(Transition<1) SurfacePass(From,1);
+	SurfacePass(To,Amount);
 	CUIRect Sidebar{X,Y,181,Shell.h}; Sidebar.Draw(ColorRGBA(0,0,0,43.0f/255.0f),IGraphics::CORNER_L,18);
 	CUIRect Divider{X+181,Y+1,1,Shell.h-2}; Divider.Draw(Border,0,0);
 	Outline(Shell,18,White.WithAlpha((Material==1?91.0f:44.0f)/255));
@@ -136,10 +160,15 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			for(int Depth=1;Depth<=4;++Depth) {Highlight.y=Y+Depth;Highlight.Draw(White.WithAlpha((6-Depth)*3*K*K/255),0,0);}
 		}
 	}
-	Graphics()->LinesBegin(); Graphics()->SetColor(Accent);
-	IGraphics::CLineItem Logo[4];
-	for(int Index=0;Index<4;++Index) Logo[Index]=IGraphics::CLineItem(X+27+5*Index,Y+41+Index%2*4,X+33+5*Index,Y+25+Index%2*4);
-	Graphics()->LinesDraw(Logo,4); Graphics()->LinesEnd();
+	Graphics()->TextureClear(); Graphics()->QuadsBegin(); Graphics()->SetColor(Accent);
+	for(int Index=0;Index<4;++Index)
+	{
+		const vec2 A(X+27+5*Index,Y+41+Index%2*4), B(X+33+5*Index,Y+25+Index%2*4);
+		const vec2 Direction=normalize(B-A), N(-Direction.y*1.35f,Direction.x*1.35f);
+		const auto P=A-N,Q=A+N,R=B-N,S=B+N;
+		IGraphics::CFreeformItem Stroke(P.x,P.y,Q.x,Q.y,R.x,R.y,S.x,S.y); Graphics()->QuadsDrawFreeform(&Stroke,1);
+	}
+	Graphics()->QuadsEnd();
 	Text({X+62,Y+17,112,34},"S I L T",20,White);
 	const char *apPages[] = {Localize("Aim", "Compact navigation"), Localize("Movement", "Compact navigation"), Localize("Visuals", "Compact navigation"), Localize("Interface", "Compact navigation")};
 	const char *apIcons[] = {"\xef\x81\x9b", "\xef\x82\xb2", "\xef\x81\xae", "\xef\x87\x9e"};
@@ -177,11 +206,11 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	CUIRect Status{X+597,Y+18,103,34}; Status.Draw(Accent.WithAlpha(26.0f/255),IGraphics::CORNER_ALL,7);
 	Text(Status,Client()->State()==IClient::STATE_ONLINE?"ONLINE":"OFFLINE",11,Accent,TEXTALIGN_MC);
 	CUIRect Compact{X+716,Y+18,106,34}, Close{X+829,Y+18,35,34};
-	if(Ui()->DoButtonLogic(&s_Compact,0,&Compact,BUTTONFLAG_LEFT)) {g_Config.m_ClAssistQuickBinds=1;SetActive(false);return;}
+	if(Ui()->DoButtonLogic(&s_Compact,0,&Compact,BUTTONFLAG_LEFT)) {g_Config.m_ClAssistQuickBinds=1;if(Client()->State()==IClient::STATE_ONLINE) SetActive(false);else m_AssistTab=3;return;}
 	Compact.Draw(White.WithAlpha(Ui()->HotItem()==&s_Compact?28.0f/255:13.0f/255),IGraphics::CORNER_ALL,7); Text(Compact,"Mini HUD",12,White,TEXTALIGN_MC);
 	if(Ui()->DoButtonLogic(&s_Close,0,&Close,BUTTONFLAG_LEFT)) {SetActive(false);return;}
 	Icon(Close,"\xef\x84\x87",14,Ui()->HotItem()==&s_Close?Accent:Muted);
-	MainView={X+211,Y+78,Shell.w-241,Shell.h-96};
+	MainView={X+211,Y+78,Shell.w-242,Shell.h-96};
 	static CScrollRegion s_aScroll[4];
 	auto &Scroll = s_aScroll[m_AssistTab];
 	CScrollRegionParams Params;
@@ -196,7 +225,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	CUIRect Left = MainView, Right;
 	const bool Columns = MainView.w >= 510.0f;
 	if(Columns)
-		MainView.VSplitMid(&Left, &Right, 12.0f);
+		MainView.VSplitMid(&Left, &Right, 48.0f);
 	auto NextColumn = [&]() { if(!Columns) Right = Left; };
 	auto Card = [&](CUIRect &Column, const char *pTitle, float Height) {
 		CUIRect Rect;
@@ -228,7 +257,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		(void)Inserted;
 		float &Value = Iter->second;
 		Value += (static_cast<float>(*pValue != 0) - Value) * (1.0f - std::exp(-std::clamp(Client()->RenderFrameTime(), 0.0f, 0.1f) * 18.0f));
-		Switch.Draw(ColorRGBA(mix(Raised.r, Accent.r, Value), mix(Raised.g, Accent.g, Value), mix(Raised.b, Accent.b, Value), 1.0f), IGraphics::CORNER_ALL, 7.0f);
+		Switch.Draw(ColorRGBA(mix(82.0f/255, Accent.r, Value), mix(80.0f/255, Accent.g, Value), mix(80.0f/255, Accent.b, Value), 1.0f), IGraphics::CORNER_ALL, 7.0f);
 		CUIRect Knob{Switch.x + 2.0f + Value * 14.0f, Switch.y + 2.3f, 11.4f, 11.4f};
 		Knob.Draw(ColorRGBA(mix(White.r,0.098f,Value),mix(White.g,0.09f,Value),mix(White.b,0.07f,Value),1), IGraphics::CORNER_ALL, 5.0f);
 	};
@@ -240,7 +269,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		Label.VSplitRight(std::min(116.0f,Label.w*0.46f),&Label,&Track); Track.HMargin(7.0f,&Track);
 		Number.Draw(White.WithAlpha(15.0f/255),IGraphics::CORNER_ALL,4);
 		Text(Label,pLabel,11,White);
-		char ValueText[40]; str_format(ValueText,sizeof(ValueText),"%d%s",*pValue,pUnit); Text(Number,ValueText,10,White,TEXTALIGN_MC);
+		char ValueText[40]; str_format(ValueText,sizeof(ValueText),"%d%s",*pValue,pUnit[0]==' '?"":pUnit); Text(Number,ValueText,10,White,TEXTALIGN_MC);
 		const float Value=Ui()->DoScrollbarH(pValue,&Track,float(*pValue-Min)/(Max-Min),&Accent,false);
 		*pValue=std::clamp(int(std::round(Min+Value*(Max-Min))),Min,Max);
 		CUIRect Rail{Track.x+7,Track.y+Track.h*0.5f-1.5f,Track.w-14,3}; Rail.Draw(White.WithAlpha(50.0f/255),IGraphics::CORNER_ALL,1.5f);
@@ -320,14 +349,14 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Toggle(Options, &g_Config.m_ClHammerAutoSwitch, Localize("Equip automatically"));
 			Toggle(Options, &g_Config.m_ClHammerShowRadius, Localize("Show activation zone"));
 			Slider(Angle, &g_Config.m_ClHammerFov, Localize("Sector angle"), 1, 360, "°");
-			Slider(Radius, &g_Config.m_ClHammerRadius, Localize("Activation radius"), 5, 63);
+			Slider(Radius, &g_Config.m_ClHammerRadius, Localize("Radius", "SILT"), 5, 63);
 		}
 		else
 		{
 			Toggle(C, &g_Config.m_ClHammerAutoSwitch, Localize("Equip automatically"));
 			Toggle(C, &g_Config.m_ClHammerShowRadius, Localize("Show activation zone"));
 			Slider(C, &g_Config.m_ClHammerFov, Localize("Sector angle"), 1, 360, "°");
-			Slider(C, &g_Config.m_ClHammerRadius, Localize("Activation radius"), 5, 63);
+			Slider(C, &g_Config.m_ClHammerRadius, Localize("Radius", "SILT"), 5, 63);
 		}
 	}
 	else if(m_AssistTab == 1)
@@ -360,10 +389,10 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		}
 		Hint(B, Localize("Start with Balanced, then fine-tune below."));
 		auto C = Card(Right, Localize("FINE TUNING"), 252.0f);
-		Slider(C, &g_Config.m_ClAvoidFreezeLookahead, Localize("Prediction horizon"), 80, 800, " ms");
+		Slider(C, &g_Config.m_ClAvoidFreezeLookahead, Localize("Prediction (ms)", "SILT"), 80, 800, " ms");
 		Slider(C, &g_Config.m_ClAvoidFreezeMargin, Localize("Safety margin"), 0, 24);
-		Slider(C, &g_Config.m_ClAvoidFreezeMinGain, Localize("Minimum improvement"), 1, 6, " t");
-		Slider(C, &g_Config.m_ClAvoidFreezeRescueTime, Localize("Rescue hold", "Compact menu"), 400, 2500, " ms");
+		Slider(C, &g_Config.m_ClAvoidFreezeMinGain, Localize("Gain (ticks)", "SILT"), 1, 6, " t");
+		Slider(C, &g_Config.m_ClAvoidFreezeRescueTime, Localize("Hook hold (ms)", "SILT"), 400, 2500, " ms");
 	}
 	else if(m_AssistTab == 2)
 	{
