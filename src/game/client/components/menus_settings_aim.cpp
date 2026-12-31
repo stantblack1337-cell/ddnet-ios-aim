@@ -69,8 +69,10 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	TextRender()->TextColor(White);
 	auto Text = [&](const CUIRect &Rect, const char *pText, float Size, ColorRGBA Color, int Align = TEXTALIGN_ML) {
 		TextRender()->TextColor(Color);
+		const float Width=TextRender()->TextWidth(Size,pText);
+		if(Width>Rect.w-2 && Width>0) Size=std::max(1.0f,Size*std::max(1.0f,Rect.w-2)/Width);
 		SLabelProperties Properties;
-		Properties.m_MaxWidth = Rect.w;
+		Properties.m_MaxWidth = -1;
 		Ui()->DoLabel(&Rect, pText, Size, Align, Properties);
 		TextRender()->TextColor(White);
 	};

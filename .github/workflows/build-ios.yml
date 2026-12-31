@@ -181,7 +181,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: python3 .github/scripts/direct_release.py package ios-silt-ru-01
+        run: python3 .github/scripts/direct_release.py package ios-silt-ru-02
 
       - name: Upload IPA and Simulator Artifacts
         continue-on-error: ${{ steps.direct_delivery.outputs.uploaded == 'true' }}
