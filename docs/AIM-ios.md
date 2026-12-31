@@ -2,9 +2,11 @@
 
 Based on femboypig/ddnet-ios commit 24b86e2. Original licensing and credits remain in licence.txt and the source files.
 
-## Compact Crimson interface
+## SILT interface
 
-Edition 04 uses a compact 860 × 510 floating window with four tabs in a left icon rail: Aim, Movement, Visuals and Interface. Violet accents, translucent dark surfaces, animated pill switches and subtle particles follow the supplied visual reference. The layout scrolls on smaller screens and uses two columns when space permits. Russian labels are included.
+The menu presentation is ported from the user-provided ImAI-main.zip SILT example. It uses the original 880 × 472 shell, wide 181-pixel sidebar, gold palette and procedural Matte / Glass / Satin surface equations. The four pages retain the client's own Aim, Movement, Visuals and Interface controls. Gameplay modules and the supplied touch layout are unchanged.
+
+See [SILT port notes](SILT-port.md) for scope and renderer integration. Exact typography differs because the archive does not include its Windows Segoe UI and Segoe MDL2 Assets fonts; the client font and icon atlas provide the cross-platform fallback.
 
 ## Independent functions and touch buttons
 
