@@ -1,0 +1,67 @@
+name: Recover Russian SILT delivery
+
+on:
+  workflow_run:
+    workflows: ['Build iOS Client (IPA)']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Successful Russian SILT build run
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: recover-silt-ru-01
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_sha == '328534650abdfa0fd212c7b85e35d7fdee9ac20a')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN: ${{ inputs.build_run || github.event.workflow_run.id }}
+      SILT_BUILD_RUN: ${{ inputs.build_run || github.event.workflow_run.id }}
+      SILT_UI_RUN: '53023535991'
+      SILT_DELIVERY_SOURCE: '328534650abdfa0fd212c7b85e35d7fdee9ac20a'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require matching successful build and UI source
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          repo, expected = os.environ['GH_REPO'], os.environ['SILT_DELIVERY_SOURCE']
+          for key in ('BUILD_RUN', 'SILT_UI_RUN'):
+              run = os.environ[key]
+              assert run.isdigit()
+              data = json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/actions/runs/{run}']))
+              assert data['head_sha'] == expected and data['conclusion'] == 'success'
+              assert data['head_repository']['full_name'] == repo
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: ddnet-ios-ipa
+          path: artifacts
+          run-id: ${{ env.BUILD_RUN }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: crimson-native-menu
+          path: native-menu-review
+          run-id: ${{ env.SILT_UI_RUN }}
+          github-token: ${{ github.token }}
+      - name: Verify and deliver the exact Russian SILT package
+        run: |
+          python3 .github/scripts/direct_release.py menu ios-silt-ru-01
+          python3 .github/scripts/direct_release.py package ios-silt-ru-01

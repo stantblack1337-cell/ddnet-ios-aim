@@ -10,7 +10,7 @@ import time
 
 mode, tag = sys.argv[1:]
 repo = os.environ['GH_REPO']
-source = os.environ['GITHUB_SHA']
+source = os.environ.get('SILT_DELIVERY_SOURCE', os.environ['GITHUB_SHA'])
 checks_required = ('slider_mouse_input', 'independent_switch_mouse_input', 'compact_bind_mouse_input',
                    'material_mouse_input', 'reset_preserves_function_states', 'independent_function_commands',
                    'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian')
@@ -25,6 +25,10 @@ def gh(*args, optional=False):
     if optional:
         return None
     raise RuntimeError(result.stderr.strip() or 'GitHub request failed')
+
+def release_data():
+    info = json.loads(gh('release', 'view', tag, '--repo', repo, '--json', 'apiUrl'))
+    return json.loads(gh('api', info['apiUrl']))
 
 def download(name, directory):
     result = gh('release', 'download', tag, '--repo', repo, '--pattern', name,
@@ -44,7 +48,7 @@ def main():
     if ref is None or json.loads(ref)['object']['sha'] != source:
         print('Direct delivery skipped: release tag does not identify this exact source.')
         return
-    release = json.loads(gh('api', f'repos/{repo}/releases/tags/{tag}'))
+    release = release_data()
     if not release['draft']:
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
@@ -61,12 +65,12 @@ def main():
         menu = json.loads(Path('native-menu-review/interaction-checks.json').read_text())
         assert all(menu.get(key) is True for key in checks_required)
         menu['source_commit'] = source
-        menu['ui_run'] = os.environ['GITHUB_RUN_ID']
+        menu['ui_run'] = os.environ.get('SILT_UI_RUN', os.environ['GITHUB_RUN_ID'])
         (folder / 'menu-checks.json').write_text(json.dumps(menu, indent=2) + '\n')
         shutil.copyfile('native-menu-review/russian-page-0.png', folder / 'menu-preview.png')
         shutil.copyfile('native-menu-review/hook-style-5.png', folder / 'hook-preview.png')
     elif mode == 'package':
-        env = dict(os.environ, BUILD_COMMIT=source, BUILD_RUN=os.environ['GITHUB_RUN_ID'])
+        env = dict(os.environ, BUILD_COMMIT=source, BUILD_RUN=os.environ.get('SILT_BUILD_RUN', os.environ['GITHUB_RUN_ID']))
         subprocess.run([sys.executable, '.github/scripts/validate_device_package.py', 'artifacts/DDNet.ipa',
                         str(folder / 'validation.json'), 'data/touch_controls.json'], env=env, check=True)
         package = json.loads((folder / 'validation.json').read_text())
@@ -83,7 +87,7 @@ def main():
         if package is None or menu is None:
             print('Source-bound files uploaded; waiting for the other verification result.')
             return
-        release = json.loads(gh('api', f'repos/{repo}/releases/tags/{tag}'))
+        release = release_data()
         validate_pair(package, menu, release['assets'])
     gh('release', 'edit', tag, '--repo', repo, '--draft=false', '--latest')
     print('Published the verified Russian SILT IPA and native interface evidence.')
