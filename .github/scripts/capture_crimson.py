@@ -12,10 +12,10 @@ review.mkdir(exist_ok=True)
 data_home = root / 'native-menu-home'
 data_home.mkdir(exist_ok=True)
 fifo = root / 'native-menu.fifo'
-env = dict(os.environ, XDG_DATA_HOME=str(data_home), SDL_AUDIODRIVER='dummy', LIBGL_ALWAYS_SOFTWARE='1')
+env = dict(os.environ, XDG_DATA_HOME=str(data_home), SDL_AUDIODRIVER='dummy', LIBGL_ALWAYS_SOFTWARE='1', SDL_MOUSE_RELATIVE_MODE_WARP='1')
 log = (review / 'client.log').open('w')
 args = [str(root / 'build-native-menu' / 'DDNet'), 'loglevel 2', 'cl_menu_map ""', 'snd_enable 0',
-        'cl_show_welcome 0', 'cl_skip_start_menu 1', 'gfx_backend OpenGL', 'gfx_fullscreen 1',
+        'cl_show_welcome 0', 'cl_skip_start_menu 1', 'ui_mousesens 100', 'gfx_backend OpenGL', 'gfx_fullscreen 1',
         'gfx_screen_width 1600', 'gfx_screen_height 740', 'cl_refresh_rate 60', 'gfx_refresh_rate 60',
         f'cl_input_fifo {fifo}', 'assist_menu 0']
 process = None
@@ -73,8 +73,19 @@ def query_int(name):
         time.sleep(0.1)
     raise RuntimeError(f'No console value returned for {name}')
 
+def move_cursor(x, y):
+    # DDNet uses a relative virtual cursor; bound it at the origin first.
+    for _ in range(4):
+        subprocess.run(['xdotool', 'mousemove_relative', '--', '-600', '-300'], check=True)
+        time.sleep(0.1)
+    for step in range(4):
+        dx = round(x * (step + 1) / 4) - round(x * step / 4)
+        dy = round(y * (step + 1) / 4) - round(y * step / 4)
+        subprocess.run(['xdotool', 'mousemove_relative', '--', str(dx), str(dy)], check=True)
+        time.sleep(0.1)
+
 def click(x, y):
-    subprocess.run(['xdotool', 'mousemove', str(x), str(y)], check=True)
+    move_cursor(x, y)
     time.sleep(0.2)
     subprocess.run(['xdotool', 'mousedown', '1'], check=True)
     time.sleep(0.15)
@@ -98,7 +109,7 @@ try:
     subprocess.run(['xdotool', 'key', 'Escape'], check=True)
     command('assist_menu 3')
     time.sleep(0.5)
-    subprocess.run(['xdotool', 'mousemove', '1200', '620'], check=True)
+    move_cursor(1200, 620)
     subprocess.run(['xdotool', 'click', '--repeat', '4', '--delay', '100', '5'], check=True)
     capture('movement-bottom', [])
     for style in (2, 3):
