@@ -45,7 +45,7 @@ MACRO_CONFIG_COL(ClAimColor, cl_aim_color, 0xa68cffa6u, CFGFLAG_CLIENT | CFGFLAG
 MACRO_CONFIG_COL(ClHammerColor, cl_hammer_color, 0xb31bff9eu, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Hammer radius color")
 MACRO_CONFIG_COL(ClAssistTargetColor, cl_assist_target_color, 0xff6dffa6u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Target and player marker color")
 MACRO_CONFIG_COL(ClAssistAccentColor, cl_assist_accent_color, 0xffadcdadU, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Assistance menu accent color")
-MACRO_CONFIG_COL(ClAssistBackgroundColor, cl_assist_background_color, 0xf5aaaa15u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Assistance menu background color")
+MACRO_CONFIG_COL(ClAssistBackgroundColor, cl_assist_background_color, 0xf5af231cu, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Assistance menu background color")
 MACRO_CONFIG_INT(ClHammerFov, cl_hammer_fov, 360, 1, 360, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hammer activation sector around the manual aim direction")
 MACRO_CONFIG_INT(ClLaserAim, cl_laser_aim, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Silent laser aim while manually firing")
 MACRO_CONFIG_INT(ClLaserFov, cl_laser_fov, 20, 1, 360, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Independent laser aim cone in degrees")

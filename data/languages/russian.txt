@@ -3341,7 +3341,7 @@ Rescue hold
 
 [Compact menu]
 Nebula
-== Туманность
+== Небула
 
 [Compact menu]
 Orbit
@@ -3350,3 +3350,7 @@ Orbit
 [Compact menu]
 Background particles
 == Частицы на фоне
+
+[Compact menu]
+Control center
+== Центр управления

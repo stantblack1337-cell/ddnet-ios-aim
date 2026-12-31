@@ -1078,7 +1078,7 @@ void CMenus::Render()
 		Shadow.w += 12.0f;
 		Shadow.h += 12.0f;
 		Shadow.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.38f), IGraphics::CORNER_ALL, 8.0f);
-		Window.Draw(ColorRGBA(0.16f, 0.16f, 0.19f, 1.0f), IGraphics::CORNER_ALL, 4.0f);
+		Window.Draw(ColorRGBA(0.20f, 0.19f, 0.27f, 1.0f), IGraphics::CORNER_ALL, 8.0f);
 		Window.Margin(1.0f, &Window);
 		RenderSettingsAim(Window);
 		Ui()->RenderPopupMenus();

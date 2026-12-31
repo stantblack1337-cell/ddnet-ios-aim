@@ -97,10 +97,17 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	MainView.HSplitTop(30.0f, &Header, &MainView);
 	Header.VSplitRight(25.0f, &Brand, &Close);
 	Brand.VSplitRight(86.0f, &Brand, &Status);
-	CUIRect Name, Product;
-	Brand.VSplitLeft(std::min(103.0f, Brand.w), &Name, &Product);
-	Text(Name, "CRIMSON", 16.0f, White);
-	if(Product.w > 40.0f) Text(Product, "CLIENT / 04", 9.0f, Accent);
+	CUIRect Logo, Name, Product, Title, Subtitle;
+	Brand.VSplitLeft(27.0f, &Logo, &Brand);
+	Logo.HMargin(3.0f, &Logo);
+	Logo.Draw(Accent.WithAlpha(0.9f), IGraphics::CORNER_ALL, 6.0f);
+	Icon(Logo, "\xef\x81\xad", 14.0f, White);
+	Brand.VSplitLeft(8.0f, nullptr, &Brand);
+	Brand.VSplitLeft(std::min(124.0f, Brand.w), &Name, &Product);
+	Name.HSplitMid(&Title, &Subtitle);
+	Text(Title, "Crimson Client", 12.5f, White);
+	Text(Subtitle, Localize("Control center", "Compact menu"), 8.0f, Muted);
+	if(Product.w > 40.0f) Text(Product, "04 / iOS", 9.0f, Accent);
 	Text(Status, Client()->State() == IClient::STATE_ONLINE ? "ONLINE" : "OFFLINE", 9.0f, Muted, TEXTALIGN_MC);
 	static CButtonContainer s_Close;
 	if(Ui()->DoButtonLogic(&s_Close, 0, &Close, BUTTONFLAG_LEFT))
@@ -177,9 +184,9 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		Column.HSplitTop(Height, &Rect, &Column);
 		Column.HSplitTop(10.0f, nullptr, &Column);
 		Scroll.AddRect(Rect);
-		Rect.Draw(Border, IGraphics::CORNER_ALL, 4.0f);
+		Rect.Draw(Border, IGraphics::CORNER_ALL, 6.0f);
 		Rect.Margin(1.0f, &Rect);
-		Rect.Draw(Surface, IGraphics::CORNER_ALL, 3.0f);
+		Rect.Draw(Surface, IGraphics::CORNER_ALL, 5.0f);
 		Rect.Margin(12.0f, &Rect);
 		CUIRect Title;
 		Rect.HSplitTop(23.0f, &Title, &Rect);
@@ -296,6 +303,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		{
 			CUIRect Options, Angle, Radius;
 			C.VSplitLeft(C.w * 0.34f, &Options, &C);
+			C.VSplitLeft(12.0f, nullptr, &C);
 			C.VSplitMid(&Angle, &Radius, 16.0f);
 			Toggle(Options, &g_Config.m_ClHammerAutoSwitch, Localize("Equip automatically"));
 			Toggle(Options, &g_Config.m_ClHammerShowRadius, Localize("Show activation zone"));
