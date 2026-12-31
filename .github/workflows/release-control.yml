@@ -1,4 +1,4 @@
-name: Deliver Violet IPA
+name: Deliver SILT IPA
 
 on:
   workflow_run:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-violet-994cca3
+  group: release-silt-ebfd73c
   cancel-in-progress: false
 
 jobs:
@@ -18,8 +18,8 @@ jobs:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'ios-violet-994cca3') &&
-      github.event.workflow_run.head_sha == '994cca394724589e1fc57c489feda7c4a3150084'
+      (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'ios-silt-ebfd73c') &&
+      github.event.workflow_run.head_sha == 'ebfd73c05d588318d32b76b19811ec7aca735592'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -27,7 +27,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       BUILD_RUN: ${{ github.event.workflow_run.id }}
       BUILD_COMMIT: ${{ github.event.workflow_run.head_sha }}
-      RELEASE_TAG: ios-violet-994cca3
+      RELEASE_TAG: ios-silt-ebfd73c
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -40,7 +40,7 @@ jobs:
         with:
           name: crimson-native-menu
           path: ui-artifact
-          run-id: 52991642325
+          run-id: 53017379710
           github-token: ${{ github.token }}
       - name: Validate exact device package and source touch layout
         run: |
@@ -55,7 +55,7 @@ jobs:
           with zipfile.ZipFile('ipa-artifact/DDNet.ipa') as archive:
               Path('ipa-artifact/touch_controls.json').write_bytes(archive.read('Payload/DDNet.app/data/touch_controls.json'))
           checks = json.loads(Path('ui-artifact/interaction-checks.json').read_text())
-          for key in ('slider_mouse_input', 'independent_switch_mouse_input', 'compact_bind_mouse_input', 'independent_function_commands', 'chain_style_restored', 'color_alpha_round_trip'):
+          for key in ('slider_mouse_input', 'independent_switch_mouse_input', 'compact_bind_mouse_input', 'independent_function_commands', 'chain_style_restored', 'color_alpha_round_trip', 'material_mouse_input', 'reset_preserves_function_states'):
               assert checks[key] is True, key
           PY
       - name: Publish first verified package
