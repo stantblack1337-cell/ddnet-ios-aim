@@ -3,6 +3,7 @@
 #ifndef GAME_CLIENT_COMPONENTS_PLAYERS_H
 #define GAME_CLIENT_COMPONENTS_PLAYERS_H
 #include <generated/protocol.h>
+#include "hook_effects.h"
 
 #include <game/client/component.h>
 #include <game/client/render.h>
@@ -36,6 +37,7 @@ class CPlayers : public CComponent
 		int ClientId);
 	bool IsPlayerInfoAvailable(int ClientId) const;
 
+	HookEffects::CWallImpact m_aWallImpacts[MAX_CLIENTS];
 	int m_WeaponEmoteQuadContainerIndex;
 	int m_aWeaponSpriteMuzzleQuadContainerIndex[NUM_WEAPONS];
 
@@ -54,6 +56,7 @@ public:
 
 	int Sizeof() const override { return sizeof(*this); }
 	void OnInit() override;
+	void OnReset() override { for(auto &Impact : m_aWallImpacts) Impact = {}; }
 	void OnRender() override;
 
 	const std::shared_ptr<CManagedTeeRenderInfo> &NinjaTeeRenderInfo() const { return m_pNinjaTeeRenderInfo; }

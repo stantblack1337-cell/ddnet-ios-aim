@@ -68,7 +68,7 @@ MACRO_CONFIG_INT(ClAvoidFreezePvp, cl_avoid_freeze_pvp, 1, 0, 1, CFGFLAG_CLIENT 
 MACRO_CONFIG_INT(ClAvoidFreezeRescueHook, cl_avoid_freeze_rescue_hook, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Automatically hook a reachable safe wall only when its simulated path improves survival")
 MACRO_CONFIG_INT(ClAvoidFreezeRescueTime, cl_avoid_freeze_rescue_time, 1400, 400, 2500, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Maximum automatic rescue hook hold in milliseconds")
 MACRO_CONFIG_INT(ClAvoidFreezeVersion, cl_avoid_freeze_version, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Avoid freeze defaults migration version")
-MACRO_CONFIG_INT(ClHookFxStyle, cl_hook_fx_style, 4, 0, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Actual hook chain style: 0 original, 1 crimson, 2 spectrum, 3 pulse")
+MACRO_CONFIG_INT(ClHookFxStyle, cl_hook_fx_style, 4, 0, 8, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cosmic hook style: 0 original, 1-8 cosmic ribbons")
 MACRO_CONFIG_INT(ClHookFxWidth, cl_hook_fx_width, 3, 1, 10, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook energy ribbon width")
 MACRO_CONFIG_INT(ClHookFxSpeed, cl_hook_fx_speed, 70, 0, 200, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook energy animation speed")
 MACRO_CONFIG_INT(ClHookFxAlpha, cl_hook_fx_alpha, 80, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook effect opacity")
@@ -82,7 +82,7 @@ MACRO_CONFIG_INT(ClAssistParticles, cl_assist_particles, 1, 0, 1, CFGFLAG_CLIENT
 MACRO_CONFIG_INT(ClAimLayoutVersion, cl_aim_layout_version, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Independent function settings migration version")
 MACRO_CONFIG_INT(ClAssistQuickBinds, cl_assist_quick_binds, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show compact on-screen function buttons")
 MACRO_CONFIG_INT(ClAssistQuickAlpha, cl_assist_quick_alpha, 90, 25, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Compact function button opacity")
-MACRO_CONFIG_INT(ClAssistLastHookStyle, cl_assist_last_hook_style, 4, 1, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook style restored by the compact chain button")
+MACRO_CONFIG_INT(ClAssistLastHookStyle, cl_assist_last_hook_style, 4, 1, 8, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook style restored by the compact chain button")
 MACRO_CONFIG_INT(ClSubTickAiming, cl_sub_tick_aiming, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Send aiming data at sub-tick accuracy")
 #if defined(CONF_PLATFORM_ANDROID) || defined(CONF_PLATFORM_IOS)
 MACRO_CONFIG_INT(ClTouchControls, cl_touch_controls, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable ingame touch controls")
@@ -865,3 +865,13 @@ MACRO_CONFIG_INT(ClVideoRecorderFPS, cl_video_recorder_fps, 60, 1, 1000, CFGFLAG
 /*
  * Add config variables for mods below this comment to avoid merge conflicts.
  */
+
+MACRO_CONFIG_INT(ClAvoidFreezeProfile, cl_avoid_freeze_profile, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Freeze profile: 0 soft KoG, 1 PvP duel")
+MACRO_CONFIG_INT(ClAvoidKogLookahead, cl_avoid_kog_lookahead, 180, 80, 320, CFGFLAG_CLIENT | CFGFLAG_SAVE, "KoG forecast in milliseconds")
+MACRO_CONFIG_INT(ClAvoidKogMargin, cl_avoid_kog_margin, 3, 0, 10, CFGFLAG_CLIENT | CFGFLAG_SAVE, "KoG safety margin")
+MACRO_CONFIG_INT(ClAvoidKogGain, cl_avoid_kog_gain, 2, 1, 6, CFGFLAG_CLIENT | CFGFLAG_SAVE, "KoG minimum improvement in ticks")
+MACRO_CONFIG_INT(ClHookFxImpact, cl_hook_fx_impact, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Wall attachment burst")
+MACRO_CONFIG_INT(ClHookFxImpactSize, cl_hook_fx_impact_size, 30, 8, 64, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Wall burst radius")
+MACRO_CONFIG_INT(ClHookFxImpactTime, cl_hook_fx_impact_time, 650, 200, 1400, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Wall burst duration in milliseconds")
+MACRO_CONFIG_INT(ClAssistVisualPage, cl_assist_visual_page, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Visual settings section")
+MACRO_CONFIG_INT(ClHookFxVersion, cl_hook_fx_version, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Cosmic hook style migration")

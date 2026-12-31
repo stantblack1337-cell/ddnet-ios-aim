@@ -556,7 +556,7 @@ void CPlayers::RenderHook(
 	++QuadOffset;
 	static IGraphics::SRenderSpriteInfo s_aHookChainRenderInfo[1024];
 	int HookChainCount = 0;
-	for(float f = 24; !(HookFx && g_Config.m_ClHookFxStyle >= 4) && f < d && HookChainCount < 1024; f += 24, ++HookChainCount)
+	for(float f = 24; !HookFx && f < d && HookChainCount < 1024; f += 24, ++HookChainCount)
 	{
 		vec2 p = HookPos + Dir * f;
 		s_aHookChainRenderInfo[HookChainCount].m_Pos[0] = p.x;
@@ -1055,6 +1055,21 @@ void CPlayers::OnRender()
 		if(!ScreenRect.Inside(Client.m_SpecChar))
 			continue;
 		RenderTools()->RenderTee(CAnimState::GetIdle(), &SpectatorTeeRenderInfo()->TeeRenderInfo(), EMOTE_BLINK, vec2(1, 0), Client.m_SpecChar, Alpha);
+	}
+
+	for(int Id = 0; Id < MAX_CLIENTS; ++Id)
+	{
+		auto &Impact = m_aWallImpacts[Id];
+		const bool Active = IsPlayerInfoAvailable(Id);
+		const auto &Cur = GameClient()->m_aClients[Id].m_RenderCur;
+		Impact.Observe(Active, Active && Cur.m_HookState == HOOK_GRABBED && Cur.m_HookedPlayer < 0,
+			Client()->GameTick(g_Config.m_ClDummy), vec2(Cur.m_HookX, Cur.m_HookY), Client()->LocalTime());
+		if(!Active || !g_Config.m_ClHookFxImpact || !g_Config.m_ClHookFxStyle ||
+			(Id != LocalClientId && !g_Config.m_ClHookFxOthers) || !ScreenRect.Inside(Impact.m_Pos)) continue;
+		const float Alpha = (GameClient()->IsOtherTeam(Id) ? g_Config.m_ClShowOthersAlpha / 100.0f : 1.0f) * g_Config.m_ClHookFxAlpha / 100.0f;
+		const auto Tint = HookEffects::ChainColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClHookFxColor, true)), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxSpeed);
+		HookEffects::RenderImpact(Graphics(), Impact.m_Pos, Tint.WithMultipliedAlpha(Alpha), Client()->LocalTime() - Impact.m_Start,
+			g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxImpactSize, g_Config.m_ClHookFxImpactTime / 1000.0f);
 	}
 
 	// render everyone else's tee, then either our own or the tee we are spectating.

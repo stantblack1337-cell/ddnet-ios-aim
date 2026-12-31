@@ -54,5 +54,7 @@ int main()
 	assert(Assist::DefensiveHorizon(320, true, 0, true) == 600);
 	assert(Assist::DefensiveHorizon(320, false, 12, true) == 320);
 	assert(Assist::DefensiveHorizon(800, true, 12, true) == 800);
+	assert(Assist::DefensiveHorizon(320, true, 0, false, true) == 600);
+	assert(Assist::DefensiveHorizon(180, false, 0, false, true) == 180);
 
 }

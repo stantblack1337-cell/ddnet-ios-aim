@@ -7,8 +7,13 @@
 
 ColorRGBA HookEffects::ChainColor(ColorRGBA Base, float Time, int Style, float Speed)
 {
-	if(Style == 2 && std::isfinite(Time))
-		return color_cast<ColorRGBA>(ColorHSLA(std::fmod(Time * Speed * 0.0015f, 1.0f), 0.78f, 0.64f)).WithAlpha(Base.a);
+	if(std::isfinite(Time) && Style > 0)
+	{
+		const float Hues[] = {0.0f, 0.75f, 0.58f, 0.10f, 0.46f, 0.87f, 0.68f, 0.15f, 0.78f};
+		const float Hue = Hues[std::clamp(Style, 1, 8)] + 0.025f * std::sin(Time * Speed * 0.005f);
+		const auto Palette = color_cast<ColorRGBA>(ColorHSLA(Hue, 0.72f, 0.67f));
+		return ColorRGBA(mix(Base.r, Palette.r, 0.65f), mix(Base.g, Palette.g, 0.65f), mix(Base.b, Palette.b, 0.65f), Base.a);
+	}
 	return Base;
 }
 
@@ -18,7 +23,7 @@ void HookEffects::Render(IGraphics *pGraphics, vec2 From, vec2 To, ColorRGBA Col
 	const float Length = length(Delta);
 	if(!std::isfinite(Length) || !std::isfinite(Time) || Length < 0.01f || Color.a <= 0.0f)
 		return;
-	const vec2 Direction = Delta / Length;
+
 
 	const float HalfWidth = std::clamp(Width, 1.0f, 10.0f) * 0.5f;
 	auto Ribbon = [&](vec2 Start, vec2 End, float Half, ColorRGBA Tint) {
@@ -35,7 +40,7 @@ void HookEffects::Render(IGraphics *pGraphics, vec2 From, vec2 To, ColorRGBA Col
 	pGraphics->TextureClear();
 	pGraphics->QuadsSetRotation(0.0f);
 	pGraphics->QuadsBegin();
-	if(Style >= 4)
+	if(Style > 0)
 	{
 		for(int Strand = 0; Strand < 2; ++Strand)
 		{
@@ -65,31 +70,11 @@ void HookEffects::Render(IGraphics *pGraphics, vec2 From, vec2 To, ColorRGBA Col
 			pGraphics->DrawCircle(Point.x, Point.y, HalfWidth * 0.5f, 8);
 		}
 	}
-	else
-	{
-	Ribbon(From, To, HalfWidth * 3.0f, Color.WithMultipliedAlpha(0.07f));
-	Ribbon(From, To, HalfWidth * 1.8f, Color.WithMultipliedAlpha(0.16f));
-	Ribbon(From, To, HalfWidth * 0.6f, Color.WithMultipliedAlpha(0.7f));
-	if(Speed > 0.0f)
-	{
-		const float Spacing = std::max(40.0f, Length / MaxPulses);
-		const float Phase = std::fmod(Time * Speed * 1.8f, Spacing);
-		for(int Index = 0; Index < MaxPulses; ++Index)
-		{
-			const float Start = Phase + Index * Spacing;
-			if(Start >= Length)
-				break;
-			const float End = std::min(Start + (Style == 3 ? 17.0f : 7.0f), Length);
-			Ribbon(From + Direction * Start, From + Direction * End, HalfWidth * 0.65f,
-				ColorRGBA(1.0f, 0.88f, 0.91f, Color.a * 0.85f));
-		}
-	}
-	}
 	pGraphics->QuadsEnd();
 	pGraphics->LinesBegin();
 	pGraphics->SetColor(Color.WithMultipliedAlpha(0.7f));
 	IGraphics::CLineItem aRing[RingSegments];
-	const float Radius = (Style >= 4 ? 12.0f : 9.0f) + (Style == 3 ? 2.0f * std::sin(Time * Speed * 0.06f) : 0.0f);
+	const float Radius = (Style > 0 ? 12.0f : 9.0f) + (Style == 3 ? 2.0f * std::sin(Time * Speed * 0.06f) : 0.0f);
 	for(int Index = 0; Index < RingSegments; ++Index)
 	{
 		const float A = Index * 2.0f * pi / RingSegments;
@@ -97,7 +82,7 @@ void HookEffects::Render(IGraphics *pGraphics, vec2 From, vec2 To, ColorRGBA Col
 		aRing[Index] = IGraphics::CLineItem(To + vec2(std::cos(A), std::sin(A)) * Radius, To + vec2(std::cos(B), std::sin(B)) * Radius);
 	}
 	pGraphics->LinesDraw(aRing, RingSegments);
-	if(Style >= 4)
+	if(Style > 0)
 	{
 		const float Phase = Time * Speed * 0.02f;
 		IGraphics::CLineItem aArcs[RingSegments];
@@ -111,6 +96,57 @@ void HookEffects::Render(IGraphics *pGraphics, vec2 From, vec2 To, ColorRGBA Col
 		pGraphics->SetColor(Color.WithMultipliedAlpha(0.3f));
 		pGraphics->LinesDraw(aArcs, RingSegments);
 	}
+	pGraphics->LinesEnd();
+	pGraphics->SetColor(ColorRGBA(1, 1, 1, 1));
+}
+
+void HookEffects::RenderImpact(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, float Age, int Style, float Size, float Duration)
+{
+	if(!std::isfinite(Age) || !std::isfinite(Size) || Duration <= 0 || Age < 0 || Age >= Duration || Style < 1 || Style > 8) return;
+	const float T = Age / Duration;
+	const float Fade = (1.0f - T) * (1.0f - T);
+	const float Radius = std::clamp(Size, 8.0f, 64.0f);
+	pGraphics->TextureClear();
+	pGraphics->QuadsSetRotation(0);
+	pGraphics->QuadsBegin();
+	// Every theme has its own bounded particle trajectory, rather than a recolored ring.
+	for(int Index = 0; Index < 24; ++Index)
+	{
+		const float Seed = Index / 24.0f;
+		float Angle = Seed * 2.0f * pi;
+		float R = Radius * std::sqrt(T) * (0.45f + 0.55f * std::sin(Index * 17.0f) * std::sin(Index * 17.0f));
+		vec2 Scale(1, 1);
+		switch(Style)
+		{
+		case 1: Angle += T * 1.4f; Scale = vec2(1.0f, 0.7f); break;
+		case 2: Angle += T * 5.0f; R = Radius * (0.35f + T * 0.5f); Scale = vec2(1, 0.4f); break;
+		case 3: Angle = -pi * 0.5f + (Seed - 0.5f) * 1.2f; R *= 1.8f; break;
+		case 4: Scale = vec2(1, 0.3f + 0.6f * std::sin(Seed * pi)); Angle += std::sin(T * 5.0f + Seed * 6.0f); break;
+		case 5: R = Radius * T; break;
+		case 6: Angle += T * 7.0f + Seed * 5.0f; R *= Seed; break;
+		case 7: R *= Index % 2 ? 1.25f : 0.55f; break;
+		case 8: Angle += T * 8.0f; R = Radius * (1.0f - T) * (0.3f + Seed * 0.7f); Scale = vec2(1, 0.55f); break;
+		}
+		const vec2 P = Pos + vec2(std::cos(Angle) * Scale.x, std::sin(Angle) * Scale.y) * R;
+		const float Dot = (Style == 1 || Style == 4 ? 3.2f : 1.6f) * (1.0f - T) + 0.3f;
+		pGraphics->SetColor(Color.WithMultipliedAlpha(Fade * 0.16f));
+		pGraphics->DrawCircle(P.x, P.y, Dot * 2.8f, 8);
+		pGraphics->SetColor(Color.WithMultipliedAlpha(Fade));
+		pGraphics->DrawCircle(P.x, P.y, Dot, 8);
+	}
+	pGraphics->QuadsEnd();
+	pGraphics->LinesBegin();
+	pGraphics->SetColor(Color.WithMultipliedAlpha(Fade * 0.7f));
+	IGraphics::CLineItem aLines[RingSegments];
+	for(int Index = 0; Index < RingSegments; ++Index)
+	{
+		const float A = Index * 2.0f * pi / RingSegments;
+		const float B = (Index + 1) * 2.0f * pi / RingSegments;
+		const float R = Radius * (Style == 8 ? 1.0f - T : T);
+		const float Y = Style == 2 || Style == 8 ? 0.4f : 1.0f;
+		aLines[Index] = IGraphics::CLineItem(Pos + vec2(std::cos(A), std::sin(A) * Y) * R, Pos + vec2(std::cos(B), std::sin(B) * Y) * R);
+	}
+	pGraphics->LinesDraw(aLines, RingSegments);
 	pGraphics->LinesEnd();
 	pGraphics->SetColor(ColorRGBA(1, 1, 1, 1));
 }

@@ -3434,3 +3434,54 @@ AF
 [SILT bind]
 CHN
 == ЦЕПЬ
+
+Soft braking. Manual hook and jump.
+== Мягкое торможение. Хук и прыжки вручную.
+
+Duel protection with adaptive braking.
+== Защита в дуэли с адаптивным торможением.
+
+Each profile keeps its own settings.
+== У каждого режима свои настройки.
+
+Comet
+== Комета
+
+Aurora
+== Сияние
+
+Pulsar
+== Пульсар
+
+Galaxy
+== Галактика
+
+Stardust
+== Звёздная пыль
+
+Black hole
+== Чёрная дыра
+
+Wall impact
+== Вспышка на стене
+
+Impact radius
+== Радиус вспышки
+
+Impact duration
+== Длительность
+
+Cosmic hook
+== Космический хук
+
+Correction while firing
+== Коррекция при стрельбе
+
+Correction when launching hook
+== Коррекция при запуске хука
+
+Laser with shared FOV
+== Лазер с общей зоной наведения
+
+Strike inside the selected zone
+== Удар внутри выбранной зоны

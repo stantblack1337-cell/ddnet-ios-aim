@@ -26,9 +26,9 @@ inline int BrakeDirection(float Velocity)
 	if(!std::isfinite(Velocity) || std::abs(Velocity) <= 0.75f) return 0;
 	return Velocity > 0.0f ? -1 : 1;
 }
-inline int DefensiveHorizon(int Configured, bool Pvp, float Speed, bool Hooked)
+inline int DefensiveHorizon(int Configured, bool Pvp, float Speed, bool Hooked, bool NearbyOpponent = false)
 {
-	return Pvp && (Hooked || Speed > 8.0f) ? std::max(Configured, 600) : Configured;
+	return Pvp && (Hooked || NearbyOpponent || Speed > 8.0f) ? std::max(Configured, 600) : Configured;
 }
 
 struct CMovementChoice

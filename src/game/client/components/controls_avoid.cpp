@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 
 namespace
@@ -118,6 +119,16 @@ int Evaluate(CGameWorld &Source, int LocalId, CNetObj_PlayerInput Input, int Tic
 
 void CControls::ApplyAvoidFreeze()
 {
+	const bool Kog = g_Config.m_ClAvoidFreezeProfile == 0;
+	const int Lookahead = Kog ? g_Config.m_ClAvoidKogLookahead : g_Config.m_ClAvoidFreezeLookahead;
+	const int Margin = Kog ? g_Config.m_ClAvoidKogMargin : g_Config.m_ClAvoidFreezeMargin;
+	const int MinGain = Kog ? g_Config.m_ClAvoidKogGain : g_Config.m_ClAvoidFreezeMinGain;
+	// KoG only neutralizes movement; held hook and jump inputs remain authoritative.
+	const int Mode = Kog ? 0 : g_Config.m_ClAvoidFreezeMode;
+	const int Jump = Kog ? 0 : g_Config.m_ClAvoidFreezeJump;
+	const int ReleaseHook = Kog ? 0 : g_Config.m_ClAvoidFreezeReleaseHook;
+	const int RescueHook = Kog ? 0 : g_Config.m_ClAvoidFreezeRescueHook;
+	const int Pvp = Kog ? 0 : g_Config.m_ClAvoidFreezePvp;
 	const int Dummy = g_Config.m_ClDummy;
 	auto *pGame = GameClient();
 	auto &Input = m_aInputData[Dummy];
@@ -146,7 +157,7 @@ void CControls::ApplyAvoidFreeze()
 	const int Tick = pGame->m_PredictedWorld.m_GameTick;
 	const bool ManualHook = Input.m_Hook != 0;
 	const bool ManualFire = (Input.m_Fire & 1) != 0;
-	if(m_aRescueActive[Dummy] && (!g_Config.m_ClAvoidFreezeRescueHook || ManualHook || ManualFire || (pLocal->IsGrounded() && length(pCore->m_Vel) < 2.0f) ||
+	if(m_aRescueActive[Dummy] && (!RescueHook || ManualHook || ManualFire || (pLocal->IsGrounded() && length(pCore->m_Vel) < 2.0f) ||
 		Tick - m_aRescueStartTick[Dummy] > g_Config.m_ClAvoidFreezeRescueTime * SERVER_TICK_SPEED / 1000))
 		m_aRescueActive[Dummy] = false;
 	if(m_aRescueActive[Dummy])
@@ -156,9 +167,25 @@ void CControls::ApplyAvoidFreeze()
 		Input.m_TargetX = static_cast<int>(Target.x);
 		Input.m_TargetY = static_cast<int>(Target.y);
 	}
-	const unsigned Settings = static_cast<unsigned>(g_Config.m_ClAvoidFreezeLookahead | (g_Config.m_ClAvoidFreezeMargin << 10) |
-		(g_Config.m_ClAvoidFreezeMode << 15) | (g_Config.m_ClAvoidFreezeJump << 16) | (g_Config.m_ClAvoidFreezeHook << 17) |
-		(g_Config.m_ClAvoidFreezeReleaseHook << 18) | (g_Config.m_ClAvoidFreezeMinGain << 19) | (g_Config.m_ClAvoidFreezePvp << 22) | (g_Config.m_ClAvoidFreezeRescueHook << 23));
+	bool Hooked = false;
+	bool NearbyOpponent = false;
+	unsigned Scene = 2166136261u;
+	for(int Id = 0; Id < MAX_CLIENTS; ++Id)
+	{
+		auto *pOther = pGame->m_PredictedWorld.GetCharacterById(Id);
+		if(!pOther || Id == LocalId || !pLocal->CanCollide(Id)) continue;
+		const auto *pOtherCore = pOther->Core();
+		Hooked |= pOtherCore->HookedPlayer() == LocalId;
+		if(distance(pOtherCore->m_Pos, pCore->m_Pos) >= 600.0f) continue;
+		NearbyOpponent |= distance(pOtherCore->m_Pos, pCore->m_Pos) < 160.0f;
+		// Same-tick prediction updates can change enemy hook forces without moving us yet.
+		for(unsigned Value : {static_cast<unsigned>(Id), std::bit_cast<unsigned>(pOtherCore->m_Pos.x), std::bit_cast<unsigned>(pOtherCore->m_Pos.y),
+			std::bit_cast<unsigned>(pOtherCore->m_Vel.x), std::bit_cast<unsigned>(pOtherCore->m_Vel.y), static_cast<unsigned>(pOtherCore->HookedPlayer()), static_cast<unsigned>(pOtherCore->m_HookState)})
+			Scene = (Scene ^ Value) * 16777619u;
+	}
+	const unsigned Settings = Scene ^ static_cast<unsigned>(Lookahead | (Margin << 10) |
+		(Mode << 15) | (Jump << 16) | (g_Config.m_ClAvoidFreezeHook << 17) |
+		(ReleaseHook << 18) | (MinGain << 19) | (Pvp << 22) | (RescueHook << 23));
 	const auto &Previous = m_aAvoidInput[Dummy];
 	if(m_aAvoidEvalTick[Dummy] == Tick && m_aAvoidSettings[Dummy] == Settings &&
 		mem_comp(&Previous, &Input, sizeof(Input)) == 0 && m_aAvoidOrigin[Dummy] == pCore->m_Pos && m_aAvoidVelocity[Dummy] == pCore->m_Vel)
@@ -181,16 +208,13 @@ void CControls::ApplyAvoidFreeze()
 	m_aAvoidPathCount[Dummy] = 0;
 	m_aAvoidBaselineCount[Dummy] = 0;
 	m_aAvoidChanged[Dummy] = false;
-	bool Hooked = false;
-	for(int Id = 0; Id < MAX_CLIENTS; ++Id)
-		if(auto *pOther = pGame->m_PredictedWorld.GetCharacterById(Id); pOther && pOther->Core()->HookedPlayer() == LocalId) Hooked = true;
-	const int Ticks = Assist::FreezeHorizonTicks(Assist::DefensiveHorizon(g_Config.m_ClAvoidFreezeLookahead, g_Config.m_ClAvoidFreezePvp, length(pCore->m_Vel), Hooked), SERVER_TICK_SPEED);
+	const int Ticks = Assist::FreezeHorizonTicks(Assist::DefensiveHorizon(Lookahead, Pvp, length(pCore->m_Vel), Hooked, NearbyOpponent), SERVER_TICK_SPEED);
 	const auto &Tuning = pGame->m_aTuning[Dummy];
 	const float ControlSpeed = std::max(std::abs(static_cast<float>(Tuning.m_GroundControlSpeed)), std::abs(static_cast<float>(Tuning.m_AirControlSpeed)));
 	const float SearchRadius = CCharacterCore::PhysicalSize() + std::max(length(pCore->m_Vel), ControlSpeed) * Ticks +
-		std::abs(static_cast<float>(Tuning.m_Gravity)) * Ticks * Ticks + Assist::TileSize + g_Config.m_ClAvoidFreezeMargin;
+		std::abs(static_cast<float>(Tuning.m_Gravity)) * Ticks * Ticks + Assist::TileSize + Margin;
 	bool NearbyForce = false;
-	if(g_Config.m_ClAvoidFreezePvp)
+	if(Pvp)
 		for(int Type : {CGameWorld::ENTTYPE_PROJECTILE, CGameWorld::ENTTYPE_LASER, CGameWorld::ENTTYPE_DRAGGER, CGameWorld::ENTTYPE_PLASMA})
 			for(auto *pEntity = pGame->m_PredictedWorld.FindFirst(Type); pEntity; pEntity = pEntity->TypeNext())
 				if(distance(pEntity->m_Pos, pCore->m_Pos) < 600.0f) NearbyForce = true;
@@ -198,7 +222,7 @@ void CControls::ApplyAvoidFreeze()
 		return;
 	std::array<vec2, Assist::MaxFreezeTicks + 1> BestPath;
 	int BestCount = 0;
-	const int Baseline = Evaluate(pGame->m_PredictedWorld, LocalId, Input, Ticks, g_Config.m_ClAvoidFreezeMargin, BestPath, BestCount);
+	const int Baseline = Evaluate(pGame->m_PredictedWorld, LocalId, Input, Ticks, Margin, BestPath, BestCount);
 	if(Baseline < 0)
 		return;
 	m_aAvoidBaselineCount[Dummy] = BestCount;
@@ -211,15 +235,15 @@ void CControls::ApplyAvoidFreeze()
 	{
 		int Candidates = 0;
 		const std::array<int, 3> Directions = Input.m_Direction ? std::array<int, 3>{Input.m_Direction, 0, -Input.m_Direction} : std::array<int, 3>{0, -1, 1};
-		const int HookOptions = Input.m_Hook && g_Config.m_ClAvoidFreezeReleaseHook ? 2 : 1;
-		const int JumpOptions = g_Config.m_ClAvoidFreezeJump ? 2 : 1;
+		const int HookOptions = Input.m_Hook && ReleaseHook ? 2 : 1;
+		const int JumpOptions = Jump ? 2 : 1;
 		for(int HookOption = 0; HookOption < HookOptions; ++HookOption)
 			for(int JumpOption = 0; JumpOption < JumpOptions; ++JumpOption)
 				for(int Direction : Directions)
 				{
 					const int Jump = JumpOption ? !Input.m_Jump : Input.m_Jump;
 					const int Hook = HookOption ? 0 : Input.m_Hook;
-					if((!g_Config.m_ClAvoidFreezeMode && Direction != 0 && Direction != Input.m_Direction) ||
+					if((!Mode && Direction != 0 && Direction != Input.m_Direction) ||
 						(Direction == Input.m_Direction && Jump == Input.m_Jump && Hook == Input.m_Hook))
 						continue;
 					if(++Candidates > Assist::MaxAvoidCandidates)
@@ -230,12 +254,12 @@ void CControls::ApplyAvoidFreeze()
 					CandidateInput.m_Hook = Hook;
 					std::array<vec2, Assist::MaxFreezeTicks + 1> CandidatePath;
 					int Count = 0;
-					const int Safe = Evaluate(pGame->m_PredictedWorld, LocalId, CandidateInput, Ticks, g_Config.m_ClAvoidFreezeMargin, CandidatePath, Count);
+					const int Safe = Evaluate(pGame->m_PredictedWorld, LocalId, CandidateInput, Ticks, Margin, CandidatePath, Count);
 					if(Safe < 0)
 						continue;
 					const int Cost = (Direction == Input.m_Direction ? 0 : (Direction == 0 ? 1 : 2)) + (Jump != Input.m_Jump ? 3 : 0) + (Hook != Input.m_Hook ? 6 : 0);
 					Assist::CMovementChoice Candidate{Direction, Jump, Safe, Cost, Hook};
-					if(Assist::ImprovesMovement(Candidate, Baseline, Ticks, g_Config.m_ClAvoidFreezeMinGain) && Assist::PreferMovement(Candidate, Best, Ticks))
+					if(Assist::ImprovesMovement(Candidate, Baseline, Ticks, MinGain) && Assist::PreferMovement(Candidate, Best, Ticks))
 					{
 						Best = Candidate;
 						BestPath = CandidatePath;
@@ -247,16 +271,16 @@ void CControls::ApplyAvoidFreeze()
 			if(++Candidates > Assist::MaxAvoidCandidates) return;
 			std::array<vec2, Assist::MaxFreezeTicks + 1> Path;
 			int Count = 0;
-			const int Safe = Evaluate(pGame->m_PredictedWorld, LocalId, CandidateInput, Ticks, g_Config.m_ClAvoidFreezeMargin, Path, Count, Brake);
+			const int Safe = Evaluate(pGame->m_PredictedWorld, LocalId, CandidateInput, Ticks, Margin, Path, Count, Brake);
 			Assist::CMovementChoice Candidate{CandidateInput.m_Direction, CandidateInput.m_Jump, Safe, Cost, CandidateInput.m_Hook};
-			if(Safe >= 0 && Assist::ImprovesMovement(Candidate, Baseline, Ticks, g_Config.m_ClAvoidFreezeMinGain) && Assist::PreferMovement(Candidate, Best, Ticks))
+			if(Safe >= 0 && Assist::ImprovesMovement(Candidate, Baseline, Ticks, MinGain) && Assist::PreferMovement(Candidate, Best, Ticks))
 			{
 				Best = Candidate; BestPath = Path; BestCount = Count;
 				BestTarget = vec2(CandidateInput.m_TargetX, CandidateInput.m_TargetY);
 				RescueSelected = Rescue; RescueAnchor = Anchor;
 			}
 		};
-		if(g_Config.m_ClAvoidFreezePvp && g_Config.m_ClAvoidFreezeMode)
+		if(Pvp && Mode)
 			for(int Jump = 0; Jump < JumpOptions; ++Jump)
 			{
 				auto Candidate = Input;
@@ -264,7 +288,7 @@ void CControls::ApplyAvoidFreeze()
 				if(Jump) Candidate.m_Jump = !Input.m_Jump;
 				Consider(Candidate, 2 + Jump * 3, true, false, {});
 			}
-		if(g_Config.m_ClAvoidFreezeRescueHook && !ManualHook && !ManualFire && !m_aRescueActive[Dummy] && pCore->m_HookState == HOOK_IDLE)
+		if(RescueHook && !ManualHook && !ManualFire && !m_aRescueActive[Dummy] && pCore->m_HookState == HOOK_IDLE)
 		{
 			int Tested = 0;
 			const float Reach = static_cast<float>(Tuning.m_HookLength);
@@ -282,8 +306,8 @@ void CControls::ApplyAvoidFreeze()
 				Candidate.m_Hook = 1;
 				Candidate.m_TargetX = static_cast<int>(Direction.x * 1000.0f);
 				Candidate.m_TargetY = static_cast<int>(Direction.y * 1000.0f);
-				if(g_Config.m_ClAvoidFreezePvp && g_Config.m_ClAvoidFreezeMode) Candidate.m_Direction = Assist::BrakeDirection(pCore->m_Vel.x);
-				Consider(Candidate, 8, g_Config.m_ClAvoidFreezePvp && g_Config.m_ClAvoidFreezeMode, true, Hit);
+				if(Pvp && Mode) Candidate.m_Direction = Assist::BrakeDirection(pCore->m_Vel.x);
+				Consider(Candidate, 8, Pvp && Mode, true, Hit);
 			}
 		}
 

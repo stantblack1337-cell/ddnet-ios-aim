@@ -125,11 +125,16 @@ try:
     assert query_int('cl_hook_fx_style') == 3
     for page in range(4):
         capture(f'russian-page-{page}', ['cl_languagefile languages/russian.txt', f'assist_menu {page}'])
-    for style in (1, 2, 3):
-        capture(f'hook-style-{style}', [f'cl_hook_fx_style {style}', 'assist_menu 2'])
-    for style in (4, 5):
-        capture(f'hook-style-{style}', [f'cl_hook_fx_style {style}', 'assist_menu 2'])
-    capture('defense-settings', ['assist_menu 1', 'cl_avoid_freeze_pvp 1', 'cl_avoid_freeze_rescue_hook 1'])
+    for style in range(1, 9):
+        capture(f'hook-style-{style}', [f'cl_hook_fx_style {style}', 'cl_assist_visual_page 0', 'assist_menu 2'])
+    capture('indicators', ['cl_assist_visual_page 1'])
+    command('cl_assist_visual_page 0')
+    capture('kog-settings', ['assist_menu 1', 'cl_avoid_freeze_profile 0'])
+    command('cl_avoid_kog_margin 4')
+    command('cl_avoid_freeze_margin 12')
+    capture('defense-settings', ['cl_avoid_freeze_profile 1', 'cl_avoid_freeze_pvp 1', 'cl_avoid_freeze_rescue_hook 1'])
+    assert query_int('cl_avoid_kog_margin') == 4
+    assert query_int('cl_avoid_freeze_margin') == 12
     for material in range(3):
         capture(f'material-{material}', [f'cl_assist_material {material}', 'assist_menu 0'])
     command('cl_assist_material 1')
@@ -170,9 +175,12 @@ try:
     assert [query_int(name) for name in names] == [1, 1, 1, 1, 1], 'Independent states changed after restart'
     assert query_int('cl_avoid_freeze_rescue_hook') == 1
     assert query_int('cl_assist_material') == 1
+    assert query_int('cl_avoid_kog_margin') == 4
+    assert query_int('cl_avoid_freeze_margin') == 12
+    assert query_int('cl_avoid_freeze_profile') == 1
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 8, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()

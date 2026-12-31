@@ -5,7 +5,7 @@
 int main()
 {
 	const vec2 From(10, 20), To(450, 55);
-	for(int Style : {4, 5})
+	for(int Style = 1; Style <= 8; ++Style)
 		for(int Strand : {0, 1})
 		{
 			assert(distance(HookEffects::StrandPoint(From, To, 0, 1, Style, 3, 70, Strand), From) < 0.001f);
@@ -19,6 +19,19 @@ int main()
 				assert(distance(A, B) < 0.1f);
 			}
 		}
+	HookEffects::CWallImpact Impact;
+	Impact.Observe(true, true, 10, To, 1);
+	assert(Impact.m_Start < 0); // Attaching mid-session must not manufacture a burst.
+	Impact.Observe(true, false, 11, To, 1.1f);
+	Impact.Observe(true, true, 12, To, 1.2f);
+	assert(Impact.m_Start == 1.2f);
+	Impact.Observe(true, true, 13, To, 1.3f);
+	assert(Impact.m_Start == 1.2f);
+	Impact.Observe(false, false, 14, To, 1.4f);
+	assert(!Impact.m_Initialized && Impact.m_Start < 0);
+	Impact.Observe(true, false, 15, To, 1.5f);
+	Impact.Observe(true, true, 14, To, 1.6f);
+	assert(!Impact.m_Initialized);
 	assert(HookEffects::StrandPoint(From, From, 0.5f, 1, 4, 3, 70, 0) == From);
 	assert(HookEffects::StrandPoint(From, To, 0.5f, std::numeric_limits<float>::quiet_NaN(), 4, 3, 70, 0) == From);
 }

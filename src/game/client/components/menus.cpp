@@ -826,6 +826,13 @@ void CMenus::OnInit()
 		Console()->ExecuteLine("cl_languagefile languages/russian.txt", IConsole::CLIENT_ID_UNSPECIFIED);
 		g_Config.m_ClAssistStyleVersion = 6;
 	}
+	if(!g_Config.m_ClHookFxVersion)
+	{
+		const int aStyles[] = {0, 1, 1, 5, 1, 2, 6, 7, 8};
+		g_Config.m_ClHookFxStyle = aStyles[std::clamp(g_Config.m_ClHookFxStyle, 0, 8)];
+		g_Config.m_ClAssistLastHookStyle = aStyles[std::clamp(g_Config.m_ClAssistLastHookStyle, 1, 8)];
+		g_Config.m_ClHookFxVersion = 1;
+	}
 	if(!g_Config.m_ClAvoidFreezeVersion)
 	{
 		if(g_Config.m_ClAvoidFreezeLookahead == 100)
