@@ -807,6 +807,9 @@ void CMenus::OnInit()
 {
 	if(g_Config.m_ClAssistStyleVersion < 2)
 	{
+		for(unsigned *pColor : {&g_Config.m_ClAimColor, &g_Config.m_ClHammerColor, &g_Config.m_ClAssistTargetColor, &g_Config.m_ClLaserColor, &g_Config.m_ClAvoidFreezeColor})
+			if((*pColor >> 24) == 0)
+				*pColor |= 0xff000000u;
 		g_Config.m_ClAssistAccentColor = DefaultConfig::ClAssistAccentColor;
 		g_Config.m_ClAssistBackgroundColor = DefaultConfig::ClAssistBackgroundColor;
 		g_Config.m_ClAssistStyleVersion = 2;
@@ -1069,8 +1072,8 @@ void CMenus::Render()
 		Shadow.y -= 6.0f;
 		Shadow.w += 12.0f;
 		Shadow.h += 12.0f;
-		Shadow.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.38f), IGraphics::CORNER_ALL, 10.0f);
-		Window.Draw(ColorRGBA(0.23f, 0.13f, 0.155f, 1.0f), IGraphics::CORNER_ALL, 7.0f);
+		Shadow.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.38f), IGraphics::CORNER_ALL, 18.0f);
+		Window.Draw(ColorRGBA(0.23f, 0.13f, 0.155f, 1.0f), IGraphics::CORNER_ALL, 13.0f);
 		Window.Margin(1.0f, &Window);
 		RenderSettingsAim(Window);
 		Ui()->RenderPopupMenus();

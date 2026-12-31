@@ -1,4 +1,6 @@
+import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -16,7 +18,7 @@ args = [str(root / 'build-native-menu' / 'DDNet'), 'loglevel 2', 'cl_menu_map ""
         'cl_show_welcome 0', 'cl_skip_start_menu 1', 'gfx_backend OpenGL', 'gfx_fullscreen 1',
         'gfx_screen_width 1600', 'gfx_screen_height 740', 'cl_refresh_rate 60', 'gfx_refresh_rate 60',
         f'cl_input_fifo {fifo}', 'assist_menu 0']
-process = subprocess.Popen(args, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT)
+process = None
 
 def command(text):
     fd = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
@@ -46,23 +48,79 @@ def capture(name, commands):
         time.sleep(0.5)
     raise RuntimeError(f'No native screenshot for {name}')
 
-try:
+def start_client():
+    global process
+    offset = (review / 'client.log').stat().st_size
+    process = subprocess.Popen(args, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT)
     deadline = time.monotonic() + 120
-    while not fifo.exists():
-        if process.poll() is not None or time.monotonic() > deadline:
-            raise RuntimeError('Native client did not initialize its console FIFO')
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f'Native client exited with {process.returncode}')
+        if fifo.exists() and 'fifo: Opened fifo' in (review / 'client.log').read_text(errors='replace')[offset:]:
+            time.sleep(1)
+            return
         time.sleep(0.5)
-    time.sleep(2)
+    raise RuntimeError('Native client did not initialize its console FIFO')
+
+def query_int(name):
+    offset = (review / 'client.log').stat().st_size
+    command(name)
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        values = re.findall(r'config: Value: ([0-9]+)', (review / 'client.log').read_text(errors='replace')[offset:])
+        if values:
+            return int(values[-1])
+        time.sleep(0.1)
+    raise RuntimeError(f'No console value returned for {name}')
+
+def click(x, y):
+    subprocess.run(['xdotool', 'mousemove', str(x), str(y)], check=True)
+    time.sleep(0.2)
+    subprocess.run(['xdotool', 'mousedown', '1'], check=True)
+    time.sleep(0.15)
+    subprocess.run(['xdotool', 'mouseup', '1'], check=True)
+    time.sleep(0.2)
+
+try:
+    start_client()
     for page in range(7):
         capture(f'page-{page}', [f'assist_menu {page}'])
+    capture('slider-before', ['assist_menu 0'])
+    click(1200, 369)
+    value = query_int('cl_aim_fov')
+    assert 1 <= value <= 180 and value != 30, value
+    capture('slider-after', [])
+    command('cl_aim_fov 30')
+    command('assist_menu 6')
+    time.sleep(0.5)
+    click(795, 339)
+    capture('color-picker', [])
+    subprocess.run(['xdotool', 'key', 'Escape'], check=True)
+    command('assist_menu 3')
+    time.sleep(0.5)
+    subprocess.run(['xdotool', 'mousemove', '1200', '620'], check=True)
+    subprocess.run(['xdotool', 'click', '--repeat', '4', '--delay', '100', '5'], check=True)
+    capture('movement-bottom', [])
     for style in (2, 3):
         capture(f'hook-style-{style}', [f'cl_hook_fx_style {style}', 'assist_menu 4'])
     for page in (0, 3, 4):
-        capture(f'russian-page-{page}', ['cl_languagefile languages/russian.txt', f'assist_menu {page}'])
+        command(f'assist_menu {page}')
+        if page == 3:
+            time.sleep(0.5)
+            subprocess.run(['xdotool', 'click', '--repeat', '4', '--delay', '100', '4'], check=True)
+        capture(f'russian-page-{page}', ['cl_languagefile languages/russian.txt'])
+    color = 0x80facb99
+    command(f'cl_hook_fx_color {color}')
+    assert query_int('cl_hook_fx_color') == color
     command('quit')
-    process.wait(timeout=15)
+    assert process.wait(timeout=15) == 0
+    start_client()
+    assert query_int('cl_hook_fx_color') == color, 'Saved color alpha changed after restart'
+    command('quit')
+    assert process.wait(timeout=15) == 0
+    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'fov_after_click': value, 'color_alpha_round_trip': True, 'native_exit': 0}, indent=2) + '\n')
 finally:
-    if process.poll() is None:
+    if process is not None and process.poll() is None:
         process.terminate()
         try:
             process.wait(timeout=10)

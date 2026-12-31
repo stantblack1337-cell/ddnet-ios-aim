@@ -16,7 +16,7 @@ jobs:
         run: |
           id -u
           sudo -n apt-get update
-          sudo -n apt-get install -y --no-remove cmake ninja-build pkg-config libsdl2-dev libfreetype6-dev libcurl4-openssl-dev libogg-dev libopus-dev libopusfile-dev libwavpack-dev libpng-dev libsqlite3-dev libssl-dev libzstd-dev libnotify-dev libglew-dev xvfb libgl1-mesa-dri
+          sudo -n apt-get install -y --no-remove cmake ninja-build pkg-config libsdl2-dev libfreetype6-dev libcurl4-openssl-dev libogg-dev libopus-dev libopusfile-dev libwavpack-dev libpng-dev libsqlite3-dev libssl-dev libzstd-dev libnotify-dev libglew-dev xvfb xdotool libgl1-mesa-dri
       - uses: Swatinem/rust-cache@v2
       - name: Build the same native C++ interface
         run: |

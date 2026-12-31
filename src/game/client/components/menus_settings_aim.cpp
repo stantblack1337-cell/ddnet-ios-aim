@@ -44,7 +44,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	const ColorRGBA Border(0.18f, 0.135f, 0.155f, 1.0f);
 	const ColorRGBA Muted(0.57f, 0.53f, 0.57f, 1.0f);
 	const ColorRGBA White(0.95f, 0.92f, 0.93f, 1.0f);
-	const char *apPages[] = {Localize("Aim"), Localize("Laser"), Localize("Hammer"), Localize("Movement"), Localize("Hook"), Localize("Visuals"), Localize("Appearance")};
+	const char *apPages[] = {Localize("Aim", "Crimson navigation"), Localize("Laser", "Crimson navigation"), Localize("Hammer", "Crimson navigation"), Localize("Movement", "Crimson navigation"), Localize("Hook", "Crimson navigation"), Localize("Visuals", "Crimson navigation"), Localize("Appearance", "Crimson navigation")};
 	const char *apShort[] = {"AI", "LS", "HM", "MV", "HK", "FX", "UI"};
 	const char *apDetails[] = {Localize("Input correction"), Localize("Silent targeting"), Localize("Close combat"), Localize("Freeze avoidance"), Localize("Chain effects"), Localize("On-screen details"), Localize("Colors & theme")};
 	const char *apDescriptions[] = {
@@ -177,6 +177,12 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	auto &Scroll = s_aScroll[m_AssistTab];
 	CScrollRegionParams Params;
 	Params.m_ScrollUnit = 96.0f;
+	Params.m_ScrollbarThickness = 16.0f;
+	Params.m_ScrollbarMargin = 5.0f;
+	Params.m_RailBgColor = Raised;
+	Params.m_SliderColor = Accent.WithAlpha(0.55f);
+	Params.m_SliderColorHover = Accent.WithAlpha(0.85f);
+	Params.m_SliderColorGrabbed = Accent;
 	Scroll.Begin(&MainView, &Params);
 	CUIRect Left = MainView, Right;
 	const bool Columns = MainView.w >= 540.0f;
@@ -249,9 +255,22 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		char aValue[40];
 		str_format(aValue, sizeof(aValue), "%d%s", *pValue, pUnit);
 		Text(Number, aValue, 13.0f, Accent, TEXTALIGN_MC);
-		Track.HMargin(10.0f, &Track);
-		const float Value = Ui()->DoScrollbarH(pValue, &Track, static_cast<float>(*pValue - Min) / (Max - Min), &Accent);
+		const float Value = Ui()->DoScrollbarH(pValue, &Track, static_cast<float>(*pValue - Min) / (Max - Min), &Accent, false);
 		*pValue = std::clamp(static_cast<int>(std::round(Min + Value * (Max - Min))), Min, Max);
+		CUIRect Rail = Track;
+		Rail.x += 4.0f;
+		Rail.w -= 8.0f;
+		Rail.y += Rail.h * 0.5f - 1.5f;
+		Rail.h = 3.0f;
+		Rail.Draw(Border, IGraphics::CORNER_ALL, 1.5f);
+		CUIRect Fill = Rail;
+		Fill.w *= Value;
+		if(Fill.w > 0.0f)
+			Fill.Draw(Accent.WithAlpha(0.8f), IGraphics::CORNER_ALL, 1.5f);
+		CUIRect Knob = {Rail.x + Rail.w * Value - 6.0f, Rail.y - 4.5f, 12.0f, 12.0f};
+		Knob.Draw(Accent, IGraphics::CORNER_ALL, 6.0f);
+		Knob.Margin(3.5f, &Knob);
+		Knob.Draw(White, IGraphics::CORNER_ALL, 2.5f);
 	};
 	auto Hint = [&](CUIRect &View, const char *pText) {
 		CUIRect Row;
@@ -280,7 +299,32 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		return Changed;
 	};
 	auto Color = [&](CUIRect &View, CButtonContainer *pId, const char *pLabel, unsigned *pValue, unsigned Default) {
-		DoLine_ColorPicker(pId, 39.0f, 12.0f, 8.0f, &View, pLabel, pValue, color_cast<ColorRGBA>(ColorHSLA(Default, true)), false, nullptr, true);
+		CUIRect Row, Label, Reset, Swatch;
+		View.HSplitTop(43.0f, &Row, &View);
+		Row.HMargin(8.0f, &Row);
+		Row.VSplitRight(55.0f, &Label, &Reset);
+		Label.VSplitRight(8.0f, &Label, nullptr);
+		Label.VSplitRight(30.0f, &Label, &Swatch);
+		Label.VSplitRight(10.0f, &Label, nullptr);
+		Text(Label, pLabel, 12.0f, White);
+		const ColorHSLA Hsla(*pValue, true);
+		Swatch.Draw(Border, IGraphics::CORNER_ALL, 5.0f);
+		CUIRect Chip = Swatch;
+		Chip.Margin(1.0f, &Chip);
+		Chip.Draw(color_cast<ColorRGBA>(Hsla), IGraphics::CORNER_ALL, 4.0f);
+		if(Ui()->DoButtonLogic(pValue, 0, &Swatch, BUTTONFLAG_LEFT))
+		{
+			m_ColorPickerPopupContext.m_pHslaColor = pValue;
+			m_ColorPickerPopupContext.m_HslaColor = Hsla;
+			m_ColorPickerPopupContext.m_HsvaColor = color_cast<ColorHSVA>(Hsla);
+			m_ColorPickerPopupContext.m_RgbaColor = color_cast<ColorRGBA>(m_ColorPickerPopupContext.m_HsvaColor);
+			m_ColorPickerPopupContext.m_Alpha = true;
+			Ui()->ShowPopupColorPicker(Ui()->MouseX(), Ui()->MouseY(), &m_ColorPickerPopupContext);
+		}
+		if(Ui()->DoButtonLogic(pId, 0, &Reset, BUTTONFLAG_LEFT))
+			*pValue = Default;
+		Reset.Draw(Raised, IGraphics::CORNER_ALL, 5.0f);
+		Text(Reset, Localize("Reset"), 10.0f, Muted, TEXTALIGN_MC);
 	};
 	if(m_AssistTab == 0)
 	{
@@ -420,7 +464,9 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		CUIRect Reset;
 		A.HSplitTop(35.0f, &Reset, &A);
 		static CButtonContainer s_Reset;
-		if(DoButton_Menu(&s_Reset, Localize("Restore Crimson palette"), 0, &Reset, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, Raised))
+		Reset.Draw(Raised, IGraphics::CORNER_ALL, 5.0f);
+		Text(Reset, Localize("Restore Crimson palette"), 12.0f, Accent, TEXTALIGN_MC);
+		if(Ui()->DoButtonLogic(&s_Reset, 0, &Reset, BUTTONFLAG_LEFT))
 		{
 			g_Config.m_ClAssistAccentColor = DefaultConfig::ClAssistAccentColor;
 			g_Config.m_ClAssistBackgroundColor = DefaultConfig::ClAssistBackgroundColor;

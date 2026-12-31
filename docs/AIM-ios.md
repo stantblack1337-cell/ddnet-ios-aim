@@ -8,7 +8,7 @@ Edition 02 replaces the original menu layout: a crimson/dark palette, a new bran
 
 ## Touch menu
 
-The bundled touch_controls.json preserves all 20 buttons supplied by the user and appends a CHEAT button at the top center. The button executes +assist_menu and opens a separate centered window over the game, with its own restrained graphite UI, sidebar navigation, consistent switch rows, value-aligned sliders and separate Aim, Laser, Hammer, Movement and Visuals pages. It does not open the standard settings page. Controls scroll vertically on smaller screens; wide screens use two columns. A fallback launcher is available under Settings → Cheat.
+The bundled touch_controls.json preserves all 20 buttons supplied by the user and appends a CHEAT button at the top center. The button executes +assist_menu and opens a separate centered window over the game, with its own Crimson UI, sidebar navigation, consistent switch rows, value-aligned sliders and dedicated Aim, Laser, Hammer, Movement, Hook, Visuals and Appearance pages. It does not open the standard settings page. Controls scroll vertically on smaller screens; wide screens use two columns. A fallback launcher is available under Settings → Cheat.
 
 When upgrading an existing installation, the first launch adds the CHEAT button to the saved touch layout without replacing existing controls. The migration runs once and saves its version, so later deliberate button edits/deletions remain respected. Importing the supplied JSON also provides the complete updated layout.
 
@@ -73,3 +73,5 @@ Publish verified IPA is a separate workflow. Supply a successful build run ID, a
 Inspect native control menu builds the simulator app and captures its seven pages through `assist_menu 0..6` after waiting for native component initialization. These are actual simulator captures, not a separate HTML mockup.
 
 The longer horizon and stronger input options improve early braking opportunities, but there is no guarantee of rescuing every fall, strong external force or delayed server correction. Real gameplay and performance on the user’s device remain separate from compilation and static package checks.
+
+Shared-interface verification can run on Linux/OpenGL with the same C++ menu implementation. The capture workflow checks all seven pages, Russian labels, native slider mouse input, color-picker presentation, scrolling and color-alpha persistence across a native restart. This is separate from the arm64 iOS package build.

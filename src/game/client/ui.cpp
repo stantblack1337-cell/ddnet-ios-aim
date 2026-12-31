@@ -1411,7 +1411,7 @@ float CUi::DoScrollbarV(const void *pId, const CUIRect *pRect, float Current)
 	return ReturnValue;
 }
 
-float CUi::DoScrollbarH(const void *pId, const CUIRect *pRect, float Current, const ColorRGBA *pColorInner)
+float CUi::DoScrollbarH(const void *pId, const CUIRect *pRect, float Current, const ColorRGBA *pColorInner, bool Render)
 {
 	Current = std::clamp(Current, 0.0f, 1.0f);
 
@@ -1494,21 +1494,24 @@ float CUi::DoScrollbarH(const void *pId, const CUIRect *pRect, float Current, co
 		ReturnValue = std::clamp((Cur - Min) / Max, 0.0f, 1.0f);
 	}
 
-	// render
-	const ColorRGBA HandleColor = ms_ScrollBarColorFunction.GetColor(CheckActiveItem(pId), HotItem() == pId);
-	if(pColorInner)
+	if(Render)
 	{
-		CUIRect Slider;
-		Handle.VMargin(-2.0f, &Slider);
-		Slider.HMargin(-3.0f, &Slider);
-		Slider.Draw(ColorRGBA(0.15f, 0.15f, 0.15f, 1.0f).Multiply(HandleColor), IGraphics::CORNER_ALL, 5.0f);
-		Slider.Margin(2.0f, &Slider);
-		Slider.Draw(pColorInner->Multiply(HandleColor), IGraphics::CORNER_ALL, 3.0f);
-	}
-	else
-	{
-		Rail.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), IGraphics::CORNER_ALL, Rail.h / 2.0f);
-		Handle.Draw(HandleColor, IGraphics::CORNER_ALL, Rail.h / 2.0f);
+		// render
+		const ColorRGBA HandleColor = ms_ScrollBarColorFunction.GetColor(CheckActiveItem(pId), HotItem() == pId);
+		if(pColorInner)
+		{
+			CUIRect Slider;
+			Handle.VMargin(-2.0f, &Slider);
+			Slider.HMargin(-3.0f, &Slider);
+			Slider.Draw(ColorRGBA(0.15f, 0.15f, 0.15f, 1.0f).Multiply(HandleColor), IGraphics::CORNER_ALL, 5.0f);
+			Slider.Margin(2.0f, &Slider);
+			Slider.Draw(pColorInner->Multiply(HandleColor), IGraphics::CORNER_ALL, 3.0f);
+		}
+		else
+		{
+			Rail.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.25f), IGraphics::CORNER_ALL, Rail.h / 2.0f);
+			Handle.Draw(HandleColor, IGraphics::CORNER_ALL, Rail.h / 2.0f);
+		}
 	}
 
 	return ReturnValue;

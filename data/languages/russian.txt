@@ -3202,3 +3202,31 @@ Safe trajectory
 
 Hook chain
 == Цепь хука
+
+[Crimson navigation]
+Aim
+== Наведение
+
+[Crimson navigation]
+Laser
+== Лазер
+
+[Crimson navigation]
+Hammer
+== Молоток
+
+[Crimson navigation]
+Movement
+== Движение
+
+[Crimson navigation]
+Hook
+== Хук
+
+[Crimson navigation]
+Visuals
+== Визуалы
+
+[Crimson navigation]
+Appearance
+== Оформление
