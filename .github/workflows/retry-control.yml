@@ -1,4 +1,4 @@
-name: Retry Control runner allocation
+name: Retry Violet runner allocation
 
 on:
   workflow_run:
@@ -16,8 +16,7 @@ jobs:
       github.event.workflow_run.run_attempt < 5 &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_branch == 'main' &&
-      (github.event.workflow_run.head_sha == '7fe9c849b0250112b94677cf2814c679b3249719' ||
-       github.event.workflow_run.head_sha == 'bbe76fcf51a18150ac62a51d62e82f57d33854f4')
+      github.event.workflow_run.head_sha == '994cca394724589e1fc57c489feda7c4a3150084'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
