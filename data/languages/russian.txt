@@ -3390,3 +3390,7 @@ Gain (ticks)
 [SILT]
 Hook hold (ms)
 == Удержание хука, мс
+
+[SILT]
+Opacity
+== Непрозрачность

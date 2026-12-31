@@ -191,7 +191,27 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		if(Ui()->DoButtonLogic(&s_aMaterials[Index],Material==Index,&Row,BUTTONFLAG_LEFT)) g_Config.m_ClAssistMaterial=Index;
 		const ColorRGBA Ink=Material==Index?Accent:Muted;
 		if(Ui()->HotItem()==&s_aMaterials[Index]) Row.Draw(Accent.WithAlpha(17.0f/255),IGraphics::CORNER_ALL,6);
-		Icon({X+24,Row.y,20,32},Index==0?"\xef\x84\x91":Index==1?"\xef\x84\x8c":"\xef\x83\x89",12,Ink);
+		const vec2 Center(X+34,Row.y+16);
+		Graphics()->TextureClear(); Graphics()->QuadsBegin(); Graphics()->SetColor(Ink);
+		if(Index==0) Graphics()->DrawCircle(Center.x,Center.y,6,24);
+		else if(Index==1)
+		{
+			for(int Segment=0;Segment<24;++Segment)
+			{
+				const float A=Segment*2*pi/24,B=(Segment+1)*2*pi/24;
+				const vec2 P=Center+vec2(std::cos(A),std::sin(A))*6.7f,Q=Center+vec2(std::cos(A),std::sin(A))*5.3f;
+				const vec2 R=Center+vec2(std::cos(B),std::sin(B))*6.7f,S=Center+vec2(std::cos(B),std::sin(B))*5.3f;
+				IGraphics::CFreeformItem Part(P.x,P.y,Q.x,Q.y,R.x,R.y,S.x,S.y); Graphics()->QuadsDrawFreeform(&Part,1);
+			}
+			Graphics()->DrawCircle(Center.x-2,Center.y-2,1.6f,12);
+		}
+		else for(int Stroke=-1;Stroke<=1;++Stroke)
+		{
+			const vec2 A(Center.x-6,Center.y+4*Stroke+2),B(Center.x+6,Center.y+4*Stroke-2),D=normalize(B-A),N(-D.y*0.75f,D.x*0.75f);
+			const auto P=A-N,Q=A+N,R=B-N,S=B+N;
+			IGraphics::CFreeformItem Part(P.x,P.y,Q.x,Q.y,R.x,R.y,S.x,S.y); Graphics()->QuadsDrawFreeform(&Part,1);
+		}
+		Graphics()->QuadsEnd();
 		Text({X+52,Row.y,82,32},Materials[Index],12,Material==Index?Accent:White);
 		char Number[4]; str_format(Number,sizeof(Number),"%d",Index+1); Text({X+137,Row.y,15,32},Number,10,Ink,TEXTALIGN_MR);
 	}
@@ -435,9 +455,11 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	{
 		auto A = Card(Left, Localize("ON-SCREEN BINDS", "Compact menu"), 176.0f);
 		Toggle(A, &g_Config.m_ClAssistQuickBinds, Localize("Show compact buttons", "Compact menu"));
-		Slider(A, &g_Config.m_ClAssistQuickAlpha, Localize("Button opacity", "Compact menu"), 25, 100, "%");
+		Slider(A, &g_Config.m_ClAssistQuickAlpha, Localize("Opacity", "SILT"), 25, 100, "%");
 		CUIRect Preview;
 		A.HSplitTop(29.0f, &Preview, &A);
+		const float Height=std::min(Preview.h,Preview.w/static_cast<float>(AssistBindings::COUNT)*0.6f);
+		Preview.y+=(Preview.h-Height)*0.5f; Preview.h=Height;
 		GameClient()->m_TouchControls.RenderAssistBindPreview(Preview);
 		Hint(A, Localize("Separate button for each function.", "Compact menu"));
 		auto B = Card(Left, Localize("APPEARANCE", "Compact menu"), 174.0f);
