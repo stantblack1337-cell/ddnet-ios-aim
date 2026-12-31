@@ -15,8 +15,8 @@ jobs:
       github.event.workflow_run.conclusion == 'failure' &&
       github.event.workflow_run.run_attempt < 5 &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'ios-silt-ebfd73c') &&
-      github.event.workflow_run.head_sha == 'ebfd73c05d588318d32b76b19811ec7aca735592'
+      (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'ios-silt-dd40498') &&
+      github.event.workflow_run.head_sha == 'dd40498264f4e742ffe9f2213b0b5fbcc7d63b73'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

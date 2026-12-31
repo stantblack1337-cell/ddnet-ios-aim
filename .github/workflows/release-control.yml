@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-silt-ebfd73c
+  group: release-silt-dd40498
   cancel-in-progress: false
 
 jobs:
@@ -18,8 +18,8 @@ jobs:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'ios-silt-ebfd73c') &&
-      github.event.workflow_run.head_sha == 'ebfd73c05d588318d32b76b19811ec7aca735592'
+      (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'ios-silt-dd40498') &&
+      github.event.workflow_run.head_sha == 'dd40498264f4e742ffe9f2213b0b5fbcc7d63b73'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -27,7 +27,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       BUILD_RUN: ${{ github.event.workflow_run.id }}
       BUILD_COMMIT: ${{ github.event.workflow_run.head_sha }}
-      RELEASE_TAG: ios-silt-ebfd73c
+      RELEASE_TAG: ios-silt-dd40498
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -40,7 +40,7 @@ jobs:
         with:
           name: crimson-native-menu
           path: ui-artifact
-          run-id: 53017379710
+          run-id: 53018481578
           github-token: ${{ github.token }}
       - name: Validate exact device package and source touch layout
         run: |
