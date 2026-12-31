@@ -224,10 +224,10 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		Text(Reset,Localize("Reset"),12,Ui()->HotItem()==&s_Reset?Accent:Muted,TEXTALIGN_MC);
 	}
 	CUIRect Status{X+597,Y+18,103,34}; Status.Draw(Accent.WithAlpha(26.0f/255),IGraphics::CORNER_ALL,7);
-	Text(Status,Client()->State()==IClient::STATE_ONLINE?"ONLINE":"OFFLINE",11,Accent,TEXTALIGN_MC);
+	Text(Status,Client()->State()==IClient::STATE_ONLINE?Localize("Online", "SILT"):Localize("Offline", "SILT"),11,Accent,TEXTALIGN_MC);
 	CUIRect Compact{X+716,Y+18,106,34}, Close{X+829,Y+18,35,34};
 	if(Ui()->DoButtonLogic(&s_Compact,0,&Compact,BUTTONFLAG_LEFT)) {g_Config.m_ClAssistQuickBinds=1;if(Client()->State()==IClient::STATE_ONLINE) SetActive(false);else m_AssistTab=3;return;}
-	Compact.Draw(White.WithAlpha(Ui()->HotItem()==&s_Compact?28.0f/255:13.0f/255),IGraphics::CORNER_ALL,7); Text(Compact,"Mini HUD",12,White,TEXTALIGN_MC);
+	Compact.Draw(White.WithAlpha(Ui()->HotItem()==&s_Compact?28.0f/255:13.0f/255),IGraphics::CORNER_ALL,7); Text(Compact,Localize("Mini HUD", "SILT"),12,White,TEXTALIGN_MC);
 	if(Ui()->DoButtonLogic(&s_Close,0,&Close,BUTTONFLAG_LEFT)) {SetActive(false);return;}
 	Icon(Close,"\xef\x84\x87",14,Ui()->HotItem()==&s_Close?Accent:Muted);
 	MainView={X+211,Y+78,Shell.w-242,Shell.h-96};
@@ -269,7 +269,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		if(pTag[0])
 		{
 			Label.VSplitRight(34.0f, &Label, &Tag);
-			Text(Tag, pTag, 7.5f, Muted, TEXTALIGN_MR);
+			Text(Tag, Localize(pTag, "SILT bind"), 7.5f, Muted, TEXTALIGN_MR);
 		}
 		Text(Label, pLabel, 11.0f, White);
 		static std::map<const int *, float> s_Animations;

@@ -1,0 +1,98 @@
+"""Deliver a source-bound IPA and UI evidence without the Actions artifact service."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+mode, tag = sys.argv[1:]
+repo = os.environ['GH_REPO']
+source = os.environ['GITHUB_SHA']
+checks_required = ('slider_mouse_input', 'independent_switch_mouse_input', 'compact_bind_mouse_input',
+                   'material_mouse_input', 'reset_preserves_function_states', 'independent_function_commands',
+                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian')
+
+def gh(*args, optional=False):
+    for attempt in range(3):
+        result = subprocess.run(['gh', *args], capture_output=True, text=True)
+        if result.returncode == 0:
+            return result.stdout
+        if attempt < 2:
+            time.sleep(2)
+    if optional:
+        return None
+    raise RuntimeError(result.stderr.strip() or 'GitHub request failed')
+
+def download(name, directory):
+    result = gh('release', 'download', tag, '--repo', repo, '--pattern', name,
+                '--dir', str(directory), '--clobber', optional=True)
+    return None if result is None else json.loads((directory / name).read_text())
+
+def validate_pair(package, menu, assets):
+    assert package['source_commit'] == menu['source_commit'] == source
+    assert package['architecture'] == 'arm64' and package['platform'] == 'iOS device'
+    assert package['russian_menu_verified'] is True and package['touch_buttons'] == 27
+    assert all(menu.get(key) is True for key in checks_required)
+    ipa = next(asset for asset in assets if asset['name'] == 'DDNet.ipa')
+    assert ipa['size'] == package['size_bytes'] and ipa['digest'] == 'sha256:' + package['sha256']
+
+def main():
+    ref = gh('api', f'repos/{repo}/git/ref/tags/{tag}', optional=True)
+    if ref is None or json.loads(ref)['object']['sha'] != source:
+        print('Direct delivery skipped: release tag does not identify this exact source.')
+        return
+    release = json.loads(gh('api', f'repos/{repo}/releases/tags/{tag}'))
+    if not release['draft']:
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            package, menu = download('validation.json', folder), download('menu-checks.json', folder)
+            assert package is not None and menu is not None
+            validate_pair(package, menu, release['assets'])
+        print('The verified release is already public; retaining its first successful package.')
+        uploaded()
+        return
+
+    folder = Path('direct-delivery')
+    folder.mkdir(exist_ok=True)
+    if mode == 'menu':
+        menu = json.loads(Path('native-menu-review/interaction-checks.json').read_text())
+        assert all(menu.get(key) is True for key in checks_required)
+        menu['source_commit'] = source
+        menu['ui_run'] = os.environ['GITHUB_RUN_ID']
+        (folder / 'menu-checks.json').write_text(json.dumps(menu, indent=2) + '\n')
+        shutil.copyfile('native-menu-review/russian-page-0.png', folder / 'menu-preview.png')
+        shutil.copyfile('native-menu-review/hook-style-5.png', folder / 'hook-preview.png')
+    elif mode == 'package':
+        env = dict(os.environ, BUILD_COMMIT=source, BUILD_RUN=os.environ['GITHUB_RUN_ID'])
+        subprocess.run([sys.executable, '.github/scripts/validate_device_package.py', 'artifacts/DDNet.ipa',
+                        str(folder / 'validation.json'), 'data/touch_controls.json'], env=env, check=True)
+        package = json.loads((folder / 'validation.json').read_text())
+        shutil.copyfile('artifacts/DDNet.ipa', folder / 'DDNet.ipa')
+        shutil.copyfile('data/touch_controls.json', folder / 'touch_controls.json')
+        (folder / 'SHA256SUMS').write_text(package['sha256'] + '  DDNet.ipa\n')
+    else:
+        raise ValueError('Unknown delivery mode')
+    gh('release', 'upload', tag, '--repo', repo, *[str(p) for p in sorted(folder.iterdir())], '--clobber')
+    uploaded()
+    with tempfile.TemporaryDirectory() as temporary:
+        directory = Path(temporary)
+        package, menu = download('validation.json', directory), download('menu-checks.json', directory)
+        if package is None or menu is None:
+            print('Source-bound files uploaded; waiting for the other verification result.')
+            return
+        release = json.loads(gh('api', f'repos/{repo}/releases/tags/{tag}'))
+        validate_pair(package, menu, release['assets'])
+    gh('release', 'edit', tag, '--repo', repo, '--draft=false', '--latest')
+    print('Published the verified Russian SILT IPA and native interface evidence.')
+
+def uploaded():
+    output = os.environ.get('GITHUB_OUTPUT')
+    if output:
+        with open(output, 'a') as stream:
+            stream.write('uploaded=true\n')
+
+if __name__ == '__main__':
+    main()

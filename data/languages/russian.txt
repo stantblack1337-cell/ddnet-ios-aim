@@ -2853,7 +2853,7 @@ Sector angle
 == 360° — удары во все стороны.
 
 AVOID FREEZE
-== AVOID FREEZE
+== ЗАЩИТА ОТ ФРИЗА
 
 Enable avoid freeze
 == Включить avoid freeze
@@ -3021,7 +3021,7 @@ MOVEMENT GUARD
 == ЗАЩИТА ДВИЖЕНИЯ
 
 Avoid freeze
-== Avoid freeze
+== Защита от фриза
 
 Act before the predicted freeze contact.
 == Реагировать до ожидаемого касания фриза.
@@ -3090,7 +3090,7 @@ Original
 == Обычная
 
 Crimson
-== Crimson
+== Багряный
 
 Prism
 == Призма
@@ -3253,15 +3253,15 @@ FUNCTIONS
 
 [Compact menu]
 Fire aim
-== Аим стрельбы
+== Наведение стрельбы
 
 [Compact menu]
 Hook aim
-== Аим хука
+== Наведение хука
 
 [Compact menu]
 Silent laser
-== Сайлент лазера
+== Скрытое наведение лазера
 
 [Compact menu]
 Auto hammer
@@ -3277,7 +3277,7 @@ SHARED AIM PARAMETERS
 
 [Compact menu]
 One FOV for fire, hook and laser.
-== Общий FOV стрельбы, хука и лазера.
+== Общий угол для стрельбы, хука и лазера.
 
 [Compact menu]
 HAMMER ZONE
@@ -3293,7 +3293,7 @@ INDICATORS
 
 [Compact menu]
 Shared aim FOV
-== Общий FOV аима
+== Общий угол обзора
 
 [Compact menu]
 ON-SCREEN BINDS
@@ -3329,7 +3329,7 @@ Move buttons with the touch layout editor.
 
 [Compact menu]
 PvP braking
-== PvP: гашение скорости
+== Бой: гашение скорости
 
 [Compact menu]
 Rescue hook
@@ -3394,3 +3394,43 @@ Hook hold (ms)
 [SILT]
 Opacity
 == Непрозрачность
+
+[SILT]
+Online
+== В игре
+
+[SILT]
+Offline
+== Вне игры
+
+[SILT]
+Mini HUD
+== Мини-панель
+
+[SILT bind]
+MENU
+== МЕНЮ
+
+[SILT bind]
+FIRE
+== ОГНЬ
+
+[SILT bind]
+HOOK
+== ХУК
+
+[SILT bind]
+LSR
+== ЛАЗ
+
+[SILT bind]
+HMR
+== МОЛ
+
+[SILT bind]
+AF
+== АФ
+
+[SILT bind]
+CHN
+== ЦЕПЬ

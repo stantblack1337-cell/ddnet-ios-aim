@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   native-menu:
@@ -31,7 +31,15 @@ jobs:
           export DISPLAY=:99
           sleep 2
           python3 .github/scripts/capture_crimson.py
+      - name: Deliver verified menu evidence directly to source-bound release
+        id: direct_menu_delivery
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 .github/scripts/direct_release.py menu ios-silt-ru-01
       - uses: actions/upload-artifact@v4
+        continue-on-error: ${{ steps.direct_menu_delivery.outputs.uploaded == 'true' }}
         if: always()
         with:
           name: crimson-native-menu

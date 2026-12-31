@@ -821,6 +821,11 @@ void CMenus::OnInit()
 		g_Config.m_ClAssistBackgroundColor = DefaultConfig::ClAssistBackgroundColor;
 		g_Config.m_ClAssistStyleVersion = 5;
 	}
+	if(g_Config.m_ClAssistStyleVersion < 6)
+	{
+		Console()->ExecuteLine("cl_languagefile languages/russian.txt", IConsole::CLIENT_ID_UNSPECIFIED);
+		g_Config.m_ClAssistStyleVersion = 6;
+	}
 	if(!g_Config.m_ClAvoidFreezeVersion)
 	{
 		if(g_Config.m_ClAvoidFreezeLookahead == 100)

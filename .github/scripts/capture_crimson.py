@@ -73,6 +73,17 @@ def query_int(name):
         time.sleep(0.1)
     raise RuntimeError(f'No console value returned for {name}')
 
+def query_text(name):
+    offset = (review / 'client.log').stat().st_size
+    command(name)
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        values = re.findall(r'config: Value: ([^\r\n]+)', (review / 'client.log').read_text(errors='replace')[offset:])
+        if values:
+            return values[-1].strip()
+        time.sleep(0.1)
+    raise RuntimeError(f'No console value returned for {name}')
+
 def move_cursor(x, y):
     # DDNet uses a relative virtual cursor; bound it at the origin first.
     for _ in range(4):
@@ -94,6 +105,8 @@ def click(x, y):
 
 try:
     start_client()
+    assert query_text("cl_languagefile") == "languages/russian.txt"
+    assert query_int("cl_assist_style_version") == 6
     for page in range(4):
         capture(f'page-{page}', [f'assist_menu {page}'])
     # Exercise the real commands with the obsolete master disabled.
@@ -159,7 +172,7 @@ try:
     assert query_int('cl_assist_material') == 1
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'native_exit': 0}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()

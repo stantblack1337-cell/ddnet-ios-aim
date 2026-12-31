@@ -363,7 +363,11 @@ void CTouchControls::RenderAssistBind(const CUIRect &Rect, const CButtonLabel &L
 		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
 	SLabelProperties Properties;
 	Properties.m_MaxWidth = Text.w;
-	Ui()->DoLabel(&Text, Label.m_Type == CButtonLabel::EType::LOCALIZED ? Localize(Label.m_pLabel) : Label.m_pLabel, Rect.h * 0.36f, TEXTALIGN_MC, Properties);
+	const char *pLabel=Label.m_Type==CButtonLabel::EType::ICON?Label.m_pLabel:Label.m_Type==CButtonLabel::EType::LOCALIZED?Localize(Label.m_pLabel):Localize(Label.m_pLabel,"SILT bind");
+	float FontSize=Rect.h*0.36f;
+	const float Width=TextRender()->TextWidth(FontSize,pLabel);
+	if(Width>Text.w-1 && Width>0) FontSize=std::max(1.0f,FontSize*std::max(1.0f,Text.w-1)/Width);
+	Ui()->DoLabel(&Text,pLabel,FontSize,TEXTALIGN_MC,Properties);
 	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 	TextRender()->TextColor(Previous);
 	TextRender()->TextOutlineColor(Outline);

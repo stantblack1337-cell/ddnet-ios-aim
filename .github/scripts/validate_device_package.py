@@ -51,12 +51,16 @@ with zipfile.ZipFile(ipa) as archive:
     assert touch == expected_touch, 'Bundled touch layout differs from the supplied configuration'
     menu_buttons = [b for b in touch['touch-buttons'] if b['behavior'].get('command') == '+assist_menu']
     assert len(menu_buttons) == 1
+    russian = archive.read(root + 'data/languages/russian.txt').decode('utf-8')
+    for label in ('Мини-панель', 'Вне игры', 'Защита от фриза', 'Непрозрачность', 'ЦЕПЬ'):
+        assert label in russian, 'Russian menu text missing: ' + label
     maps = [name for name in names if name.startswith(root + 'data/maps/') and name.endswith('.map')]
     audio = [name for name in names if name.startswith(root + 'data/audio/') and not name.endswith('/')]
     assert maps and audio and root + 'storage.cfg' in names, 'Missing game resources'
     assert signature and root + '_CodeSignature/CodeResources' in names, 'Missing ad-hoc signature'
     report = {
         'file': str(ipa),
+        'russian_menu_verified': True,
         'build_run': os.environ.get('BUILD_RUN'),
         'source_commit': os.environ.get('BUILD_COMMIT'),
         'size_bytes': ipa.stat().st_size,

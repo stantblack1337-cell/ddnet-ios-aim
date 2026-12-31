@@ -59,7 +59,7 @@ MACRO_CONFIG_INT(ClAvoidFreezeMode, cl_avoid_freeze_mode, 1, 0, 1, CFGFLAG_CLIEN
 MACRO_CONFIG_INT(ClAvoidFreezeJump, cl_avoid_freeze_jump, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow ordinary jumps when they prevent predicted freeze")
 MACRO_CONFIG_INT(ClAvoidFreezeHook, cl_avoid_freeze_hook, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Apply freeze avoidance while using hook")
 MACRO_CONFIG_INT(ClAvoidFreezePath, cl_avoid_freeze_path, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Draw the evaluated freeze avoidance path")
-MACRO_CONFIG_INT(ClAssistStyleVersion, cl_assist_style_version, 0, 0, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Menu palette migration version")
+MACRO_CONFIG_INT(ClAssistStyleVersion, cl_assist_style_version, 0, 0, 6, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Menu palette migration version")
 MACRO_CONFIG_COL(ClLaserColor, cl_laser_color, 0xb397ffc6u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Laser cone color")
 MACRO_CONFIG_COL(ClAvoidFreezeColor, cl_avoid_freeze_color, 0xe6709f99u, CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_COLALPHA, "Freeze prediction path color")
 MACRO_CONFIG_INT(ClAvoidFreezeReleaseHook, cl_avoid_freeze_release_hook, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow emergency hook release only when it improves freeze avoidance")

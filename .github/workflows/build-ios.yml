@@ -42,6 +42,10 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
 
+permissions:
+  contents: write
+  actions: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.runner || 'macos-15-intel' }}
   cancel-in-progress: false
@@ -171,7 +175,16 @@ jobs:
           chmod +x scripts/ios/validate_ipa.sh
           scripts/ios/validate_ipa.sh artifacts/DDNet.ipa DDNet org.ddnet.client
 
+      - name: Deliver verified IPA directly to source-bound release
+        id: direct_delivery
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 .github/scripts/direct_release.py package ios-silt-ru-01
+
       - name: Upload IPA and Simulator Artifacts
+        continue-on-error: ${{ steps.direct_delivery.outputs.uploaded == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: ddnet-ios-ipa
