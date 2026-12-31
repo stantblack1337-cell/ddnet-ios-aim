@@ -22,23 +22,23 @@ jobs:
         with:
           cache-bin: false
       - name: Build native simulator application
-        run: scripts/ios/cmake_ios.sh sim DDNet org.ddnet.client Debug build-menu-sim
-      - name: Capture the five native menu pages
+        run: scripts/ios/cmake_ios.sh sim DDNet org.ddnet.client Release build-menu-sim
+      - name: Capture the seven native menu pages
         timeout-minutes: 22
         run: |
           mkdir -p menu-review
           UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(v["udid"] for vs in d.values() for v in vs if v.get("isAvailable",True) and "iPhone" in v.get("name","")))')
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" build-menu-sim/Debug-iphonesimulator/DDNet.app
+          xcrun simctl install "$UDID" build-menu-sim/Release-iphonesimulator/DDNet.app
           CONTAINER=$(xcrun simctl get_app_container "$UDID" org.ddnet.client data)
-          for PAGE in 0 1 2 3 4; do
+          for PAGE in 0 1 2 3 4 5 6; do
             xcrun simctl terminate "$UDID" org.ddnet.client || true
             : > "$CONTAINER/Documents/ddnet.log"
-            xcrun simctl launch "$UDID" org.ddnet.client 'cl_show_welcome 0' 'cl_skip_start_menu 1' "assist_menu $PAGE"
+            xcrun simctl launch "$UDID" org.ddnet.client 'loglevel 2' 'cl_show_welcome 0' 'cl_skip_start_menu 1' "assist_menu $PAGE"
             READY=0
             for ATTEMPT in $(seq 1 48); do
-              if grep -q 'client: version ' "$CONTAINER/Documents/ddnet.log"; then
+              if grep -q 'gameclient: initialization finished' "$CONTAINER/Documents/ddnet.log"; then
                 READY=1
                 break
               fi

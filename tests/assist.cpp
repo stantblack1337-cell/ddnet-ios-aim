@@ -35,4 +35,15 @@ int main()
 	assert(!Assist::PreferMovement({0, 0, 5, 1}, Jump, Horizon));
 	const Assist::CMovementChoice SafeManual{1, 0, 6, 0};
 	assert(!Assist::PreferMovement(Brake, SafeManual, Horizon));
+	assert(Assist::FreezeHorizonTicks(320, 50) == 16);
+	assert(Assist::FreezeHorizonTicks(800, 50) == 40);
+	assert(Assist::FreezeHorizonTicks(10000, 50) == 40);
+	assert(Assist::FreezeHorizonTicks(-100, 50) == 2);
+	assert(Assist::ImprovesMovement({-1, 0, 2, 2}, 1, 16, 1));
+	assert(!Assist::ImprovesMovement({-1, 0, 2, 2}, 1, 16, 2));
+	const Assist::CMovementChoice HookRelease{0, 0, 16, 7, 0};
+	const Assist::CMovementChoice Steering{-1, 0, 16, 2, 1};
+	assert(Assist::PreferMovement(Steering, HookRelease, 16));
+	assert(!Assist::PreferMovement(HookRelease, Steering, 16));
+	assert(Assist::PreferMovement({0, 0, 8, 1, 1}, {-1, 1, 8, 5, 1}, 16));
 }

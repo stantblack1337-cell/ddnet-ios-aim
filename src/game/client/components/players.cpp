@@ -2,6 +2,7 @@
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 
 #include "players.h"
+#include "hook_effects.h"
 
 #include <base/color.h>
 #include <base/dbg.h>
@@ -532,13 +533,23 @@ void CPlayers::RenderHook(
 		return;
 
 	float d = distance(Pos, HookPos);
+	if(d < 0.01f)
+		return;
+	const bool HookFx = g_Config.m_ClAssistVisuals && g_Config.m_ClHookFxStyle > 0 && g_Config.m_ClHookFxAlpha > 0 && ClientId >= 0 &&
+		(ClientId == GameClient()->m_Snap.m_LocalClientId || g_Config.m_ClHookFxOthers);
+	ColorRGBA HookTint(1.0f, 1.0f, 1.0f, Alpha);
+	if(HookFx)
+	{
+		HookTint = HookEffects::ChainColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClHookFxColor, true)), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxSpeed).WithMultipliedAlpha(Alpha);
+		HookEffects::Render(Graphics(), Pos, HookPos, HookTint.WithMultipliedAlpha(g_Config.m_ClHookFxAlpha / 100.0f), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxWidth, g_Config.m_ClHookFxSpeed);
+	}
 	vec2 Dir = normalize(Pos - HookPos);
 
 	Graphics()->TextureSet(GameClient()->m_GameSkin.m_SpriteHookHead);
 	Graphics()->QuadsSetRotation(angle(Dir) + pi);
 	// render head
 	int QuadOffset = NUM_WEAPONS * 2 + 2;
-	Graphics()->SetColor(1.0f, 1.0f, 1.0f, Alpha);
+	Graphics()->SetColor(HookTint);
 	Graphics()->RenderQuadContainerAsSprite(m_WeaponEmoteQuadContainerIndex, QuadOffset, HookPos.x, HookPos.y);
 
 	// render chain
@@ -550,7 +561,7 @@ void CPlayers::RenderHook(
 		vec2 p = HookPos + Dir * f;
 		s_aHookChainRenderInfo[HookChainCount].m_Pos[0] = p.x;
 		s_aHookChainRenderInfo[HookChainCount].m_Pos[1] = p.y;
-		s_aHookChainRenderInfo[HookChainCount].m_Scale = 1;
+		s_aHookChainRenderInfo[HookChainCount].m_Scale = HookFx ? 0.8f + g_Config.m_ClHookFxWidth * 0.07f : 1.0f;
 		s_aHookChainRenderInfo[HookChainCount].m_Rotation = angle(Dir) + pi;
 	}
 	Graphics()->TextureSet(GameClient()->m_GameSkin.m_SpriteHookChain);

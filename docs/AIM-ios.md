@@ -2,6 +2,10 @@
 
 Based on femboypig/ddnet-ios commit 24b86e2. Original licensing and credits remain in licence.txt and the source files.
 
+## Crimson interface
+
+Edition 02 replaces the original menu layout: a crimson/dark palette, a new brand header, compact two-line sidebar items, seven dedicated pages, bordered cards, inline descriptions, animated switches, aligned value chips and a live hook-effect preview. The pages are Aim, Laser, Hammer, Movement, Hook, Visuals and Appearance. The first launch migrates the former menu palette to Crimson; Appearance allows customization afterward.
+
 ## Touch menu
 
 The bundled touch_controls.json preserves all 20 buttons supplied by the user and appends a CHEAT button at the top center. The button executes +assist_menu and opens a separate centered window over the game, with its own restrained graphite UI, sidebar navigation, consistent switch rows, value-aligned sliders and separate Aim, Laser, Hammer, Movement and Visuals pages. It does not open the standard settings page. Controls scroll vertically on smaller screens; wide screens use two columns. A fallback launcher is available under Settings → Cheat.
@@ -22,7 +26,7 @@ Laser firing is controlled exclusively by its own enable switch, FOV (1–360 de
 
 Uses isolated movement simulations of the engine's predicted characters and copied switch state. Simulation copies do not modify the source world's parent/child links, prediction caches or map. The final outgoing aim and held weapon actions are included in the forecast, with a 256-entity simulation budget. Only ordinary direction/jump inputs are adjusted; no position rewriting, teleporting or changes to freeze state are sent to the server.
 
-Settings: enable; prediction horizon 40–240 ms (2–12 ticks); safety margin 0–10; counter-steering; optional jumps; operation while hooking; prediction path visualization. Default behavior is braking without automatic jumps or hook interference. Input evaluations are cached within each prediction tick. The baseline path is left unchanged when it is safe; at most six alternatives are compared when freeze is predicted. Low-cost safe inputs are preferred; a partially safe input must improve time-to-danger by at least two ticks.
+Settings: enable; prediction horizon 80–800 ms (4–40 ticks); safety margin 0–24; counter-steering; optional jumps; operation while hooking; prediction path visualization. The default Balanced profile uses 320 ms prediction, safety margin 8, counter-steering, optional jump comparison and evaluation while hooking. Soft uses 180 ms, margin 3 and coasting; Rescue uses 600 ms, margin 14 and permits emergency hook release. All settings can be edited independently. Input evaluations are cached within each actual predicted-world tick and invalidated by all input fields, velocity, position and relevant settings. Swept checks cover the safety margin along the complete segment, including edge midpoints. Manual hook/jump state is restored after composing outgoing assistance input. The baseline path is left unchanged when it is safe; at most twelve alternatives are compared when freeze is predicted. Low-cost safe inputs are preferred; a partially safe input must improve time-to-danger by the configured one to six ticks.
 
 Game/front/switch freeze, deep-freeze and live-freeze tiles are evaluated, including active switch states and crossed tiles. Already frozen, super/invincible, spectator, paused and menu states are not controlled. External projectiles, unpredicted pushes, server corrections, changed switches and unavoidable falls can still cause freeze. This is movement assistance rather than immunity.
 
@@ -34,9 +38,13 @@ Hit eligibility uses the server hammer geometry: muzzle offset = 0.75 × tee rad
 
 Automatic presses use a separate modulo fire counter. The raw touch/key counter is restored after each snapshot, and automatic release edges are sent when the target disappears or automation stops. Manual presses/releases, held manual fire, counter wrap and dummy switching retain their own state.
 
+## Hook chain effects
+
+Hook effects are attached to the actual interpolated hook position in RenderHook, including hooks attached to players. Original leaves the chain unchanged; Crimson tints the head and links and adds a restrained energy ribbon; Prism cycles its hue; Pulse adds travelling highlights and an endpoint ring. Width, speed, opacity, color and application to other visible players are adjustable. The effects respect the Visuals master toggle, normal hook visibility, team alpha and screen clipping. Geometry and pulse counts are bounded; rendering never changes hook physics. A live preview is included on the Hook page.
+
 ## Visuals and colors
 
-Master visuals toggle; general FOV cone; independent laser cone; hammer activation sector; optional freeze prediction path; selected target highlights; player boxes; lines to interactable tees. Colors and alpha can be changed for the FOV, hammer circle, markers, menu accent and menu background, laser cone and prediction path. Reset colors restores the defaults. Visuals draw existing client snapshots; they do not change server visibility or interaction rules.
+Master visuals toggle; animated target brackets; optional local velocity arrow and manual reticle; corner player frames; unsafe baseline versus corrected path (safe paths use the configured color, still-unsafe paths remain orange); general FOV cone; independent laser cone; hammer activation sector; optional freeze prediction path; selected target highlights; player boxes; lines to interactable tees. Colors and alpha can be changed for the FOV, hammer circle, markers, menu accent and menu background, laser cone and prediction path. Reset colors restores the defaults. Visuals draw existing client snapshots; they do not change server visibility or interaction rules.
 
 ## Build and verification
 
@@ -62,4 +70,6 @@ python3 tests/touch_config.py
 
 Publish verified IPA is a separate workflow. Supply a successful build run ID, a new release tag, and the verified IPA SHA-256. It downloads that exact build, verifies the digest, extracts its touch_controls.json and publishes both files using the repository-scoped Actions token.
 
-Inspect native control menu builds the simulator app and captures its five pages through `assist_menu 0..4`. These are actual simulator captures, not a separate HTML mockup.
+Inspect native control menu builds the simulator app and captures its seven pages through `assist_menu 0..6` after waiting for native component initialization. These are actual simulator captures, not a separate HTML mockup.
+
+The longer horizon and stronger input options improve early braking opportunities, but there is no guarantee of rescuing every fall, strong external force or delayed server correction. Real gameplay and performance on the user’s device remain separate from compilation and static package checks.

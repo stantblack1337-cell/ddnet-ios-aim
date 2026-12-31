@@ -53,6 +53,7 @@ void CControls::ResetInput(int Dummy)
 	m_aHammerFire[Dummy].Reset(m_aInputData[Dummy].m_Fire);
 	m_aNextHammerTime[Dummy] = 0;
 	m_aAvoidEvalTick[Dummy] = -1;
+	m_aAvoidBaselineCount[Dummy] = 0;
 	m_aAvoidPathCount[Dummy] = 0;
 	m_aAvoidChanged[Dummy] = false;
 	m_aAimTarget[Dummy] = m_aHammerTarget[Dummy] = m_aLaserTarget[Dummy] = -1;
@@ -199,11 +200,13 @@ int CControls::SnapInput(int *pData)
 	{
 		int &m_Fire;
 		int &m_Jump;
+		int &m_Hook;
 		int m_Manual;
 		int m_ManualJump;
+		int m_ManualHook;
 		bool m_Active = false;
-		~CManualFireRestore() { if(m_Active) { m_Fire = m_Manual; m_Jump = m_ManualJump; } }
-	} Restore{m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Jump, m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Jump};
+		~CManualFireRestore() { if(m_Active) { m_Fire = m_Manual; m_Jump = m_ManualJump; m_Hook = m_ManualHook; } }
+	} Restore{m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Jump, m_aInputData[Dummy].m_Hook, m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Jump, m_aInputData[Dummy].m_Hook};
 	auto ComposeFire = [&]() {
 		m_aHammerFire[Dummy].Begin(Restore.m_Manual, INPUT_STATE_MASK);
 		m_aInputData[Dummy].m_Fire = m_aHammerFire[Dummy].Counter();

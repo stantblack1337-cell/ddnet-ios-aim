@@ -68,6 +68,13 @@ private:
 	CNetObj_PlayerInput m_aAvoidInput[NUM_DUMMIES]{};
 	int m_aAvoidDirection[NUM_DUMMIES]{};
 	int m_aAvoidJump[NUM_DUMMIES]{};
+	int m_aAvoidHook[NUM_DUMMIES]{};
+	vec2 m_aAvoidVelocity[NUM_DUMMIES]{};
+	unsigned m_aAvoidSettings[NUM_DUMMIES]{};
+	vec2 m_aaAvoidBaseline[NUM_DUMMIES][Assist::MaxFreezeTicks + 1]{};
+	int m_aAvoidBaselineCount[NUM_DUMMIES]{};
+	int m_aAvoidSafeTicks[NUM_DUMMIES]{};
+	int m_aAvoidHorizonTicks[NUM_DUMMIES]{};
 	bool m_aAvoidChanged[NUM_DUMMIES]{};
 	vec2 m_aAvoidOrigin[NUM_DUMMIES]{};
 	vec2 m_aaAvoidPath[NUM_DUMMIES][Assist::MaxFreezeTicks + 1]{};

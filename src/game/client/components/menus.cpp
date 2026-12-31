@@ -805,15 +805,22 @@ void CMenus::OnInterfacesInit(CGameClient *pClient)
 
 void CMenus::OnInit()
 {
-	if(!g_Config.m_ClAssistStyleVersion)
+	if(g_Config.m_ClAssistStyleVersion < 2)
 	{
-		constexpr unsigned LegacyAccent = 0xffb2ffafu;
-		constexpr unsigned LegacyBackground = 0xf7a25014u;
-		if(g_Config.m_ClAssistAccentColor == LegacyAccent)
-			g_Config.m_ClAssistAccentColor = DefaultConfig::ClAssistAccentColor;
-		if(g_Config.m_ClAssistBackgroundColor == LegacyBackground)
-			g_Config.m_ClAssistBackgroundColor = DefaultConfig::ClAssistBackgroundColor;
-		g_Config.m_ClAssistStyleVersion = 1;
+		g_Config.m_ClAssistAccentColor = DefaultConfig::ClAssistAccentColor;
+		g_Config.m_ClAssistBackgroundColor = DefaultConfig::ClAssistBackgroundColor;
+		g_Config.m_ClAssistStyleVersion = 2;
+	}
+	if(!g_Config.m_ClAvoidFreezeVersion)
+	{
+		if(g_Config.m_ClAvoidFreezeLookahead == 100)
+			g_Config.m_ClAvoidFreezeLookahead = DefaultConfig::ClAvoidFreezeLookahead;
+		if(g_Config.m_ClAvoidFreezeMargin == 2)
+			g_Config.m_ClAvoidFreezeMargin = DefaultConfig::ClAvoidFreezeMargin;
+		g_Config.m_ClAvoidFreezeMode = 1;
+		g_Config.m_ClAvoidFreezeJump = 1;
+		g_Config.m_ClAvoidFreezeHook = 1;
+		g_Config.m_ClAvoidFreezeVersion = 1;
 	}
 	if(g_Config.m_ClShowWelcome)
 	{
@@ -1053,8 +1060,8 @@ void CMenus::Render()
 		CUIRect Overlay = *Ui()->Screen();
 		Overlay.Draw(ColorRGBA(0.01f, 0.015f, 0.02f, 0.42f), IGraphics::CORNER_NONE, 0.0f);
 		CUIRect Window = Overlay;
-		Window.w = std::min(Overlay.w - 24.0f, 1000.0f);
-		Window.h = std::min(Overlay.h - 24.0f, 540.0f);
+		Window.w = std::min(Overlay.w - 30.0f, 1120.0f);
+		Window.h = std::min(Overlay.h - 30.0f, 560.0f);
 		Window.x = Overlay.x + (Overlay.w - Window.w) * 0.5f;
 		Window.y = Overlay.y + (Overlay.h - Window.h) * 0.5f;
 		CUIRect Shadow = Window;
@@ -1063,7 +1070,7 @@ void CMenus::Render()
 		Shadow.w += 12.0f;
 		Shadow.h += 12.0f;
 		Shadow.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.38f), IGraphics::CORNER_ALL, 10.0f);
-		Window.Draw(ColorRGBA(0.17f, 0.19f, 0.23f, 1.0f), IGraphics::CORNER_ALL, 7.0f);
+		Window.Draw(ColorRGBA(0.23f, 0.13f, 0.155f, 1.0f), IGraphics::CORNER_ALL, 7.0f);
 		Window.Margin(1.0f, &Window);
 		RenderSettingsAim(Window);
 		Ui()->RenderPopupMenus();

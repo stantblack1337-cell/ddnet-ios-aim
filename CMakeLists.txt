@@ -2661,6 +2661,8 @@ if(CLIENT)
     components/controls_avoid.cpp
     components/avoid_helpers.h
     components/controls_visuals.cpp
+    components/hook_effects.cpp
+    components/hook_effects.h
     components/hammer_helpers.h
     components/aim_math.h
     components/controls.h

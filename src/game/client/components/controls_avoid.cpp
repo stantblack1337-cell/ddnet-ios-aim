@@ -93,14 +93,17 @@ int Evaluate(CGameWorld &Source, int LocalId, CNetObj_PlayerInput Input, int Tic
 		if(pLocal->m_FreezeTime || pLocal->Core()->m_DeepFrozen || pLocal->Core()->m_LiveFrozen)
 			return Step - 1;
 		const int Team = World.Teams()->Team(LocalId);
-		for(int Index : World.Collision()->GetMapIndices(Path[Count - 2], Position, Assist::MaxCrossedTiles))
-			if(HazardIndex(World, Index, Team, true))
-				return Step - 1;
 		const float Padding = static_cast<float>(Margin);
-		const std::array<vec2, 5> aSamples = {Position, Position + vec2(-Padding, -Padding), Position + vec2(Padding, -Padding), Position + vec2(-Padding, Padding), Position + vec2(Padding, Padding)};
-		for(vec2 Sample : aSamples)
-			if(HazardIndex(World, World.Collision()->GetPureMapIndex(Sample), Team, true))
+		const std::array<vec2, 9> Offsets = {vec2(0, 0), vec2(-Padding, -Padding), vec2(Padding, -Padding), vec2(-Padding, Padding), vec2(Padding, Padding), vec2(-Padding, 0), vec2(Padding, 0), vec2(0, -Padding), vec2(0, Padding)};
+		for(vec2 Offset : Offsets)
+		{
+			const vec2 From = Path[Count - 2] + Offset, To = Position + Offset;
+			if(HazardIndex(World, World.Collision()->GetPureMapIndex(To), Team, true))
 				return Step - 1;
+			for(int Index : World.Collision()->GetMapIndices(From, To, Assist::MaxCrossedTiles))
+				if(HazardIndex(World, Index, Team, true))
+					return Step - 1;
+		}
 	}
 	return Ticks;
 }
@@ -115,6 +118,7 @@ void CControls::ApplyAvoidFreeze()
 		!pGame->m_Snap.m_pLocalCharacter || pGame->IsWorldPaused() || (Input.m_Hook && !g_Config.m_ClAvoidFreezeHook))
 	{
 		m_aAvoidPathCount[Dummy] = 0;
+		m_aAvoidBaselineCount[Dummy] = 0;
 		m_aAvoidChanged[Dummy] = false;
 		m_aAvoidEvalTick[Dummy] = -1;
 		return;
@@ -124,29 +128,37 @@ void CControls::ApplyAvoidFreeze()
 	if(!pLocal || pLocal->m_FreezeTime || pLocal->Core()->m_DeepFrozen || pLocal->Core()->m_LiveFrozen || pLocal->Core()->m_Super || pLocal->Core()->m_Invincible)
 	{
 		m_aAvoidPathCount[Dummy] = 0;
+		m_aAvoidBaselineCount[Dummy] = 0;
 		m_aAvoidChanged[Dummy] = false;
 		m_aAvoidEvalTick[Dummy] = -1;
 		return;
 	}
 	const auto *pCore = pLocal->Core();
-	const int Tick = Client()->PredGameTick(Dummy);
+	const int Tick = pGame->m_PredictedWorld.m_GameTick;
+	const unsigned Settings = static_cast<unsigned>(g_Config.m_ClAvoidFreezeLookahead | (g_Config.m_ClAvoidFreezeMargin << 10) |
+		(g_Config.m_ClAvoidFreezeMode << 15) | (g_Config.m_ClAvoidFreezeJump << 16) | (g_Config.m_ClAvoidFreezeHook << 17) |
+		(g_Config.m_ClAvoidFreezeReleaseHook << 18) | (g_Config.m_ClAvoidFreezeMinGain << 19));
 	const auto &Previous = m_aAvoidInput[Dummy];
-	if(m_aAvoidEvalTick[Dummy] == Tick && Previous.m_Direction == Input.m_Direction && Previous.m_Jump == Input.m_Jump &&
-		Previous.m_Hook == Input.m_Hook && (!Input.m_Hook || (Previous.m_TargetX == Input.m_TargetX && Previous.m_TargetY == Input.m_TargetY)) && m_aAvoidOrigin[Dummy] == pCore->m_Pos)
+	if(m_aAvoidEvalTick[Dummy] == Tick && m_aAvoidSettings[Dummy] == Settings &&
+		mem_comp(&Previous, &Input, sizeof(Input)) == 0 && m_aAvoidOrigin[Dummy] == pCore->m_Pos && m_aAvoidVelocity[Dummy] == pCore->m_Vel)
 	{
 		if(m_aAvoidChanged[Dummy])
 		{
 			Input.m_Direction = m_aAvoidDirection[Dummy];
 			Input.m_Jump = m_aAvoidJump[Dummy];
+			Input.m_Hook = m_aAvoidHook[Dummy];
 		}
 		return;
 	}
 	m_aAvoidEvalTick[Dummy] = Tick;
 	m_aAvoidInput[Dummy] = Input;
+	m_aAvoidSettings[Dummy] = Settings;
+	m_aAvoidVelocity[Dummy] = pCore->m_Vel;
 	m_aAvoidOrigin[Dummy] = pCore->m_Pos;
 	m_aAvoidPathCount[Dummy] = 0;
+	m_aAvoidBaselineCount[Dummy] = 0;
 	m_aAvoidChanged[Dummy] = false;
-	const int Ticks = std::clamp((g_Config.m_ClAvoidFreezeLookahead * static_cast<int>(SERVER_TICK_SPEED) + 999) / 1000, 2, Assist::MaxFreezeTicks);
+	const int Ticks = Assist::FreezeHorizonTicks(g_Config.m_ClAvoidFreezeLookahead, SERVER_TICK_SPEED);
 	const auto &Tuning = pGame->m_aTuning[Dummy];
 	const float ControlSpeed = std::max(std::abs(static_cast<float>(Tuning.m_GroundControlSpeed)), std::abs(static_cast<float>(Tuning.m_AirControlSpeed)));
 	const float SearchRadius = CCharacterCore::PhysicalSize() + std::max(length(pCore->m_Vel), ControlSpeed) * Ticks +
@@ -158,41 +170,54 @@ void CControls::ApplyAvoidFreeze()
 	const int Baseline = Evaluate(pGame->m_PredictedWorld, LocalId, Input, Ticks, g_Config.m_ClAvoidFreezeMargin, BestPath, BestCount);
 	if(Baseline < 0)
 		return;
-	Assist::CMovementChoice Best{Input.m_Direction, Input.m_Jump, Baseline, 0};
+	m_aAvoidBaselineCount[Dummy] = BestCount;
+	std::copy_n(BestPath.begin(), BestCount, m_aaAvoidBaseline[Dummy]);
+	Assist::CMovementChoice Best{Input.m_Direction, Input.m_Jump, Baseline, 0, Input.m_Hook};
 	if(Baseline < Ticks)
 	{
 		int Candidates = 0;
-		for(int Jump = Input.m_Jump; Jump <= (g_Config.m_ClAvoidFreezeJump ? 1 : Input.m_Jump); ++Jump)
-		{
-			for(int Direction : {0, -1, 1})
-			{
-				if((!g_Config.m_ClAvoidFreezeMode && Direction != 0 && Direction != Input.m_Direction) || (Direction == Input.m_Direction && Jump == Input.m_Jump))
-					continue;
-				if(++Candidates > Assist::MaxAvoidCandidates)
-					break;
-				auto CandidateInput = Input;
-				CandidateInput.m_Direction = Direction;
-				CandidateInput.m_Jump = Jump;
-				std::array<vec2, Assist::MaxFreezeTicks + 1> CandidatePath;
-				int Count = 0;
-				const int Safe = Evaluate(pGame->m_PredictedWorld, LocalId, CandidateInput, Ticks, g_Config.m_ClAvoidFreezeMargin, CandidatePath, Count);
-				if(Safe < 0)
-					continue;
-				Assist::CMovementChoice Candidate{Direction, Jump, Safe, (Direction == Input.m_Direction ? 0 : (Direction == 0 ? 1 : 2)) + (Jump != Input.m_Jump ? 3 : 0)};
-				if(Assist::ImprovesMovement(Candidate, Baseline, Ticks) && Assist::PreferMovement(Candidate, Best, Ticks))
+		const std::array<int, 3> Directions = Input.m_Direction ? std::array<int, 3>{Input.m_Direction, 0, -Input.m_Direction} : std::array<int, 3>{0, -1, 1};
+		const int HookOptions = Input.m_Hook && g_Config.m_ClAvoidFreezeReleaseHook ? 2 : 1;
+		const int JumpOptions = g_Config.m_ClAvoidFreezeJump ? 2 : 1;
+		for(int HookOption = 0; HookOption < HookOptions; ++HookOption)
+			for(int JumpOption = 0; JumpOption < JumpOptions; ++JumpOption)
+				for(int Direction : Directions)
 				{
-					Best = Candidate;
-					BestPath = CandidatePath;
-					BestCount = Count;
+					const int Jump = JumpOption ? !Input.m_Jump : Input.m_Jump;
+					const int Hook = HookOption ? 0 : Input.m_Hook;
+					if((!g_Config.m_ClAvoidFreezeMode && Direction != 0 && Direction != Input.m_Direction) ||
+						(Direction == Input.m_Direction && Jump == Input.m_Jump && Hook == Input.m_Hook))
+						continue;
+					if(++Candidates > Assist::MaxAvoidCandidates)
+						break;
+					auto CandidateInput = Input;
+					CandidateInput.m_Direction = Direction;
+					CandidateInput.m_Jump = Jump;
+					CandidateInput.m_Hook = Hook;
+					std::array<vec2, Assist::MaxFreezeTicks + 1> CandidatePath;
+					int Count = 0;
+					const int Safe = Evaluate(pGame->m_PredictedWorld, LocalId, CandidateInput, Ticks, g_Config.m_ClAvoidFreezeMargin, CandidatePath, Count);
+					if(Safe < 0)
+						continue;
+					const int Cost = (Direction == Input.m_Direction ? 0 : (Direction == 0 ? 1 : 2)) + (Jump != Input.m_Jump ? 3 : 0) + (Hook != Input.m_Hook ? 6 : 0);
+					Assist::CMovementChoice Candidate{Direction, Jump, Safe, Cost, Hook};
+					if(Assist::ImprovesMovement(Candidate, Baseline, Ticks, g_Config.m_ClAvoidFreezeMinGain) && Assist::PreferMovement(Candidate, Best, Ticks))
+					{
+						Best = Candidate;
+						BestPath = CandidatePath;
+						BestCount = Count;
+					}
 				}
-			}
-		}
 	}
+	m_aAvoidSafeTicks[Dummy] = Best.m_SafeTicks;
+	m_aAvoidHorizonTicks[Dummy] = Ticks;
 	m_aAvoidPathCount[Dummy] = BestCount;
 	std::copy_n(BestPath.begin(), BestCount, m_aaAvoidPath[Dummy]);
-	m_aAvoidChanged[Dummy] = Best.m_Direction != Input.m_Direction || Best.m_Jump != Input.m_Jump;
+	m_aAvoidChanged[Dummy] = Best.m_Direction != Input.m_Direction || Best.m_Jump != Input.m_Jump || Best.m_Hook != Input.m_Hook;
 	m_aAvoidDirection[Dummy] = Best.m_Direction;
 	m_aAvoidJump[Dummy] = Best.m_Jump;
+	m_aAvoidHook[Dummy] = Best.m_Hook;
 	Input.m_Direction = Best.m_Direction;
 	Input.m_Jump = Best.m_Jump;
+	Input.m_Hook = Best.m_Hook;
 }

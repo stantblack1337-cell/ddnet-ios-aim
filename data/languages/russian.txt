@@ -2899,3 +2899,306 @@ Laser color
 
 Prediction color
 == Цвет прогноза
+
+Input correction
+== Помощь прицелу
+
+Silent targeting
+== Тихое наведение
+
+Close combat
+== Ближний бой
+
+Freeze avoidance
+== Защита от фриза
+
+Chain effects
+== Эффекты цепи
+
+On-screen details
+== Игровые детали
+
+Colors & theme
+== Цвета и тема
+
+Precision assistance. Your movement, your control.
+== Точное наведение. Движение остаётся за тобой.
+
+Independent laser targeting. Keep your crosshair free.
+== Отдельный аим лазера. Свободный прицел.
+
+Control every angle of your close-range zone.
+== Настрой каждый угол своей зоны удара.
+
+Read the path ahead. React before the freeze.
+== Прогнозируй путь. Реагируй до фриза.
+
+Give your actual hook chain a signature look.
+== Свой стиль для настоящей цепи хука.
+
+Small details. Clear feedback. Nothing excessive.
+== Точные детали. Чёткие сигналы. Ничего лишнего.
+
+A personal palette, down to the last detail.
+== Твоя палитра — до последней детали.
+
+Correct outgoing aim while you play.
+== Коррекция направления выстрела и хука.
+
+While firing
+== При стрельбе
+
+Use your normal fire button.
+== Работает с обычной кнопкой огня.
+
+On hook launch
+== При запуске хука
+
+Attached hooks remain under your control.
+== Прикреплённый хук остаётся под твоим контролем.
+
+Target prediction
+== Прогноз цели
+
+Account for target movement.
+== Учитывать движение цели.
+
+PRECISION
+== ТОЧНОСТЬ
+
+Field of view
+== Угол обзора
+
+Maximum distance
+== Дальность
+
+Laser has its own independent page.
+== Настройки лазера — на отдельной странице.
+
+SILENT LASER
+== ТИХИЙ ЛАЗЕР
+
+Your local crosshair stays manual.
+== Твой прицел не перемещается автоматически.
+
+One-tick lead
+== Упреждение на тик
+
+Lead moving targets by one game tick.
+== Учитывать движение на один игровой тик.
+
+Show the active targeting cone.
+== Показывать область наведения.
+
+Automatic hammer
+== Автомолоток
+
+Swing at reachable targets in your zone.
+== Бить доступные цели внутри своей зоны.
+
+Equip automatically
+== Автовыбор молотка
+
+Manual fire with another weapon wins.
+== Ручная стрельба из другого оружия важнее.
+
+Activation sector
+== Сектор срабатывания
+
+See your precise activation zone.
+== Показывать точную зону срабатывания.
+
+CLOSE-RANGE ZONE
+== ЗОНА УДАРА
+
+Activation radius
+== Радиус срабатывания
+
+360° covers every direction.
+== 360° — все направления.
+
+MOVEMENT GUARD
+== ЗАЩИТА ДВИЖЕНИЯ
+
+Avoid freeze
+== Avoid freeze
+
+Act before the predicted freeze contact.
+== Реагировать до ожидаемого касания фриза.
+
+Counter-steering
+== Контрруление
+
+Brake actively instead of just coasting.
+== Тормозить встречным движением.
+
+Automatic jump
+== Автопрыжок
+
+Compare jumping and releasing jump.
+== Сравнивать прыжок и отпускание прыжка.
+
+While hooking
+== При активном хуке
+
+Keep evaluating while your hook is active.
+== Прогнозировать и с активным хуком.
+
+Emergency hook release
+== Аварийный сброс хука
+
+Release only when a safer path is found.
+== Сбрасывать только ради более безопасного пути.
+
+Path comparison
+== Сравнение путей
+
+See the unsafe and corrected trajectories.
+== Показывать исходный и исправленный путь.
+
+RESPONSE PROFILE
+== ПРОФИЛЬ РЕАКЦИИ
+
+Soft
+== Мягкий
+
+Balanced
+== Баланс
+
+Rescue
+== Спасение
+
+Start with Balanced, then fine-tune below.
+== Начни с баланса, затем настрой параметры.
+
+FINE TUNING
+== ТОЧНАЯ НАСТРОЙКА
+
+Prediction horizon
+== Горизонт прогноза
+
+Minimum improvement
+== Минимальный выигрыш
+
+Ordinary inputs. Unavoidable falls can still freeze.
+== Обычное управление. Не каждое падение спасаемо.
+
+SIGNATURE CHAIN
+== СТИЛЬ ЦЕПИ
+
+Original
+== Обычная
+
+Crimson
+== Crimson
+
+Prism
+== Призма
+
+Pulse
+== Импульс
+
+Other players
+== Другие игроки
+
+Apply the effect to their visible hooks too.
+== Также оформлять видимые хуки других игроков.
+
+Chain color
+== Цвет цепи
+
+Changes the real chain, not a prediction line.
+== Меняет настоящую цепь хука.
+
+ENERGY & MOTION
+== ЭНЕРГИЯ И ДВИЖЕНИЕ
+
+Ribbon width
+== Толщина свечения
+
+Animation speed
+== Скорость анимации
+
+Effect opacity
+== Непрозрачность
+
+All effects respect the Visuals master switch.
+== Общий переключатель — во вкладке визуалов.
+
+VISUAL LANGUAGE
+== ВИЗУАЛЬНЫЙ СТИЛЬ
+
+Master switch for all custom effects.
+== Общий переключатель новых эффектов.
+
+Target brackets
+== Маркеры цели
+
+Animated precision brackets on targets.
+== Анимированные скобки вокруг выбранной цели.
+
+Velocity vector
+== Вектор скорости
+
+A compact local movement indicator.
+== Компактный индикатор своего движения.
+
+Precision reticle
+== Точная метка
+
+A fine crosshair around your manual cursor.
+== Тонкая метка вокруг ручного прицела.
+
+Player frames
+== Рамки игроков
+
+Subtle corner frames instead of full boxes.
+== Аккуратные угловые рамки.
+
+Connection lines
+== Линии к игрокам
+
+Lines to interactable visible players.
+== Линии к доступным видимым игрокам.
+
+TARGET FEEDBACK
+== ОБРАТНАЯ СВЯЗЬ
+
+Aim field of view
+== Область аима
+
+Keep your aim zone visible.
+== Показывать область наведения.
+
+Selected target
+== Выбранная цель
+
+Highlight the current aim or hammer target.
+== Подсветка текущей цели аима или молотка.
+
+Hook effects have a dedicated page.
+== Эффекты хука — на отдельной странице.
+
+INTERFACE
+== ИНТЕРФЕЙС
+
+Restore Crimson palette
+== Вернуть палитру Crimson
+
+OVERLAY PALETTE
+== ПАЛИТРА ВИЗУАЛОВ
+
+Aim FOV
+== FOV аима
+
+Hammer zone
+== Зона молотка
+
+Target markers
+== Маркеры целей
+
+Safe trajectory
+== Безопасный путь
+
+Hook chain
+== Цепь хука
