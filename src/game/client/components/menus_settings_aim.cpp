@@ -428,63 +428,63 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	else if(m_AssistTab == 2)
 	{
 		static CButtonContainer s_aVisualPages[2];
-		const char *apVisualPages[] = {Localize("Cosmic hook"), Localize("Indicators", "Compact navigation")};
+		const char *apVisualPages[] = {Localize("Cosmic hook"), Localize("INDICATORS", "Compact menu")};
 		CUIRect Sections = MainView;
 		Choices(Sections, &g_Config.m_ClAssistVisualPage, apVisualPages, 2, s_aVisualPages);
 		Left.y += 42.0f;
 		Right.y += 42.0f;
 		if(g_Config.m_ClAssistVisualPage == 0)
 		{
-		auto A = Card(Left, Localize("HOOK STYLE", "Compact menu"), 248.0f);
-		static CButtonContainer s_aStyles[9];
-		const char *apStyles[] = {Localize("Original"), Localize("Nebula", "Compact menu"), Localize("Orbit", "Compact menu"), Localize("Comet"), Localize("Aurora"), Localize("Pulsar"), Localize("Galaxy"), Localize("Stardust"), Localize("Black hole")};
-		for(int Row = 0; Row < 3; ++Row)
-		{
-			int Selection = g_Config.m_ClHookFxStyle / 3 == Row ? g_Config.m_ClHookFxStyle % 3 : -1;
-			if(Choices(A, &Selection, apStyles + Row * 3, 3, s_aStyles + Row * 3))
+			auto A = Card(Left, Localize("HOOK STYLE", "Compact menu"), 248.0f);
+			static CButtonContainer s_aStyles[9];
+			const char *apStyles[] = {Localize("Original"), Localize("Nebula", "Compact menu"), Localize("Orbit", "Compact menu"), Localize("Comet"), Localize("Aurora"), Localize("Pulsar"), Localize("Galaxy"), Localize("Stardust"), Localize("Black hole")};
+			for(int Row = 0; Row < 3; ++Row)
 			{
-				g_Config.m_ClHookFxStyle = Row * 3 + Selection;
-				if(g_Config.m_ClHookFxStyle > 0) g_Config.m_ClAssistLastHookStyle = g_Config.m_ClHookFxStyle;
+				int Selection = g_Config.m_ClHookFxStyle / 3 == Row ? g_Config.m_ClHookFxStyle % 3 : -1;
+				if(Choices(A, &Selection, apStyles + Row * 3, 3, s_aStyles + Row * 3))
+				{
+					g_Config.m_ClHookFxStyle = Row * 3 + Selection;
+					if(g_Config.m_ClHookFxStyle > 0) g_Config.m_ClAssistLastHookStyle = g_Config.m_ClHookFxStyle;
+				}
 			}
-		}
-		CUIRect Preview;
-		A.HSplitTop(58.0f, &Preview, &A);
-		Preview.Draw(Background, IGraphics::CORNER_ALL, 3.0f);
-		if(g_Config.m_ClHookFxStyle)
-		{
-			const auto Tint = HookEffects::ChainColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClHookFxColor, true)), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxSpeed);
-			HookEffects::Render(Graphics(), vec2(Preview.x + 14, Preview.y + 26), vec2(Preview.x + Preview.w - 14, Preview.y + 12), Tint.WithMultipliedAlpha(g_Config.m_ClHookFxAlpha / 100.0f), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxWidth, g_Config.m_ClHookFxSpeed);
-			if(g_Config.m_ClHookFxImpact)
-				HookEffects::RenderImpact(Graphics(), vec2(Preview.x + Preview.w - 24, Preview.y + 26), Tint, std::fmod(Client()->LocalTime(), 1.8f), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxImpactSize * 0.6f, g_Config.m_ClHookFxImpactTime / 1000.0f);
-		}
-		Toggle(A, &g_Config.m_ClHookFxOthers, Localize("Other players"));
-		static CButtonContainer s_HookColor;
-		Color(A, &s_HookColor, Localize("Chain color"), &g_Config.m_ClHookFxColor, DefaultConfig::ClHookFxColor);
-		NextColumn();
-		auto B = Card(Right, Localize("ENERGY & MOTION"), 248.0f);
-		Slider(B, &g_Config.m_ClHookFxWidth, Localize("Ribbon width"), 1, 10);
-		Slider(B, &g_Config.m_ClHookFxSpeed, Localize("Animation speed"), 0, 200);
-		Slider(B, &g_Config.m_ClHookFxAlpha, Localize("Effect opacity"), 0, 100, "%");
-		Toggle(B, &g_Config.m_ClHookFxImpact, Localize("Wall impact"));
-		Slider(B, &g_Config.m_ClHookFxImpactSize, Localize("Impact radius"), 8, 64);
-		Slider(B, &g_Config.m_ClHookFxImpactTime, Localize("Impact duration"), 200, 1400, " ms");
+			CUIRect Preview;
+			A.HSplitTop(58.0f, &Preview, &A);
+			Preview.Draw(Background, IGraphics::CORNER_ALL, 3.0f);
+			if(g_Config.m_ClHookFxStyle)
+			{
+				const auto Tint = HookEffects::ChainColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClHookFxColor, true)), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxSpeed);
+				HookEffects::Render(Graphics(), vec2(Preview.x + 14, Preview.y + 26), vec2(Preview.x + Preview.w - 14, Preview.y + 12), Tint.WithMultipliedAlpha(g_Config.m_ClHookFxAlpha / 100.0f), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxWidth, g_Config.m_ClHookFxSpeed);
+				if(g_Config.m_ClHookFxImpact)
+					HookEffects::RenderImpact(Graphics(), vec2(Preview.x + Preview.w - 24, Preview.y + 26), Tint, std::fmod(Client()->LocalTime(), 1.8f), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxImpactSize * 0.6f, g_Config.m_ClHookFxImpactTime / 1000.0f);
+			}
+			Toggle(A, &g_Config.m_ClHookFxOthers, Localize("Other players"));
+			static CButtonContainer s_HookColor;
+			Color(A, &s_HookColor, Localize("Chain color"), &g_Config.m_ClHookFxColor, DefaultConfig::ClHookFxColor);
+			NextColumn();
+			auto B = Card(Right, Localize("ENERGY & MOTION"), 248.0f);
+			Slider(B, &g_Config.m_ClHookFxWidth, Localize("Ribbon width"), 1, 10);
+			Slider(B, &g_Config.m_ClHookFxSpeed, Localize("Animation speed"), 0, 200);
+			Slider(B, &g_Config.m_ClHookFxAlpha, Localize("Effect opacity"), 0, 100, "%");
+			Toggle(B, &g_Config.m_ClHookFxImpact, Localize("Wall impact"));
+			Slider(B, &g_Config.m_ClHookFxImpactSize, Localize("Impact radius"), 8, 64);
+			Slider(B, &g_Config.m_ClHookFxImpactTime, Localize("Impact duration"), 200, 1400, " ms");
 		}
 		else
 		{
-		CUIRect Bottom = Columns ? MainView : Right;
-		if(Columns) Bottom.y += 34.0f;
-		auto C = Card(Bottom, Localize("INDICATORS", "Compact menu"), Columns ? 190.0f : 295.0f);
-		CUIRect D = C, E;
-		if(Columns) C.VSplitMid(&D, &E, 18.0f);
-		Toggle(D, &g_Config.m_ClAimShowFov, Localize("Shared aim FOV", "Compact menu"));
-		Toggle(D, &g_Config.m_ClAssistShowTargets, Localize("Selected target"));
-		Toggle(D, &g_Config.m_ClAssistVelocity, Localize("Velocity vector"));
-		Toggle(D, &g_Config.m_ClAssistCrosshair, Localize("Precision reticle"));
-		if(!Columns) E = D;
-		Toggle(E, &g_Config.m_ClAssistBoxes, Localize("Player frames"));
-		Toggle(E, &g_Config.m_ClAssistLines, Localize("Connection lines"));
-		Toggle(E, &g_Config.m_ClHammerShowRadius, Localize("Show activation zone"));
-		Toggle(E, &g_Config.m_ClAvoidFreezePath, Localize("Path comparison"));
+			CUIRect Bottom = Columns ? MainView : Right;
+			if(Columns) Bottom.y += 34.0f;
+			auto C = Card(Bottom, Localize("INDICATORS", "Compact menu"), Columns ? 190.0f : 295.0f);
+			CUIRect D = C, E;
+			if(Columns) C.VSplitMid(&D, &E, 18.0f);
+			Toggle(D, &g_Config.m_ClAimShowFov, Localize("Shared aim FOV", "Compact menu"));
+			Toggle(D, &g_Config.m_ClAssistShowTargets, Localize("Selected target"));
+			Toggle(D, &g_Config.m_ClAssistVelocity, Localize("Velocity vector"));
+			Toggle(D, &g_Config.m_ClAssistCrosshair, Localize("Precision reticle"));
+			if(!Columns) E = D;
+			Toggle(E, &g_Config.m_ClAssistBoxes, Localize("Player frames"));
+			Toggle(E, &g_Config.m_ClAssistLines, Localize("Connection lines"));
+			Toggle(E, &g_Config.m_ClHammerShowRadius, Localize("Show activation zone"));
+			Toggle(E, &g_Config.m_ClAvoidFreezePath, Localize("Path comparison"));
 		}
 	}
 	else

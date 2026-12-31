@@ -132,6 +132,14 @@ try:
     capture('kog-settings', ['assist_menu 1', 'cl_avoid_freeze_profile 0'])
     command('cl_avoid_kog_margin 4')
     command('cl_avoid_freeze_margin 12')
+    click(790, 266)
+    assert query_int('cl_avoid_freeze_profile') == 1
+    click(610, 266)
+    assert query_int('cl_avoid_freeze_profile') == 0
+    click(1180, 278)
+    assert query_int('cl_avoid_kog_margin') != 4
+    assert query_int('cl_avoid_freeze_margin') == 12
+    command('cl_avoid_kog_margin 4')
     capture('defense-settings', ['cl_avoid_freeze_profile 1', 'cl_avoid_freeze_pvp 1', 'cl_avoid_freeze_rescue_hook 1'])
     assert query_int('cl_avoid_kog_margin') == 4
     assert query_int('cl_avoid_freeze_margin') == 12
@@ -180,7 +188,7 @@ try:
     assert query_int('cl_avoid_freeze_profile') == 1
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 8, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 8, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()
