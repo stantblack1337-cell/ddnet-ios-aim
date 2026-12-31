@@ -701,7 +701,7 @@ void CGameWorld::CopyWorld(CGameWorld *pFrom, ECopyMode Mode)
 	// copy and add the new entities
 	for(int Type = 0; Type < NUM_ENTTYPES; Type++)
 	{
-		if(!Linked && Type != ENTTYPE_CHARACTER)
+		if(!Linked && !IsMovementEntityType(Type))
 			continue;
 		for(CEntity *pEnt = pFrom->FindLast(Type); pEnt; pEnt = pEnt->TypePrev())
 		{

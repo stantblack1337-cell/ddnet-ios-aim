@@ -2,11 +2,12 @@
 #define GAME_CLIENT_COMPONENTS_AVOID_HELPERS_H
 
 #include <algorithm>
+#include <cmath>
 
 namespace Assist
 {
 constexpr int MaxFreezeTicks = 40;
-constexpr int MaxAvoidCandidates = 12;
+constexpr int MaxAvoidCandidates = 24;
 constexpr int MinAvoidGainTicks = 2;
 constexpr int MaxCrossedTiles = 32;
 constexpr int MaxSimulatedEntities = 256;
@@ -16,6 +17,18 @@ constexpr float MaxHazardSearch = 512.0f;
 inline int FreezeHorizonTicks(int Milliseconds, int TickSpeed)
 {
 	return std::clamp((std::clamp(Milliseconds, 0, 800) * TickSpeed + 999) / 1000, 2, MaxFreezeTicks);
+}
+
+constexpr int RescueRays = 12;
+constexpr int MaxRescueCandidates = 6;
+inline int BrakeDirection(float Velocity)
+{
+	if(!std::isfinite(Velocity) || std::abs(Velocity) <= 0.75f) return 0;
+	return Velocity > 0.0f ? -1 : 1;
+}
+inline int DefensiveHorizon(int Configured, bool Pvp, float Speed, bool Hooked)
+{
+	return Pvp && (Hooked || Speed > 8.0f) ? std::max(Configured, 600) : Configured;
 }
 
 struct CMovementChoice

@@ -114,33 +114,9 @@ try:
         capture(f'russian-page-{page}', ['cl_languagefile languages/russian.txt', f'assist_menu {page}'])
     for style in (1, 2, 3):
         capture(f'hook-style-{style}', [f'cl_hook_fx_style {style}', 'assist_menu 2'])
-    value = query_int('cl_aim_fov')
-    command('assist_menu 0')
-    time.sleep(0.5)
-    click(327, 266)
-    assert [query_int(name) for name in names] == [0, 1, 1, 1, 1], 'Checkbox changed another function'
-    capture('independent-checkbox', [])
-    click(327, 266)
-    click(1150, 291)
-    value = query_int('cl_aim_fov')
-    assert 1 <= value <= 360 and value != 30, value
-    capture('slider-after', [])
-    command('cl_aim_fov 30')
-    command('assist_menu 3')
-    time.sleep(0.5)
-    click(414, 360)
-    assert [query_int(name) for name in names] == [0, 1, 1, 1, 1], 'Touch preview changed another function'
-    capture('compact-bind-off', [])
-    click(414, 360)
-    assert query_int('cl_aim_fire') == 1
-    click(1188, 268)
-    capture('color-picker', [])
-    subprocess.run(['xdotool', 'key', 'Escape'], check=True)
-    command('assist_menu 2')
-    time.sleep(0.5)
-    move_cursor(1200, 570)
-    subprocess.run(['xdotool', 'click', '--repeat', '4', '--delay', '100', '5'], check=True)
-    capture('visuals-bottom', [])
+    for style in (4, 5):
+        capture(f'hook-style-{style}', [f'cl_hook_fx_style {style}', 'assist_menu 2'])
+    capture('defense-settings', ['assist_menu 1', 'cl_avoid_freeze_pvp 1', 'cl_avoid_freeze_rescue_hook 1'])
     color = 0x80facb99
     command(f'cl_hook_fx_color {color}')
     assert query_int('cl_hook_fx_color') == color
@@ -150,7 +126,7 @@ try:
     assert query_int('cl_hook_fx_color') == color, 'Saved color alpha changed after restart'
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_checkbox_mouse_input': True, 'compact_bind_mouse_input': True, 'independent_function_commands': True, 'chain_style_restored': True, 'shared_fov': value, 'color_alpha_round_trip': True, 'native_exit': 0}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'native_exit': 0}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()

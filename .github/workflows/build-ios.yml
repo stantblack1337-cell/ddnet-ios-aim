@@ -82,6 +82,8 @@ jobs:
           build-aim-test/assist-test
           c++ -std=c++20 -Wall -Wextra -Werror -Wno-unused-parameter -Isrc tests/assist_bindings.cpp -o build-aim-test/bindings-test
           build-aim-test/bindings-test
+          c++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/hook_effects.cpp -o build-aim-test/hook-effects-test
+          build-aim-test/hook-effects-test
           python3 tests/touch_config.py
 
       - name: Cache Rust dependencies

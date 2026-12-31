@@ -32,6 +32,11 @@ public:
 		NUM_ENTTYPES
 	};
 
+	static constexpr bool IsMovementEntityType(int Type)
+	{
+		return Type == ENTTYPE_CHARACTER || Type == ENTTYPE_PROJECTILE || Type == ENTTYPE_LASER || Type == ENTTYPE_DRAGGER || Type == ENTTYPE_PLASMA;
+	}
+
 	CWorldCore m_Core;
 	CTeamsCore m_Teams;
 

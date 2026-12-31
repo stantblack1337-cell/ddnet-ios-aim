@@ -4,7 +4,7 @@ Based on femboypig/ddnet-ios commit 24b86e2. Original licensing and credits rema
 
 ## Compact Crimson interface
 
-Edition 03 uses a compact 840 × 480 floating window with four horizontal tabs: Aim, Movement, Visuals and Interface. Dark neutral surfaces, a red accent, small checkboxes and aligned value controls replace the former sidebar. The layout scrolls on smaller screens and uses two columns when space permits. Russian labels are included.
+Edition 04 uses a compact 860 × 510 floating window with four tabs in a left icon rail: Aim, Movement, Visuals and Interface. Violet accents, translucent dark surfaces, animated pill switches and subtle particles follow the supplied visual reference. The layout scrolls on smaller screens and uses two columns when space permits. Russian labels are included.
 
 ## Independent functions and touch buttons
 
@@ -67,3 +67,11 @@ python3 tests/touch_config.py
 Publish verified IPA is a separate workflow. Supply a successful build run ID, a new release tag, and the verified IPA SHA-256. It downloads that exact build, verifies the digest, extracts its touch_controls.json and publishes both files using the repository-scoped Actions token.
 
 Inspect native compact menu builds the same C++ interface on Linux/OpenGL, captures all four pages in English and Russian, exercises independent function commands with the obsolete master disabled, and checks color-alpha persistence across restart. This is separate from the arm64 iOS package build and physical-device gameplay testing.
+
+## Defensive PvP settings (04)
+
+PvP braking compares adaptive counter-steering against fixed-direction plans. Fast motion and enemy hooks extend the forecast to at least 600 ms. Existing predicted projectiles, lasers, draggers and plasma are copied into the isolated forecast; source-world parent links remain untouched. Searches stay bounded by entity and candidate budgets. They cannot forecast a hit that the client has not observed.
+
+Rescue hook is independently enabled. It tests reachable solid walls with the real hook collision query, rejects no-hook and teleporter surfaces, and simulates up to six candidates. It changes outgoing hook/aim only when the predicted path improves safety, never during firing or a manual hook command. A selected anchor is held until recovery, cancellation or the configured timeout (400–2500 ms). It uses normal server hook reach and force; it does not cancel server knockback or grant freeze immunity.
+
+Nebula and Orbit replace the local chain links with tapered, smoothly animated paired strands, soft glow and fading travelling glints. Geometry uses fixed bounds and interpolated hook endpoints; animation is based on continuous render time. Original, Crimson, Prism and Pulse remain selectable. Other-player effects remain opt-in.

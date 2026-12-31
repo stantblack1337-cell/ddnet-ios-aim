@@ -70,6 +70,10 @@ private:
 	int m_aAvoidJump[NUM_DUMMIES]{};
 	int m_aAvoidHook[NUM_DUMMIES]{};
 	vec2 m_aAvoidVelocity[NUM_DUMMIES]{};
+	vec2 m_aAvoidTarget[NUM_DUMMIES]{};
+	vec2 m_aRescueAnchor[NUM_DUMMIES]{};
+	bool m_aRescueActive[NUM_DUMMIES]{};
+	int m_aRescueStartTick[NUM_DUMMIES]{};
 	unsigned m_aAvoidSettings[NUM_DUMMIES]{};
 	vec2 m_aaAvoidBaseline[NUM_DUMMIES][Assist::MaxFreezeTicks + 1]{};
 	int m_aAvoidBaselineCount[NUM_DUMMIES]{};

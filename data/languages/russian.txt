@@ -3326,3 +3326,27 @@ Brackets
 [Compact menu]
 Move buttons with the touch layout editor.
 == Положение — в редакторе кнопок.
+
+[Compact menu]
+PvP braking
+== PvP: гашение скорости
+
+[Compact menu]
+Rescue hook
+== Спасательный хук
+
+[Compact menu]
+Rescue hold
+== Удержание спасательного хука
+
+[Compact menu]
+Nebula
+== Туманность
+
+[Compact menu]
+Orbit
+== Орбита
+
+[Compact menu]
+Background particles
+== Частицы на фоне

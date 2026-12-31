@@ -53,6 +53,7 @@ void CControls::ResetInput(int Dummy)
 	m_aHammerFire[Dummy].Reset(m_aInputData[Dummy].m_Fire);
 	m_aNextHammerTime[Dummy] = 0;
 	m_aAvoidEvalTick[Dummy] = -1;
+	m_aRescueActive[Dummy] = false;
 	m_aAvoidBaselineCount[Dummy] = 0;
 	m_aAvoidPathCount[Dummy] = 0;
 	m_aAvoidChanged[Dummy] = false;

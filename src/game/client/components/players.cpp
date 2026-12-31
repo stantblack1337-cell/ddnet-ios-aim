@@ -556,7 +556,7 @@ void CPlayers::RenderHook(
 	++QuadOffset;
 	static IGraphics::SRenderSpriteInfo s_aHookChainRenderInfo[1024];
 	int HookChainCount = 0;
-	for(float f = 24; f < d && HookChainCount < 1024; f += 24, ++HookChainCount)
+	for(float f = 24; !(HookFx && g_Config.m_ClHookFxStyle >= 4) && f < d && HookChainCount < 1024; f += 24, ++HookChainCount)
 	{
 		vec2 p = HookPos + Dir * f;
 		s_aHookChainRenderInfo[HookChainCount].m_Pos[0] = p.x;

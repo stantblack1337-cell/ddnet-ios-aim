@@ -46,4 +46,13 @@ int main()
 	assert(Assist::PreferMovement(Steering, HookRelease, 16));
 	assert(!Assist::PreferMovement(HookRelease, Steering, 16));
 	assert(Assist::PreferMovement({0, 0, 8, 1, 1}, {-1, 1, 8, 5, 1}, 16));
+	assert(Assist::BrakeDirection(15.0f) == -1);
+	assert(Assist::BrakeDirection(-15.0f) == 1);
+	assert(Assist::BrakeDirection(0.5f) == 0);
+	assert(Assist::BrakeDirection(std::numeric_limits<float>::quiet_NaN()) == 0);
+	assert(Assist::DefensiveHorizon(320, true, 12, false) == 600);
+	assert(Assist::DefensiveHorizon(320, true, 0, true) == 600);
+	assert(Assist::DefensiveHorizon(320, false, 12, true) == 320);
+	assert(Assist::DefensiveHorizon(800, true, 12, true) == 800);
+
 }
