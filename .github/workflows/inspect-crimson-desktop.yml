@@ -1,0 +1,39 @@
+name: Inspect shared Crimson UI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-menu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native build and render dependencies
+        run: |
+          id -u
+          sudo -n apt-get update
+          sudo -n apt-get install -y --no-remove cmake ninja-build pkg-config libsdl2-dev libfreetype6-dev libcurl4-openssl-dev libogg-dev libopus-dev libopusfile-dev libwavpack-dev libpng-dev libsqlite3-dev libssl-dev libzstd-dev libnotify-dev libglew-dev xvfb libgl1-mesa-dri
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the same native C++ interface
+        run: |
+          cmake -S . -B build-native-menu -G Ninja -DCMAKE_BUILD_TYPE=Release -DSERVER=OFF -DTOOLS=OFF -DVULKAN=OFF -DVIDEORECORDER=OFF -DDOWNLOAD_GTEST=OFF -DPREFER_BUNDLED_LIBS=OFF
+          cmake --build build-native-menu --target game-client -j 4
+      - name: Capture native interface and effect previews
+        timeout-minutes: 5
+        run: |
+          Xvfb :99 -screen 0 1600x740x24 -nolisten tcp > xvfb.log 2>&1 &
+          XVFB_PID=$!
+          trap 'kill "$XVFB_PID" || true' EXIT
+          export DISPLAY=:99
+          sleep 2
+          python3 .github/scripts/capture_crimson.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crimson-native-menu
+          path: native-menu-review/
+          if-no-files-found: warn
