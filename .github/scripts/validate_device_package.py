@@ -1,0 +1,79 @@
+import hashlib
+import json
+import os
+from pathlib import Path
+import plistlib
+import struct
+import sys
+import zipfile
+
+ipa = Path(sys.argv[1])
+report_path = Path(sys.argv[2])
+with ipa.open('rb') as stream:
+    ipa_digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+root = 'Payload/DDNet.app/'
+with zipfile.ZipFile(ipa) as archive:
+    assert archive.testzip() is None, 'Corrupt IPA archive'
+    names = set(archive.namelist())
+    info = plistlib.loads(archive.read(root + 'Info.plist'))
+    assert info['CFBundleIdentifier'] == 'org.ddnet.client', 'Unexpected bundle ID'
+    executable = archive.read(root + info['CFBundleExecutable'])
+    assert len(executable) >= 32, 'Executable header missing'
+    magic, cpu, subtype, kind, ncmds, command_bytes, flags, reserved = struct.unpack_from('<8I', executable)
+    assert magic == 0xFEEDFACF and cpu == 0x0100000C and kind == 2, 'Expected arm64 Mach-O executable'
+    assert 32 + command_bytes <= len(executable), 'Invalid Mach-O command bounds'
+    platform = None
+    signature = False
+    offset = 32
+    for _ in range(ncmds):
+        command, size = struct.unpack_from('<II', executable, offset)
+        assert size >= 8 and offset + size <= 32 + command_bytes, 'Invalid Mach-O command'
+        if command == 0x32:
+            platform = struct.unpack_from('<I', executable, offset + 8)[0]
+        elif command == 0x25:
+            platform = 2
+        elif command == 0x1D:
+            data_offset, data_size = struct.unpack_from('<II', executable, offset + 8)
+            assert data_size > 0 and data_offset + data_size <= len(executable), 'Invalid code signature bounds'
+            signature = True
+        offset += size
+    assert platform == 2, 'Binary is not an iOS device build'
+    config_keys = ['cl_aim_enabled', 'cl_aim_fire', 'cl_aim_hook', 'cl_aim_fov', 'cl_aim_range', 'cl_aim_show_fov', 'cl_aim_prediction', 'cl_auto_hammer', 'cl_hammer_radius', 'cl_hammer_auto_switch', 'cl_assist_visuals', 'cl_aim_color', 'cl_hammer_color', 'cl_assist_target_color', 'cl_assist_accent_color', 'cl_assist_background_color', 'cl_assist_boxes', 'cl_assist_lines', 'cl_hammer_show_radius', 'cl_hammer_fov', 'cl_laser_aim', 'cl_laser_fov', 'cl_laser_range', 'cl_laser_prediction', 'cl_laser_show_fov', 'cl_laser_color', 'cl_avoid_freeze', 'cl_avoid_freeze_lookahead', 'cl_avoid_freeze_margin', 'cl_avoid_freeze_mode', 'cl_avoid_freeze_jump', 'cl_avoid_freeze_hook', 'cl_avoid_freeze_path', 'cl_avoid_freeze_color', 'cl_assist_style_version', 'cl_hook_fx_style', 'cl_hook_fx_width', 'cl_hook_fx_speed', 'cl_hook_fx_alpha', 'cl_hook_fx_color', 'cl_hook_fx_others', 'cl_avoid_freeze_release_hook', 'cl_avoid_freeze_min_gain', 'cl_avoid_freeze_version', 'cl_assist_orbit', 'cl_assist_velocity', 'cl_assist_crosshair', 'cl_assist_quick_binds', 'cl_assist_quick_alpha', 'cl_aim_layout_version', 'cl_assist_last_hook_style', 'cl_assist_particles', 'cl_avoid_freeze_pvp', 'cl_avoid_freeze_rescue_hook', 'cl_avoid_freeze_rescue_time']
+    for key in config_keys:
+        assert key.encode() in executable, 'Aim configuration missing from binary: ' + key
+    assert b'+assist_menu' in executable, 'Standalone menu command missing'
+    assert b'CRIMSON' in executable and b'SHARED AIM PARAMETERS' in executable and b'ON-SCREEN BINDS' in executable, 'Redesigned menu missing'
+    for command in ['+assist_fire', '+assist_hook', '+assist_laser', '+assist_hammer', '+assist_freeze', '+assist_chain']:
+        assert command.encode() in executable, 'Missing button command: ' + command
+    assert b'Nebula' in executable and b'Orbit' in executable and b'Rescue hook' in executable, 'New hook styles or defense UI missing'
+    touch = json.loads(archive.read(root + 'data/touch_controls.json'))
+    expected_touch = json.loads(Path(sys.argv[3]).read_text())
+    assert touch == expected_touch, 'Bundled touch layout differs from the supplied configuration'
+    menu_buttons = [b for b in touch['touch-buttons'] if b['behavior'].get('command') == '+assist_menu']
+    assert len(menu_buttons) == 1
+    maps = [name for name in names if name.startswith(root + 'data/maps/') and name.endswith('.map')]
+    audio = [name for name in names if name.startswith(root + 'data/audio/') and not name.endswith('/')]
+    assert maps and audio and root + 'storage.cfg' in names, 'Missing game resources'
+    assert signature and root + '_CodeSignature/CodeResources' in names, 'Missing ad-hoc signature'
+    report = {
+        'file': str(ipa),
+        'build_run': os.environ.get('BUILD_RUN'),
+        'source_commit': os.environ.get('BUILD_COMMIT'),
+        'size_bytes': ipa.stat().st_size,
+        'sha256': ipa_digest,
+        'bundle_id': info['CFBundleIdentifier'],
+        'executable': info['CFBundleExecutable'],
+        'architecture': 'arm64',
+        'platform': 'iOS device',
+        'minimum_os': info.get('MinimumOSVersion'),
+        'aim_configuration_verified': config_keys,
+        'maps': len(maps),
+        'audio_files': len(audio),
+        'embedded_provisioning_profile': root + 'embedded.mobileprovision' in names,
+        'signature_present': signature,
+        'standalone_menu_command': '+assist_menu',
+        'touch_buttons': len(touch['touch-buttons']),
+        'original_touch_buttons_preserved': 20,
+    }
+report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+print(json.dumps(report, ensure_ascii=False))

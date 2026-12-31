@@ -1,4 +1,4 @@
-name: Deliver Control IPA
+name: Deliver Violet IPA
 
 on:
   workflow_run:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-control-7fe9c84
+  group: release-violet-994cca3
   cancel-in-progress: false
 
 jobs:
@@ -19,62 +19,55 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_branch == 'main' &&
-      (github.event.workflow_run.head_sha == '7fe9c849b0250112b94677cf2814c679b3249719' ||
-       github.event.workflow_run.head_sha == 'bbe76fcf51a18150ac62a51d62e82f57d33854f4')
+      github.event.workflow_run.head_sha == '994cca394724589e1fc57c489feda7c4a3150084'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN: ${{ github.event.workflow_run.id }}
+      BUILD_COMMIT: ${{ github.event.workflow_run.head_sha }}
+      RELEASE_TAG: ios-violet-994cca3
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: ddnet-ios-ipa
           path: ipa-artifact
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
-      - name: Validate device package
+      - uses: actions/download-artifact@v4
+        with:
+          name: crimson-native-menu
+          path: ui-artifact
+          run-id: 52991642325
+          github-token: ${{ github.token }}
+      - name: Validate exact device package and source touch layout
         run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/contents/data/touch_controls.json?ref=$BUILD_COMMIT" --jq .content | base64 --decode > expected-touch.json
+          python3 .github/scripts/validate_device_package.py ipa-artifact/DDNet.ipa ipa-artifact/validation.json expected-touch.json
           python3 - <<'PY'
-          import hashlib, json, plistlib, struct, zipfile
+          import hashlib, json, zipfile
           from pathlib import Path
-          p = Path('ipa-artifact/DDNet.ipa')
-          root = 'Payload/DDNet.app/'
-          with zipfile.ZipFile(p) as z:
-              assert z.testzip() is None
-              info = plistlib.loads(z.read(root + 'Info.plist'))
-              assert info['CFBundleIdentifier'] == 'org.ddnet.client'
-              binary = z.read(root + info['CFBundleExecutable'])
-              magic, cpu, subtype, kind = struct.unpack_from('<4I', binary)
-              assert (magic, cpu, kind) == (0xfeedfacf, 0x100000c, 2)
-              for key in ('+assist_menu', 'cl_hammer_fov', 'cl_laser_aim', 'cl_laser_fov', 'cl_avoid_freeze', 'DDNET  /  CONTROL'):
-                  assert key.encode() in binary, key
-              touch = z.read(root + 'data/touch_controls.json')
-              buttons = json.loads(touch)['touch-buttons']
-              assert len(buttons) == 21
-              assert sum(b['behavior'].get('command') == '+assist_menu' for b in buttons) == 1
-              Path('ipa-artifact/touch_controls.json').write_bytes(touch)
-          with p.open('rb') as f:
-              digest = hashlib.file_digest(f, 'sha256').hexdigest()
-          Path('ipa-artifact/SHA256SUMS').write_text(digest + '  DDNet.ipa\n')
-          print('Verified arm64 Control IPA:', digest)
+          report = json.loads(Path('ipa-artifact/validation.json').read_text())
+          Path('ipa-artifact/SHA256SUMS').write_text(report['sha256'] + '  DDNet.ipa\n')
+          with zipfile.ZipFile('ipa-artifact/DDNet.ipa') as archive:
+              Path('ipa-artifact/touch_controls.json').write_bytes(archive.read('Payload/DDNet.app/data/touch_controls.json'))
+          checks = json.loads(Path('ui-artifact/interaction-checks.json').read_text())
+          for key in ('slider_mouse_input', 'independent_switch_mouse_input', 'compact_bind_mouse_input', 'independent_function_commands', 'chain_style_restored', 'color_alpha_round_trip'):
+              assert checks[key] is True, key
           PY
-      - name: Publish verified package
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          BUILD_RUN: ${{ github.event.workflow_run.id }}
-          BUILD_COMMIT: ${{ github.event.workflow_run.head_sha }}
+      - name: Publish first verified package
         run: |
-          TAG=ios-control-7fe9c84
-          cat > release-notes.md <<EOF
-          Отдельное графитовое меню: Aim, Laser, Hammer, Movement, Visuals.
-          Молоток: сектор 1–360° и радиус. Silent laser: собственные FOV, дальность и прогноз.
-          Avoid freeze: торможение, опциональные подруливание/прыжок, горизонт прогноза и запас.
-          Сохранены исходные touch-кнопки; меню открывается кнопкой CHEAT.
-
-          Build: https://github.com/$GH_REPO/actions/runs/$BUILD_RUN
-          Commit: $BUILD_COMMIT
-          EOF
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --draft --target "$BUILD_COMMIT" --title 'DDNet iOS — Control' --notes-file release-notes.md
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq .object.sha)" = "$BUILD_COMMIT"
+          gh release view "$RELEASE_TAG" --json isDraft,assets > release.json
+          if python3 -c 'import json; d=json.load(open("release.json")); raise SystemExit(0 if not d["isDraft"] and any(a["name"]=="DDNet.ipa" for a in d["assets"]) else 1)'; then
+            echo 'A verified IPA is already published; keeping the first successful build.'
+            exit 0
           fi
-          gh release upload "$TAG" ipa-artifact/DDNet.ipa ipa-artifact/touch_controls.json ipa-artifact/SHA256SUMS --clobber
-          gh release edit "$TAG" --draft=false --latest
+          cp ui-artifact/russian-page-0.png ipa-artifact/menu-preview.png
+          cp ui-artifact/hook-style-5.png ipa-artifact/hook-preview.png
+          gh release upload "$RELEASE_TAG" ipa-artifact/DDNet.ipa ipa-artifact/touch_controls.json ipa-artifact/SHA256SUMS ipa-artifact/validation.json ipa-artifact/menu-preview.png ipa-artifact/hook-preview.png --clobber
+          gh release edit "$RELEASE_TAG" --draft=false --latest
