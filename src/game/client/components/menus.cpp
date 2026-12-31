@@ -807,7 +807,7 @@ void CMenus::OnInterfacesInit(CGameClient *pClient)
 void CMenus::OnInit()
 {
 	AssistBindings::Migrate(g_Config);
-	if(g_Config.m_ClAssistStyleVersion < 4)
+	if(g_Config.m_ClAssistStyleVersion < 5)
 	{
 		for(unsigned *pColor : {&g_Config.m_ClAimColor, &g_Config.m_ClHammerColor, &g_Config.m_ClAssistTargetColor, &g_Config.m_ClLaserColor, &g_Config.m_ClAvoidFreezeColor})
 			if((*pColor >> 24) == 0)
@@ -817,7 +817,7 @@ void CMenus::OnInit()
 		if(g_Config.m_ClHookFxStyle == 1) g_Config.m_ClHookFxStyle = 4;
 		if(g_Config.m_ClAssistLastHookStyle == 1) g_Config.m_ClAssistLastHookStyle = 4;
 		if(g_Config.m_ClHookFxColor == 0xfffacb99u) g_Config.m_ClHookFxColor = DefaultConfig::ClHookFxColor;
-		g_Config.m_ClAssistStyleVersion = 4;
+		g_Config.m_ClAssistStyleVersion = 5;
 	}
 	if(!g_Config.m_ClAvoidFreezeVersion)
 	{
@@ -1068,18 +1068,10 @@ void CMenus::Render()
 		CUIRect Overlay = *Ui()->Screen();
 		Overlay.Draw(ColorRGBA(0.01f, 0.015f, 0.02f, 0.42f), IGraphics::CORNER_NONE, 0.0f);
 		CUIRect Window = Overlay;
-		Window.w = std::min(Overlay.w - 28.0f, 860.0f);
-		Window.h = std::min(Overlay.h - 28.0f, 510.0f);
+		Window.w = std::min(Overlay.w - 28.0f, 880.0f);
+		Window.h = std::min(Overlay.h - 28.0f, 472.0f);
 		Window.x = Overlay.x + (Overlay.w - Window.w) * 0.5f;
 		Window.y = Overlay.y + (Overlay.h - Window.h) * 0.5f;
-		CUIRect Shadow = Window;
-		Shadow.x -= 6.0f;
-		Shadow.y -= 6.0f;
-		Shadow.w += 12.0f;
-		Shadow.h += 12.0f;
-		Shadow.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.38f), IGraphics::CORNER_ALL, 8.0f);
-		Window.Draw(ColorRGBA(0.20f, 0.19f, 0.27f, 1.0f), IGraphics::CORNER_ALL, 8.0f);
-		Window.Margin(1.0f, &Window);
 		RenderSettingsAim(Window);
 		Ui()->RenderPopupMenus();
 		return;
@@ -2354,6 +2346,8 @@ void CMenus::SetActive(bool Active)
 void CMenus::OnShutdown()
 {
 	m_CommunityIcons.Shutdown();
+	for(auto &Texture : m_aSiltSurfaces)
+		if(Texture.IsValid()) Graphics()->UnloadTexture(&Texture);
 }
 
 bool CMenus::OnCursorMove(float x, float y, IInput::ECursorType CursorType)

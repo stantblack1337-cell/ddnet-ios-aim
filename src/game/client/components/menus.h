@@ -11,6 +11,7 @@
 #include <engine/console.h>
 #include <engine/demo.h>
 #include <engine/friends.h>
+#include <engine/graphics.h>
 #include <engine/serverbrowser.h>
 #include <engine/shared/config.h>
 #include <engine/textrender.h>
@@ -26,6 +27,7 @@
 #include <game/client/ui.h>
 #include <game/voting.h>
 
+#include <array>
 #include <chrono>
 #include <optional>
 #include <vector>
@@ -142,6 +144,8 @@ protected:
 	bool m_ShowStart;
 	bool m_MenuActive;
 	bool m_AssistQuickMenu = false;
+	std::array<IGraphics::CTextureHandle, 4> m_aSiltSurfaces;
+	bool m_SiltSurfacesReady = false;
 	int m_AssistTab = 0;
 
 	bool m_DummyNamePlatePreview = false;

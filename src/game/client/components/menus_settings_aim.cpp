@@ -1,6 +1,8 @@
 #include "menus.h"
 #include "assist_bindings.h"
 #include "hook_effects.h"
+#include "silt_surfaces.h"
+#include <engine/image.h>
 
 #include <engine/config.h>
 #include <engine/shared/config.h>
@@ -11,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <map>
 
 void CMenus::OnConsoleInit()
@@ -54,8 +57,8 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 {
 	const ColorRGBA Background = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClAssistBackgroundColor, true));
 	const ColorRGBA Accent = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClAssistAccentColor, true));
-	const ColorRGBA Surface(0.095f, 0.09f, 0.13f, 0.94f), Raised(0.15f, 0.14f, 0.205f, 1.0f);
-	const ColorRGBA Border(0.20f, 0.19f, 0.28f, 0.8f), Muted(0.55f, 0.55f, 0.60f, 1.0f), White(0.90f, 0.90f, 0.93f, 1.0f);
+	const ColorRGBA Surface(0.03f, 0.03f, 0.04f, 0.0f), Raised(0.97f, 0.96f, 0.94f, 0.06f);
+	const ColorRGBA Border(1.0f, 1.0f, 1.0f, 29.0f/255.0f), Muted(190.0f/255.0f,187.0f/255.0f,178.0f/255.0f,1.0f), White(247.0f/255.0f,245.0f/255.0f,240.0f/255.0f,1.0f);
 	struct STextRestore
 	{
 		ITextRender *m_pRender;
@@ -77,92 +80,108 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 	};
 	auto Line = [&](CUIRect Rect) { Rect.h = 1.0f; Rect.Draw(Border, IGraphics::CORNER_NONE, 0.0f); };
-	MainView.Draw(Background, IGraphics::CORNER_ALL, 8.0f);
-	if(g_Config.m_ClAssistParticles)
+	const CUIRect Shell = MainView;
+	const float X = Shell.x, Y = Shell.y;
+	if(!m_SiltSurfacesReady)
 	{
-		for(int Index = 0; Index < 28; ++Index)
+		auto Pixels = SiltSurface::Generate();
+		for(size_t Index = 1; Index < Pixels.size(); ++Index)
 		{
-			const float Phase = Client()->LocalTime() * 0.025f;
-			CUIRect Dot{MainView.x + 12.0f + std::fmod(Index * 0.618034f, 1.0f) * (MainView.w - 24.0f),
-				MainView.y + 8.0f + std::fmod(Index * 0.381966f + Phase, 1.0f) * (MainView.h - 16.0f), 1.5f, 1.5f};
-			Dot.Draw(Accent.WithAlpha(0.08f), IGraphics::CORNER_ALL, 0.75f);
+			CImageInfo Image;
+			Image.m_Width = SiltSurface::W; Image.m_Height = SiltSurface::H; Image.m_Format = CImageInfo::FORMAT_RGBA;
+			Image.Allocate();
+			std::memcpy(Image.m_pData, Pixels[Index].data(), Pixels[Index].size() * sizeof(uint32_t));
+			m_aSiltSurfaces[Index] = Graphics()->LoadTextureRaw(Image, 0, "silt-menu-surface");
+		}
+		m_SiltSurfacesReady = true;
+	}
+	auto Outline = [&](CUIRect Rect, float Radius, ColorRGBA Color) {
+		IGraphics::CLineItem Lines[64];
+		int Count = 0;
+		for(int Corner = 0; Corner < 4; ++Corner)
+		{
+			const vec2 Center(Rect.x + (Corner == 0 || Corner == 3 ? Rect.w - Radius : Radius), Rect.y + (Corner < 2 ? Rect.h - Radius : Radius));
+			for(int Step = 0; Step < 16; ++Step)
+			{
+				const float A = (Corner * 0.5f + Step / 32.0f) * pi;
+				const float B = (Corner * 0.5f + (Step + 1) / 32.0f) * pi;
+				Lines[Count++] = IGraphics::CLineItem(Center + vec2(std::cos(A), std::sin(A)) * Radius, Center + vec2(std::cos(B), std::sin(B)) * Radius);
+			}
+		}
+		Graphics()->TextureClear(); Graphics()->LinesBegin(); Graphics()->SetColor(Color); Graphics()->LinesDraw(Lines, Count); Graphics()->LinesEnd();
+		CUIRect Top{Rect.x + Radius, Rect.y, Rect.w - 2*Radius, 1}; Top.Draw(Color,0,0);
+		Top.y = Rect.y + Rect.h - 1; Top.Draw(Color,0,0);
+		CUIRect Edge{Rect.x,Rect.y+Radius,1,Rect.h-2*Radius}; Edge.Draw(Color,0,0); Edge.x += Rect.w-1; Edge.Draw(Color,0,0);
+	};
+	for(int Index = 16; Index > 0; --Index)
+		Outline({X-Index,Y+7-Index,Shell.w+2*Index,Shell.h+2*Index},18.0f+Index,ColorRGBA(0,0,0,(25.0f-Index)/255.0f));
+	const int Material = std::clamp(g_Config.m_ClAssistMaterial,0,2);
+	if(m_aSiltSurfaces[Material+1].IsValid())
+	{
+		Graphics()->TextureSet(m_aSiltSurfaces[Material+1]); Graphics()->QuadsBegin(); Graphics()->SetColor(ColorRGBA(1,1,1,1));
+		Graphics()->QuadsSetSubset(32.0f/1256,76.0f/624,912.0f/1256,548.0f/624);
+		IGraphics::CQuadItem Quad(X,Y,Shell.w,Shell.h); Graphics()->QuadsDrawTL(&Quad,1); Graphics()->QuadsEnd(); Graphics()->QuadsSetSubset(0,0,1,1); Graphics()->TextureClear();
+	}
+	else Shell.Draw(ColorRGBA(0.075f,0.075f,0.085f,1),IGraphics::CORNER_ALL,18);
+	CUIRect Sidebar{X,Y,181,Shell.h}; Sidebar.Draw(ColorRGBA(0,0,0,43.0f/255.0f),IGraphics::CORNER_L,18);
+	CUIRect Divider{X+181,Y+1,1,Shell.h-2}; Divider.Draw(Border,0,0);
+	Outline(Shell,18,White.WithAlpha((Material==1?91.0f:44.0f)/255));
+	if(Material==1)
+	{
+		const float Center=std::clamp(Ui()->MouseX(),X+112, X+Shell.w-112);
+		for(int Index=-90;Index<90;Index+=2)
+		{
+			const float K=1.0f-Index*Index/8100.0f;
+			CUIRect Highlight{Center+Index,Y,2,1}; Highlight.Draw(White.WithAlpha(126.0f*K*K/255),0,0);
+			for(int Depth=1;Depth<=4;++Depth) {Highlight.y=Y+Depth;Highlight.Draw(White.WithAlpha((6-Depth)*3*K*K/255),0,0);}
 		}
 	}
-	CUIRect AccentLine = MainView;
-	AccentLine.h = 1.0f;
-	AccentLine.VMargin(10.0f, &AccentLine);
-	AccentLine.Draw(Accent.WithAlpha(0.85f), IGraphics::CORNER_NONE, 0.0f);
-	MainView.Margin(16.0f, &MainView);
-	CUIRect Header, Brand, Close, Status;
-	MainView.HSplitTop(30.0f, &Header, &MainView);
-	Header.VSplitRight(25.0f, &Brand, &Close);
-	Brand.VSplitRight(86.0f, &Brand, &Status);
-	CUIRect Logo, Name, Product, Title, Subtitle;
-	Brand.VSplitLeft(27.0f, &Logo, &Brand);
-	Logo.HMargin(3.0f, &Logo);
-	Logo.Draw(Accent.WithAlpha(0.9f), IGraphics::CORNER_ALL, 6.0f);
-	Icon(Logo, "\xef\x81\xad", 14.0f, White);
-	Brand.VSplitLeft(8.0f, nullptr, &Brand);
-	Brand.VSplitLeft(std::min(124.0f, Brand.w), &Name, &Product);
-	Name.HSplitMid(&Title, &Subtitle);
-	Text(Title, "Crimson Client", 12.5f, White);
-	Text(Subtitle, Localize("Control center", "Compact menu"), 8.0f, Muted);
-	if(Product.w > 40.0f) Text(Product, "04 / iOS", 9.0f, Accent);
-	Text(Status, Client()->State() == IClient::STATE_ONLINE ? "ONLINE" : "OFFLINE", 9.0f, Muted, TEXTALIGN_MC);
-	static CButtonContainer s_Close;
-	if(Ui()->DoButtonLogic(&s_Close, 0, &Close, BUTTONFLAG_LEFT))
-	{
-		SetActive(false);
-		return;
-	}
-	if(Ui()->HotItem() == &s_Close)
-		Close.Draw(Raised, IGraphics::CORNER_ALL, 3.0f);
-	Text(Close, "×", 19.0f, Muted, TEXTALIGN_MC);
-	MainView.HSplitTop(5.0f, nullptr, &MainView);
-	Line(MainView);
-	MainView.HSplitTop(8.0f, nullptr, &MainView);
+	Graphics()->LinesBegin(); Graphics()->SetColor(Accent);
+	IGraphics::CLineItem Logo[4];
+	for(int Index=0;Index<4;++Index) Logo[Index]=IGraphics::CLineItem(X+27+5*Index,Y+41+Index%2*4,X+33+5*Index,Y+25+Index%2*4);
+	Graphics()->LinesDraw(Logo,4); Graphics()->LinesEnd();
+	Text({X+62,Y+17,112,34},"S I L T",20,White);
 	const char *apPages[] = {Localize("Aim", "Compact navigation"), Localize("Movement", "Compact navigation"), Localize("Visuals", "Compact navigation"), Localize("Interface", "Compact navigation")};
 	const char *apIcons[] = {"\xef\x81\x9b", "\xef\x82\xb2", "\xef\x81\xae", "\xef\x87\x9e"};
-	CUIRect Rail;
-	MainView.VSplitLeft(43.0f, &Rail, &MainView);
-	MainView.VSplitLeft(12.0f, nullptr, &MainView);
-	Rail.Draw(Surface, IGraphics::CORNER_ALL, 6.0f);
-	Rail.Margin(4.0f, &Rail);
-	static CButtonContainer s_aTabs[4];
-	m_AssistTab = std::clamp(m_AssistTab, 0, 3);
-	for(int Page = 0; Page < 4; ++Page)
+	static CButtonContainer s_aTabs[4], s_aMaterials[3], s_Close, s_Compact, s_Reset;
+	m_AssistTab=std::clamp(m_AssistTab,0,3);
+	for(int Page=0;Page<4;++Page)
 	{
-		CUIRect Button;
-		Rail.HSplitTop(37.0f, &Button, &Rail);
-		Rail.HSplitTop(5.0f, nullptr, &Rail);
-		if(Ui()->DoButtonLogic(&s_aTabs[Page], m_AssistTab == Page, &Button, BUTTONFLAG_LEFT)) m_AssistTab = Page;
-		const bool Selected = m_AssistTab == Page;
-		Button.Draw(Selected ? Accent.WithAlpha(0.16f) : Raised.WithAlpha(Ui()->HotItem() == &s_aTabs[Page] ? 0.65f : 0.0f), IGraphics::CORNER_ALL, 5.0f);
-		if(Selected)
-		{
-			CUIRect Mark{Button.x - 3.0f, Button.y + 10.0f, 2.0f, Button.h - 20.0f};
-			Mark.Draw(Accent, IGraphics::CORNER_ALL, 1.0f);
-		}
-		Icon(Button, apIcons[Page], 13.0f, Selected ? Accent : Muted);
-		if(Ui()->HotItem() == &s_aTabs[Page]) GameClient()->m_Tooltips.DoToolTip(&s_aTabs[Page], &Button, apPages[Page]);
+		CUIRect Row{X+13,Y+75+Page*40.0f,155,34};
+		if(Ui()->DoButtonLogic(&s_aTabs[Page],m_AssistTab==Page,&Row,BUTTONFLAG_LEFT)) m_AssistTab=Page;
+		const bool Selected=m_AssistTab==Page;
+		Row.Draw(Accent.WithAlpha((Selected?35.0f:0.0f)/255+(Ui()->HotItem()==&s_aTabs[Page]?14.0f/255:0)),IGraphics::CORNER_ALL,7);
+		Icon({X+24,Row.y,20,34},apIcons[Page],13,Selected?Accent:Muted);
+		Text({X+52,Row.y,111,34},apPages[Page],12,Selected?Accent:White);
 	}
-	CUIRect PageTitle;
-	MainView.HSplitTop(27.0f, &PageTitle, &MainView);
-	Text(PageTitle, apPages[m_AssistTab], 13.0f, White);
-	MainView.HSplitTop(7.0f, nullptr, &MainView);
-	CUIRect Footer;
-	MainView.HSplitBottom(22.0f, &MainView, &Footer);
-	MainView.HSplitBottom(7.0f, &MainView, nullptr);
-	Line(Footer);
-	Footer.y += 5.0f;
-	const float StatusWidth = std::min(54.0f, Footer.w / (AssistBindings::COUNT - 1));
-	for(int Id = 1; Id < AssistBindings::COUNT; ++Id)
+	Line({X+22,Y+246,137,1}); Text({X+22,Y+264,137,22},Localize("MATERIAL", "SILT"),9,Muted);
+	const char *Materials[]={Localize("Matte", "SILT"),Localize("Glass", "SILT"),Localize("Satin", "SILT")};
+	for(int Index=0;Index<3;++Index)
 	{
-		CUIRect State;
-		Footer.VSplitLeft(std::min(StatusWidth, Footer.w), &State, &Footer);
-		Text(State, AssistBindings::Buttons[Id].m_pLabel, 8.5f, AssistBindings::Active(Id, g_Config) ? Accent : Muted);
+		CUIRect Row{X+13,Y+291+Index*35.0f,155,32};
+		if(Ui()->DoButtonLogic(&s_aMaterials[Index],Material==Index,&Row,BUTTONFLAG_LEFT)) g_Config.m_ClAssistMaterial=Index;
+		const ColorRGBA Ink=Material==Index?Accent:Muted;
+		if(Ui()->HotItem()==&s_aMaterials[Index]) Row.Draw(Accent.WithAlpha(17.0f/255),IGraphics::CORNER_ALL,6);
+		Icon({X+24,Row.y,20,32},Index==0?"\xef\x84\x91":Index==1?"\xef\x84\x8c":"\xef\x83\x89",12,Ink);
+		Text({X+52,Row.y,82,32},Materials[Index],12,Material==Index?Accent:White);
+		char Number[4]; str_format(Number,sizeof(Number),"%d",Index+1); Text({X+137,Row.y,15,32},Number,10,Ink,TEXTALIGN_MR);
 	}
-	if(Footer.w > 80.0f) Text(Footer, "CRIMSON / 04", 8.0f, Muted, TEXTALIGN_MR);
+	Line({X+22,Y+410,137,1}); Text({X+23,Y+425,145,32},"DDNet / iOS",10,Muted);
+	Text({X+211,Y+18,245,34},apPages[m_AssistTab],12,White);
+	if(m_AssistTab==0)
+	{
+		CUIRect Reset{X+480,Y+18,108,34};
+		if(Ui()->DoButtonLogic(&s_Reset,0,&Reset,BUTTONFLAG_LEFT)) {g_Config.m_ClAimFov=DefaultConfig::ClAimFov;g_Config.m_ClAimRange=DefaultConfig::ClAimRange;g_Config.m_ClAimPrediction=DefaultConfig::ClAimPrediction;}
+		Text(Reset,Localize("Reset"),12,Ui()->HotItem()==&s_Reset?Accent:Muted,TEXTALIGN_MC);
+	}
+	CUIRect Status{X+597,Y+18,103,34}; Status.Draw(Accent.WithAlpha(26.0f/255),IGraphics::CORNER_ALL,7);
+	Text(Status,Client()->State()==IClient::STATE_ONLINE?"ONLINE":"OFFLINE",11,Accent,TEXTALIGN_MC);
+	CUIRect Compact{X+716,Y+18,106,34}, Close{X+829,Y+18,35,34};
+	if(Ui()->DoButtonLogic(&s_Compact,0,&Compact,BUTTONFLAG_LEFT)) {g_Config.m_ClAssistQuickBinds=1;SetActive(false);return;}
+	Compact.Draw(White.WithAlpha(Ui()->HotItem()==&s_Compact?28.0f/255:13.0f/255),IGraphics::CORNER_ALL,7); Text(Compact,"Mini HUD",12,White,TEXTALIGN_MC);
+	if(Ui()->DoButtonLogic(&s_Close,0,&Close,BUTTONFLAG_LEFT)) {SetActive(false);return;}
+	Icon(Close,"\xef\x84\x87",14,Ui()->HotItem()==&s_Close?Accent:Muted);
+	MainView={X+211,Y+78,Shell.w-241,Shell.h-96};
 	static CScrollRegion s_aScroll[4];
 	auto &Scroll = s_aScroll[m_AssistTab];
 	CScrollRegionParams Params;
@@ -184,21 +203,19 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		Column.HSplitTop(Height, &Rect, &Column);
 		Column.HSplitTop(10.0f, nullptr, &Column);
 		Scroll.AddRect(Rect);
-		Rect.Draw(Border, IGraphics::CORNER_ALL, 6.0f);
-		Rect.Margin(1.0f, &Rect);
-		Rect.Draw(Surface, IGraphics::CORNER_ALL, 5.0f);
-		Rect.Margin(12.0f, &Rect);
 		CUIRect Title;
-		Rect.HSplitTop(23.0f, &Title, &Rect);
-		Text(Title, pTitle, 10.0f, Muted);
+		Rect.HSplitTop(23.0f,&Title,&Rect);
+		Text(Title,pTitle,10.5f,Accent);
+		CUIRect Rule=Title; Rule.y=Title.y+Title.h; Line(Rule);
+		Rect.HSplitTop(9.0f,nullptr,&Rect);
 		return Rect;
 	};
 	auto Toggle = [&](CUIRect &View, int *pValue, const char *pLabel, const char *pTag = "") {
 		CUIRect Row, Label, Switch, Tag;
 		View.HSplitTop(28.0f, &Row, &View);
 		if(Ui()->DoButtonLogic(pValue, *pValue, &Row, BUTTONFLAG_LEFT)) *pValue = !*pValue;
-		Row.VSplitRight(25.0f, &Label, &Switch);
-		Switch.HMargin(7.0f, &Switch);
+		Row.VSplitRight(30.0f, &Label, &Switch);
+		Switch.HMargin(6.0f, &Switch);
 		Label.VSplitRight(8.0f, &Label, nullptr);
 		if(pTag[0])
 		{
@@ -212,29 +229,24 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		float &Value = Iter->second;
 		Value += (static_cast<float>(*pValue != 0) - Value) * (1.0f - std::exp(-std::clamp(Client()->RenderFrameTime(), 0.0f, 0.1f) * 18.0f));
 		Switch.Draw(ColorRGBA(mix(Raised.r, Accent.r, Value), mix(Raised.g, Accent.g, Value), mix(Raised.b, Accent.b, Value), 1.0f), IGraphics::CORNER_ALL, 7.0f);
-		CUIRect Knob{Switch.x + 2.0f + Value * 11.0f, Switch.y + 2.0f, 10.0f, 10.0f};
-		Knob.Draw(White, IGraphics::CORNER_ALL, 5.0f);
+		CUIRect Knob{Switch.x + 2.0f + Value * 14.0f, Switch.y + 2.3f, 11.4f, 11.4f};
+		Knob.Draw(ColorRGBA(mix(White.r,0.098f,Value),mix(White.g,0.09f,Value),mix(White.b,0.07f,Value),1), IGraphics::CORNER_ALL, 5.0f);
 	};
 	auto Slider = [&](CUIRect &View, int *pValue, const char *pLabel, int Min, int Max, const char *pUnit = "") {
 		CUIRect Row, Label, Number, Track;
-		View.HSplitTop(48.0f, &Row, &View);
-		Row.HSplitTop(21.0f, &Label, &Track);
-		Label.VSplitRight(61.0f, &Label, &Number);
-		Number.Draw(Raised, IGraphics::CORNER_ALL, 3.0f);
-		Text(Label, pLabel, 11.0f, White);
-		char aValue[40];
-		str_format(aValue, sizeof(aValue), "%d%s", *pValue, pUnit);
-		Text(Number, aValue, 11.0f, Accent, TEXTALIGN_MC);
-		const float Value = Ui()->DoScrollbarH(pValue, &Track, static_cast<float>(*pValue - Min) / (Max - Min), &Accent, false);
-		*pValue = std::clamp(static_cast<int>(std::round(Min + Value * (Max - Min))), Min, Max);
-		CUIRect Rail = Track;
-		Rail.x += 4.0f; Rail.w -= 8.0f;
-		Rail.y += Rail.h * 0.5f - 1.0f; Rail.h = 2.0f;
-		Rail.Draw(Border, IGraphics::CORNER_ALL, 1.0f);
-		CUIRect Fill = Rail; Fill.w *= Value;
-		if(Fill.w > 0) Fill.Draw(Accent, IGraphics::CORNER_ALL, 1.0f);
-		CUIRect Knob = {Rail.x + Rail.w * Value - 4.0f, Rail.y - 3.0f, 8.0f, 8.0f};
-		Knob.Draw(White, IGraphics::CORNER_ALL, 3.0f);
+		View.HSplitTop(37.0f,&Row,&View);
+		Row.VSplitRight(40.0f,&Label,&Number); Number.HMargin(8.5f,&Number);
+		Label.VSplitRight(7.0f,&Label,nullptr);
+		Label.VSplitRight(std::min(116.0f,Label.w*0.46f),&Label,&Track); Track.HMargin(7.0f,&Track);
+		Number.Draw(White.WithAlpha(15.0f/255),IGraphics::CORNER_ALL,4);
+		Text(Label,pLabel,11,White);
+		char ValueText[40]; str_format(ValueText,sizeof(ValueText),"%d%s",*pValue,pUnit); Text(Number,ValueText,10,White,TEXTALIGN_MC);
+		const float Value=Ui()->DoScrollbarH(pValue,&Track,float(*pValue-Min)/(Max-Min),&Accent,false);
+		*pValue=std::clamp(int(std::round(Min+Value*(Max-Min))),Min,Max);
+		CUIRect Rail{Track.x+7,Track.y+Track.h*0.5f-1.5f,Track.w-14,3}; Rail.Draw(White.WithAlpha(50.0f/255),IGraphics::CORNER_ALL,1.5f);
+		CUIRect Fill=Rail; Fill.w*=Value; if(Fill.w>0) Fill.Draw(Accent,IGraphics::CORNER_ALL,1.5f);
+		CUIRect Knob{Rail.x+Rail.w*Value-4.4f,Rail.y-2.9f,8.8f,8.8f}; Knob.Draw(White,IGraphics::CORNER_ALL,4.4f);
+
 	};
 	auto Hint = [&](CUIRect &View, const char *pText) {
 		CUIRect Row;
@@ -355,7 +367,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	}
 	else if(m_AssistTab == 2)
 	{
-		auto A = Card(Left, Localize("HOOK STYLE", "Compact menu"), 207.0f);
+		auto A = Card(Left, Localize("HOOK STYLE", "Compact menu"), 198.0f);
 		static CButtonContainer s_aStyles[6];
 		const char *apStyles[] = {Localize("Original"), Localize("Crimson"), Localize("Prism"), Localize("Pulse"), Localize("Nebula", "Compact menu"), Localize("Orbit", "Compact menu")};
 		if(Choices(A, &g_Config.m_ClHookFxStyle, apStyles, 6, s_aStyles) && g_Config.m_ClHookFxStyle > 0) g_Config.m_ClAssistLastHookStyle = g_Config.m_ClHookFxStyle;
@@ -402,7 +414,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		auto B = Card(Left, Localize("APPEARANCE", "Compact menu"), 174.0f);
 		static CButtonContainer s_aColors[7];
 		Color(B, &s_aColors[0], Localize("Accent color"), &g_Config.m_ClAssistAccentColor, DefaultConfig::ClAssistAccentColor);
-		Color(B, &s_aColors[1], Localize("Background color"), &g_Config.m_ClAssistBackgroundColor, DefaultConfig::ClAssistBackgroundColor);
+		Color(B, &s_aColors[1], Localize("Preview background", "SILT"), &g_Config.m_ClAssistBackgroundColor, DefaultConfig::ClAssistBackgroundColor);
 		static CButtonContainer s_aMarkerStyles[2];
 		const char *apMarkers[] = {Localize("Ring", "Compact menu"), Localize("Brackets", "Compact menu")};
 		Choices(B, &g_Config.m_ClAssistOrbit, apMarkers, 2, s_aMarkerStyles);

@@ -3354,3 +3354,23 @@ Background particles
 [Compact menu]
 Control center
 == Центр управления
+
+[SILT]
+MATERIAL
+== МАТЕРИАЛ
+
+[SILT]
+Matte
+== Матовый
+
+[SILT]
+Glass
+== Стекло
+
+[SILT]
+Satin
+== Сатин
+
+[SILT]
+Preview background
+== Фон предпросмотра

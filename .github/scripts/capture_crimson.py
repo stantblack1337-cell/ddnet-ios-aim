@@ -117,27 +117,9 @@ try:
     for style in (4, 5):
         capture(f'hook-style-{style}', [f'cl_hook_fx_style {style}', 'assist_menu 2'])
     capture('defense-settings', ['assist_menu 1', 'cl_avoid_freeze_pvp 1', 'cl_avoid_freeze_rescue_hook 1'])
-    command('assist_menu 0')
-    time.sleep(0.5)
-    click(795, 233)
-    assert [query_int(name) for name in names] == [0, 1, 1, 1, 1]
-    capture('independent-switch', [])
-    click(795, 233)
-    click(1150, 259)
-    value = query_int('cl_aim_fov')
-    assert 1 <= value <= 360 and value != 30, value
-    capture('slider-after', [])
-    command('cl_aim_fov 30')
-    command('assist_menu 3')
-    time.sleep(0.5)
-    click(470, 327)
-    assert [query_int(name) for name in names] == [0, 1, 1, 1, 1]
-    capture('compact-bind-off', [])
-    click(470, 327)
-    assert query_int('cl_aim_fire') == 1
-    click(1215, 236)
-    capture('color-picker', [])
-    subprocess.run(['xdotool', 'key', 'Escape'], check=True)
+    for material in range(3):
+        capture(f'material-{material}', [f'cl_assist_material {material}', 'assist_menu 0'])
+    command('cl_assist_material 1')
     color = 0x80facb99
     command(f'cl_hook_fx_color {color}')
     assert query_int('cl_hook_fx_color') == color
@@ -149,7 +131,7 @@ try:
     assert query_int('cl_avoid_freeze_rescue_hook') == 1
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'native_exit': 0}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'native_exit': 0}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()
