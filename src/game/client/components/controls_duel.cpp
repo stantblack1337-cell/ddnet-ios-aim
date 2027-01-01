@@ -103,7 +103,7 @@ namespace
 		}
 		return Found;
 	}
-	Duel::COutcome Evaluate(CGameWorld &Source, int Local, int Enemy, CNetObj_PlayerInput Input, vec2 Goal, bool HasHazard, vec2 Trap, int Ticks, int BrakeAfter, bool Contain, bool Guarding)
+	Duel::COutcome Simulate(CGameWorld &Source, int Local, int Enemy, CNetObj_PlayerInput Input, vec2 Goal, bool HasHazard, vec2 Trap, int Ticks, Duel::CPattern Pattern, bool Contain, bool Guarding, bool TransferStrike, const std::array<int, Duel::MaxThreats> &Threats)
 	{
 		CGameWorld World;
 		World.CopyWorld(&Source, CGameWorld::ECopyMode::MOVEMENT_SIMULATION);
@@ -117,6 +117,7 @@ namespace
 		Duel::COutcome Result{0, 0};
 		const auto *pInitialEnemy = Source.GetCharacterById(Enemy);
 		const vec2 InitialEnemy = pInitialEnemy ? pInitialEnemy->Core()->m_Pos : Goal;
+		const int InitialDirection = Input.m_Direction;
 		for(int Step = 0; Step < Ticks; ++Step)
 		{
 			auto *pLocal = World.GetCharacterById(Local);
@@ -129,13 +130,63 @@ namespace
 				Input.m_Jump = 0;
 				Input.m_Fire = (Input.m_Fire + (Input.m_Fire & 1)) & INPUT_STATE_MASK;
 			}
-			if(BrakeAfter > 0 && Step >= BrakeAfter)
+			if(Pattern.m_TurnAfter > 0 && Step >= Pattern.m_TurnAfter)
+				Input.m_Direction = -InitialDirection;
+			if(Pattern.m_ReleaseAfter > 0 && Step >= Pattern.m_ReleaseAfter)
+				Input.m_Hook = 0;
+			if(Pattern.m_BrakeAfter > 0 && Step >= Pattern.m_BrakeAfter)
 				Input.m_Direction = Assist::BrakeDirection(pLocal->Core()->m_Vel.x);
 			if(Contain && Input.m_Hook && pLocal->Core()->HookedPlayer() == Enemy)
 				if(auto *pCaptive = World.GetCharacterById(Enemy); pCaptive &&
 										   (pCaptive->m_FreezeTime || pCaptive->Core()->m_DeepFrozen || pCaptive->Core()->m_LiveFrozen || Hazard(World, World.Collision()->GetPureMapIndex(pCaptive->Core()->m_Pos), pLocal->Team(), false)) &&
 										   !Duel::MayPull(true, HasHazard, pLocal->Core()->m_Pos, pCaptive->Core()->m_Pos, Trap))
 					Input.m_Hook = 0;
+			if(HasHazard && Input.m_Hook && pLocal->Core()->HookedPlayer() == Enemy)
+				if(auto *pCaptive = World.GetCharacterById(Enemy); pCaptive && Duel::ReleaseThrow(pLocal->Core()->m_Pos, pCaptive->Core()->m_Pos, pCaptive->Core()->m_Vel, Trap))
+					Input.m_Hook = 0;
+			// Stress the plan against nearby opponents approaching, hooking and using
+			// their currently held hammer. These inputs affect only the copied world.
+			for(int Id : Threats)
+			{
+				auto *pThreat = World.GetCharacterById(Id);
+				if(!pThreat || pThreat->m_FreezeTime || pThreat->Core()->m_DeepFrozen || pThreat->Core()->m_LiveFrozen)
+					continue;
+				auto ThreatInput = pThreat->GetInput();
+				const vec2 Delta = pLocal->Core()->m_Pos - pThreat->Core()->m_Pos;
+				const vec2 Aim = Duel::HookAim(pThreat->Core()->m_Pos, pLocal->Core()->m_Pos, pLocal->Core()->m_Vel, static_cast<float>(pThreat->Core()->m_Tuning.m_HookFireSpeed), CCharacterCore::PhysicalSize() * Duel::HookMuzzleScale);
+				if(length(Aim) > 1)
+				{
+					ThreatInput.m_TargetX = static_cast<int>(normalize(Aim).x * 1000);
+					ThreatInput.m_TargetY = static_cast<int>(normalize(Aim).y * 1000);
+				}
+				ThreatInput.m_Direction = std::abs(Delta.x) > 28 ? (Delta.x > 0 ? 1 : -1) : 0;
+				ThreatInput.m_Jump = Step == 0 && Delta.y < -48 && pThreat->IsGrounded();
+				const bool ThreatHookAllowed = length(Delta) < static_cast<float>(pThreat->Core()->m_Tuning.m_HookLength) && !pThreat->Core()->m_HookHitDisabled &&
+							       !World.Collision()->IntersectLine(pThreat->Core()->m_Pos, pLocal->Core()->m_Pos, nullptr, nullptr);
+				ThreatInput.m_Hook = Duel::HookCommand(ThreatHookAllowed, pThreat->Core()->m_HookState == HOOK_RETRACTED, pThreat->Core()->m_HookState == HOOK_GRABBED && pThreat->Core()->HookedPlayer() != Local);
+				const bool Attack = pThreat->GetActiveWeapon() == WEAPON_HAMMER && !pThreat->HammerHitDisabled() && pThreat->GetReloadTimer() == 0 && length(Delta) < Duel::StrikeRange;
+				if(Attack && length(Delta) > 1)
+				{
+					ThreatInput.m_TargetX = static_cast<int>(normalize(Delta).x * 1000);
+					ThreatInput.m_TargetY = static_cast<int>(normalize(Delta).y * 1000);
+				}
+				ThreatInput.m_Fire = (ThreatInput.m_Fire + ((ThreatInput.m_Fire & 1) ? 1 : Attack ? 1 :
+														    0)) &
+						     INPUT_STATE_MASK;
+				pThreat->OnDirectInput(&ThreatInput);
+				pThreat->OnPredictedInput(&ThreatInput);
+			}
+			if(TransferStrike)
+				if(auto *pCaptive = World.GetCharacterById(Enemy))
+				{
+					auto Escape = pCaptive->GetInput();
+					Escape.m_Direction = Trap.x > pCaptive->Core()->m_Pos.x ? -1 : 1;
+					Escape.m_Jump = Step == 1;
+					Escape.m_Hook = 0;
+					Escape.m_Fire = (Escape.m_Fire + (Escape.m_Fire & 1)) & INPUT_STATE_MASK;
+					pCaptive->OnDirectInput(&Escape);
+					pCaptive->OnPredictedInput(&Escape);
+				}
 			pLocal->OnDirectInput(&Input);
 			pLocal->OnPredictedInput(&Input);
 			++World.m_GameTick;
@@ -169,13 +220,17 @@ namespace
 					Result.m_Value += Duel::PositionWeight * (distance(Position, Goal) - distance(Position, Goal + pEnemy->Core()->m_Pos - InitialEnemy));
 
 				const bool InsideFreeze = Hazard(World, World.Collision()->GetPureMapIndex(pEnemy->Core()->m_Pos), pLocal->Team(), false);
+				Result.m_EndsInsideFreeze = InsideFreeze;
 				if(Contain && InsideFreeze)
 					++Result.m_ContainedTicks;
 				Result.m_FrozeEnemy = (Contain && InsideFreeze) || pEnemy->m_FreezeTime || pEnemy->Core()->m_DeepFrozen || pEnemy->Core()->m_LiveFrozen;
 				if(Result.m_FrozeEnemy)
 					Result.m_Value += Duel::FrozenReward;
-				else if(HasHazard)
-					Result.m_Value -= distance(pEnemy->Core()->m_Pos, Trap) * Duel::HazardDistanceWeight;
+				if(HasHazard && !InsideFreeze)
+					Result.m_Value += Duel::TransferValue(InitialEnemy, pEnemy->Core()->m_Pos, pEnemy->Core()->m_Vel, Trap);
+				for(int Id : Threats)
+					if(auto *pThreat = World.GetCharacterById(Id); pThreat && !pThreat->m_FreezeTime && !pThreat->Core()->m_DeepFrozen && !pThreat->Core()->m_LiveFrozen)
+						Result.m_Value -= std::max(0.0f, Duel::ThreatClearance - distance(Position, pThreat->Core()->m_Pos)) * Duel::ThreatWeight;
 			}
 		}
 		return Result;
@@ -330,6 +385,35 @@ bool CControls::ApplyAutoDuel()
 	const vec2 Origin = pLocal->Core()->m_Pos;
 	if(!std::isfinite(Origin.x) || !std::isfinite(Origin.y))
 		return false;
+	std::array<int, Duel::MaxThreats> Threats;
+	Threats.fill(-1);
+	std::array<float, Duel::MaxThreats> ThreatDistances;
+	ThreatDistances.fill(Duel::ThreatRange);
+	bool UnderPressure = false;
+	for(int Id = 0; Id < MAX_CLIENTS; ++Id)
+	{
+		if(Id == Local || Id == pGame->m_aLocalIds[!Dummy] || pGame->IsOtherTeam(Id) || !pLocal->CanCollide(Id))
+			continue;
+		auto *pOther = pGame->m_PredictedWorld.GetCharacterById(Id);
+		if(!pOther || pOther->m_FreezeTime || pOther->Core()->m_DeepFrozen || pOther->Core()->m_LiveFrozen)
+			continue;
+		const float Distance = distance(Origin, pOther->Core()->m_Pos);
+		if(!std::isfinite(Distance) || pGame->Collision()->IntersectLine(Origin, pOther->Core()->m_Pos, nullptr, nullptr))
+			continue;
+		UnderPressure |= Distance < Duel::PressureRange || pOther->Core()->HookedPlayer() == Local;
+		for(int Slot = 0; Slot < Duel::MaxThreats; ++Slot)
+			if(Distance < ThreatDistances[Slot])
+			{
+				for(int Shift = Duel::MaxThreats - 1; Shift > Slot; --Shift)
+				{
+					Threats[Shift] = Threats[Shift - 1];
+					ThreatDistances[Shift] = ThreatDistances[Shift - 1];
+				}
+				Threats[Slot] = Id;
+				ThreatDistances[Slot] = Distance;
+				break;
+			}
+	}
 	int Enemy = -1;
 	float BestDistance = g_Config.m_ClAutoPvpRange * Duel::OccludedTargetPenalty;
 	for(int Id = 0; Id < MAX_CLIENTS; ++Id)
@@ -342,14 +426,9 @@ bool CControls::ApplyAutoDuel()
 		const float Distance = distance(Origin, pOther->Core()->m_Pos);
 		if(!std::isfinite(Distance) || Distance > g_Config.m_ClAutoPvpRange)
 			continue;
-		if(g_Config.m_ClAutoPvpContain && m_aDuelContainment[Dummy].m_Active && Id == m_aDuelContainment[Dummy].m_Target)
-		{
-			Enemy = Id;
-			break;
-		}
 		const bool Occluded = pGame->Collision()->IntersectLine(Origin, pOther->Core()->m_Pos, nullptr, nullptr) != 0;
 		const bool FrozenTarget = pOther->m_FreezeTime || pOther->Core()->m_DeepFrozen || pOther->Core()->m_LiveFrozen;
-		const float Score = (FrozenTarget && g_Config.m_ClAutoPvpContain ? 0.65f : 1.0f) * Distance * (Id == m_aDuelTarget[Dummy] ? Duel::TargetLockBias : 1.0f) * (Occluded ? Duel::OccludedTargetPenalty : 1.0f);
+		const float Score = Duel::TargetScore(Distance, FrozenTarget && g_Config.m_ClAutoPvpContain, Id == m_aDuelTarget[Dummy], UnderPressure, pOther->Core()->HookedPlayer() == Local) * (Occluded ? Duel::OccludedTargetPenalty : 1.0f);
 		if(Score < BestDistance)
 		{
 			BestDistance = Score;
@@ -419,7 +498,7 @@ bool CControls::ApplyAutoDuel()
 	vec2 Goal = Duel::Stance(Origin, EnemyPos, HasTrap, Trap, PushingFrozen ? Duel::FrozenPushSpacing : Frozen ? Duel::FrozenStandOff :
 														     Duel::StandOff);
 	bool Guarding = false;
-	if(Protected && HasTrap && !PushingFrozen)
+	if(Protected && HasTrap && !PushingFrozen && !UnderPressure)
 	{
 		const auto Exit = GuardExit(pGame->m_PredictedWorld, Origin, EnemyPos, GuardSeed, pEnemy->Core()->m_Vel, pLocal->Team());
 		if(Exit.m_Found)
@@ -430,21 +509,30 @@ bool CControls::ApplyAutoDuel()
 	}
 
 	const auto &Tuning = pGame->m_aTuning[Dummy];
+	const bool HookLineClear = pGame->Collision()->IntersectLine(Origin, EnemyPos, nullptr, nullptr) == 0 || pLocal->Core()->HookedPlayer() == Enemy;
+	// From the far bank, keep a safe footing and pull across the freeze instead
+	// of trying to walk through it to reach the hammer stance.
+	const bool PullAcross = HasTrap && !InsideFreeze && HookLineClear && g_Config.m_ClAutoPvpHook &&
+				distance(Origin, EnemyPos) > Duel::HookMinDistance && distance(Origin, EnemyPos) < static_cast<float>(Tuning.m_HookLength) &&
+				Duel::MayPull(true, true, Origin, EnemyPos, Trap);
+	if(PullAcross && !UnderPressure)
+		Goal = Origin;
 	const bool Routing = g_Config.m_ClAutoPvpMap && m_DuelArena.Ready() &&
 			     (distance(Origin, Goal) > 64 && (!m_DuelArena.LineSafe(Origin, Goal) || Goal.y < Origin.y - 64));
 	if(Routing)
 		Goal = DuelWaypoint(Origin, Goal, Dummy, Tick, g_Config.m_ClAutoPvpHook ? std::clamp(static_cast<int>(static_cast<float>(Tuning.m_HookLength) / 32), 0, 16) : 0);
 	vec2 HammerAim;
-	const bool CanStrike = !Frozen && !Protected && HammerReady && pLocal->GetActiveWeapon() == WEAPON_HAMMER && pLocal->GetReloadTimer() == 0 && Tick != m_aDuelFireTick[Dummy] &&
+	const bool TransferStrike = Frozen && !InsideFreeze && !ImpendingFreeze && HasTrap && g_Config.m_ClAutoPvpTransfer && g_Config.m_ClAutoPvpContain && Duel::MayStrike(false, true, Origin, EnemyPos, Trap);
+	const bool CanStrike = ((!Frozen && !Protected) || TransferStrike) && HammerReady && pLocal->GetActiveWeapon() == WEAPON_HAMMER && pLocal->GetReloadTimer() == 0 && Tick != m_aDuelFireTick[Dummy] &&
 			       Assist::HammerTarget(Origin + pLocal->Core()->m_Vel, EnemyPos + pEnemy->Core()->m_Vel, Duel::StrikeRange, CCharacterCore::PhysicalSize(), HammerAim);
-	const bool GoodStrike = CanStrike && Duel::MayStrike(Frozen, HasTrap, Origin, EnemyPos, Trap);
+	const bool GoodStrike = CanStrike && Duel::MayStrike(false, HasTrap, Origin, EnemyPos, Trap);
 	const vec2 Aim = CanStrike ? HammerAim : Duel::HookAim(Origin, EnemyPos, pEnemy->Core()->m_Vel, static_cast<float>(Tuning.m_HookFireSpeed), CCharacterCore::PhysicalSize() * Duel::HookMuzzleScale);
 	if(!std::isfinite(Aim.x) || !std::isfinite(Aim.y) || length(Aim) < 0.01f)
 		return false;
 	Input.m_TargetX = static_cast<int>(normalize(Aim).x * 1000);
 	Input.m_TargetY = static_cast<int>(normalize(Aim).y * 1000);
-	const bool HookLineClear = pGame->Collision()->IntersectLine(Origin, EnemyPos, nullptr, nullptr) == 0 || pLocal->Core()->HookedPlayer() == Enemy;
-	const bool PullAllowed = HookLineClear && g_Config.m_ClAutoPvpHook && !pLocal->Core()->m_HookHitDisabled &&
+	const bool ReleaseThrow = HasTrap && Duel::ReleaseThrow(Origin, EnemyPos, pEnemy->Core()->m_Vel, Trap);
+	const bool PullAllowed = !ReleaseThrow && HookLineClear && g_Config.m_ClAutoPvpHook && !pLocal->Core()->m_HookHitDisabled &&
 				 distance(Origin, EnemyPos) < static_cast<float>(Tuning.m_HookLength) &&
 				 (distance(Origin, EnemyPos) > Duel::HookMinDistance || pLocal->Core()->HookedPlayer() == Enemy) && Duel::MayPull(Frozen || Protected, HasTrap, Origin, EnemyPos, Trap);
 	const bool Pull = Duel::HookCommand(PullAllowed, pLocal->Core()->m_HookState == HOOK_RETRACTED,
@@ -452,8 +540,8 @@ bool CControls::ApplyAutoDuel()
 	vec2 WallAnchor;
 	const bool Terrain = Routing && !CanStrike && g_Config.m_ClAutoPvpHook &&
 			     TerrainAnchor(pGame->m_PredictedWorld, pLocal, Goal, static_cast<float>(Tuning.m_HookLength), WallAnchor);
-	const int Ticks = std::clamp(g_Config.m_ClAutoPvpPrediction * SERVER_TICK_SPEED / 1000, 4, Duel::MaxTicks);
-	const unsigned Settings = static_cast<unsigned>(Ticks | (g_Config.m_ClAutoPvpJump << 8) | (Pull << 9) | (Frozen << 10) | (std::clamp(pLocal->Core()->m_HookState + 2, 0, 15) << 12) | (CanStrike << 11) | (g_Config.m_ClAutoPvpFullControl << 24) | (g_Config.m_ClAutoPvpContain << 25) | (Protected << 26) | (Guarding << 27) | (Routing << 28) | (Terrain << 29) | ((pLocal->Core()->HookedPlayer() + 1) << 16));
+	const int Ticks = TransferStrike && CanStrike ? Duel::MaxTicks : std::clamp(g_Config.m_ClAutoPvpPrediction * SERVER_TICK_SPEED / 1000, 4, Duel::MaxTicks);
+	const unsigned Settings = static_cast<unsigned>(Ticks | (g_Config.m_ClAutoPvpJump << 8) | (Pull << 9) | (Frozen << 10) | (std::clamp(pLocal->Core()->m_HookState + 2, 0, 15) << 12) | (CanStrike << 11) | (g_Config.m_ClAutoPvpFullControl << 24) | (g_Config.m_ClAutoPvpContain << 25) | (Protected << 26) | (Guarding << 27) | (Routing << 28) | (Terrain << 29) | (TransferStrike << 30) | ((pLocal->Core()->HookedPlayer() + 1) << 16));
 	if(Goal != m_aDuelGoal[Dummy] || Settings != m_aDuelSettings[Dummy] || pLocal->Core()->m_Vel != m_aDuelVelocity[Dummy] || pEnemy->Core()->m_Vel != m_aDuelEnemyVelocity[Dummy] || Tick != m_aDuelTick[Dummy] || m_aDuelCachedTarget[Dummy] != Enemy || m_aDuelOrigin[Dummy] != Origin || m_aDuelEnemyPos[Dummy] != EnemyPos)
 	{
 		Duel::COutcome Best;
@@ -462,11 +550,13 @@ bool CControls::ApplyAutoDuel()
 		bool BestStrike = false, BestTerrain = false;
 		for(int AimChoice = 0; AimChoice <= (Terrain ? 1 : 0); ++AimChoice)
 			for(int Direction : {-1, 0, 1})
-				for(int BrakeAfter : {0, Duel::BrakeStartTicks})
+				for(const auto Pattern : Duel::Patterns)
 					for(int Jump = 0; Jump <= (g_Config.m_ClAutoPvpJump && (pLocal->IsGrounded() || !(pLocal->Core()->m_Jumped & 2)) && !m_aLastData[Dummy].m_Jump ? 1 : 0); ++Jump)
 						for(int Hook = 0; Hook <= ((AimChoice ? Terrain : Pull) ? 1 : 0); ++Hook)
 							for(int Shot = 0; Shot <= (CanStrike ? 1 : 0); ++Shot)
 							{
+								if((Pattern.m_ReleaseAfter && !Hook) || (Pattern.m_TurnAfter && !Direction))
+									continue;
 								if(++Count > Duel::MaxCandidates)
 									break;
 								auto Candidate = Input;
@@ -481,8 +571,10 @@ bool CControls::ApplyAutoDuel()
 								}
 								if(Shot)
 									Candidate.m_Fire = (Candidate.m_Fire + ((Candidate.m_Fire & 1) ? 2 : 1)) & INPUT_STATE_MASK;
-								auto Outcome = Evaluate(pGame->m_PredictedWorld, Local, Enemy, Candidate, Goal, HasTrap, Trap, Ticks, BrakeAfter, g_Config.m_ClAutoPvpContain != 0, Guarding || Routing);
-								Outcome.m_ActionPriority = (!Routing && !AimChoice ? Hook : 0) + (Shot && GoodStrike ? 2 : 0);
+								auto Outcome = Simulate(pGame->m_PredictedWorld, Local, Enemy, Candidate, Goal, HasTrap, Trap, Ticks, Pattern, g_Config.m_ClAutoPvpContain != 0, Guarding || Routing || PullAcross, TransferStrike && Shot, Threats);
+								if(TransferStrike && Shot && !Duel::TransferStrikeAccepted(Outcome, Ticks))
+									continue;
+								Outcome.m_ActionPriority = !HasTrap && !Routing && !AimChoice ? Hook + (Shot && GoodStrike ? 2 : 0) : 0;
 								Outcome.m_Value += Shot * Duel::AttackReward;
 								Outcome.m_Value -= Jump * Duel::JumpCost + Hook * Duel::HookCost + (Direction != m_aLastData[Dummy].m_Direction ? Duel::SteeringCost : 0.0f);
 								if(Duel::Better(Outcome, Best))
@@ -520,7 +612,7 @@ bool CControls::ApplyAutoDuel()
 	}
 	Input.m_Direction = m_aDuelPlan[Dummy].m_Direction;
 	Input.m_Jump = m_aDuelPlan[Dummy].m_Jump;
-	Input.m_Hook = m_aDuelPlan[Dummy].m_Hook;
+	Input.m_Hook = ReleaseThrow && !m_aDuelTerrainPlan[Dummy] ? 0 : m_aDuelPlan[Dummy].m_Hook;
 	if(m_aDuelTerrainPlan[Dummy] && Input.m_Hook)
 	{
 		Input.m_TargetX = m_aDuelPlan[Dummy].m_TargetX;

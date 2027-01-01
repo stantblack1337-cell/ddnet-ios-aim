@@ -3579,3 +3579,9 @@ Connect to analyze the map.
 
 Automatic map analysis
 == Автоматический анализ карты
+
+Hammer transfer to freeze
+== Переброс молотком во фриз
+
+Transfer strikes require predicted recapture.
+== Переброс — после проверки повторного фриза.

@@ -17,7 +17,7 @@ int main()
 	assert(Duel::Better({20, 10}, {20, 0}));
 	assert(distance(Duel::Stance(Origin, Enemy, true, Trap), Enemy) < Duel::StrikeRange);
 	assert(Duel::FrozenStandOff >= Duel::StandOff);
-	assert(Duel::MaxCandidates == 3 * 2 * 2 * 2 * 2);
+	assert(Duel::MaxCandidates == 3 * Duel::Patterns.size() * 2 * 2 * 2);
 	assert(Duel::HookCommand(true, false, false));
 	assert(!Duel::HookCommand(true, true, false));
 	assert(!Duel::HookCommand(true, false, true));
@@ -46,4 +46,20 @@ int main()
 	assert(!Duel::Better({19, 1000, 3, true, 20}, {20, -1000, 0, true, 0}));
 	assert(Duel::FrozenPushSpacing < Duel::StandOff);
 	assert(!Duel::MayStrike(true, true, Origin, Enemy, Trap));
+	// Frozen status alone is not capture: the strike must return the target to
+	// a freeze tile and leave both the local player and capture stable.
+	assert(!Duel::TransferStrikeAccepted({20, 0, 0, true, 0, false}, 20));
+	assert(!Duel::TransferStrikeAccepted({20, 0, 0, true, 3, true}, 20));
+	assert(!Duel::TransferStrikeAccepted({19, 0, 0, true, 8, true}, 20));
+	assert(!Duel::TransferStrikeAccepted({20, 0, 0, false, 8, true}, 20));
+	assert(Duel::TransferStrikeAccepted({20, 0, 0, true, 4, true}, 20));
+	assert(Duel::ReleaseThrow(Origin, Enemy, vec2(5, 0), Trap));
+	assert(!Duel::ReleaseThrow(Trap, Enemy, vec2(5, 0), Trap));
+	assert(!Duel::ReleaseThrow(Origin, Enemy, vec2(-5, 0), Trap));
+	assert(Duel::TransferValue(Enemy, vec2(90, 0), vec2(5, 0), Trap) > Duel::TransferValue(Enemy, Enemy, vec2(0, 0), Trap));
+	assert(Duel::TransferValue(Enemy, Enemy, vec2(5, 0), Trap) > Duel::TransferValue(Enemy, Enemy, vec2(-5, 0), Trap));
+	// A nearby attacker displaces a captive target under pressure, even with
+	// the old captive target lock. Hooking attackers receive urgency too.
+	assert(Duel::TargetScore(90, false, false, true, false) < Duel::TargetScore(30, true, true, true, false));
+	assert(Duel::TargetScore(220, false, false, true, true) < Duel::TargetScore(90, false, false, true, false));
 }

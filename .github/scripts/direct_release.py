@@ -13,7 +13,7 @@ repo = os.environ['GH_REPO']
 source = os.environ.get('SILT_DELIVERY_SOURCE', os.environ['GITHUB_SHA'])
 checks_required = ('slider_mouse_input', 'independent_switch_mouse_input', 'compact_bind_mouse_input',
                    'material_mouse_input', 'reset_preserves_function_states', 'independent_function_commands',
-                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian', 'profile_settings_persisted', 'profile_mouse_input', 'auto_duel_mouse_input', 'full_control_mouse_input', 'containment_mouse_input', 'map_analysis_mouse_input')
+                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian', 'profile_settings_persisted', 'profile_mouse_input', 'auto_duel_mouse_input', 'full_control_mouse_input', 'containment_mouse_input', 'map_analysis_mouse_input', 'transfer_mouse_input')
 
 def gh(*args, optional=False):
     for attempt in range(3):

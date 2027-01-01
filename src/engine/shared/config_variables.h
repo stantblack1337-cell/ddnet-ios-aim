@@ -890,3 +890,5 @@ MACRO_CONFIG_INT(ClAutoPvpFullControl, cl_auto_pvp_full_control, 1, 0, 1, CFGFLA
 MACRO_CONFIG_INT(ClAutoPvpContain, cl_auto_pvp_contain, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Keep the captured opponent in freeze and guard its exit")
 
 MACRO_CONFIG_INT(ClAutoPvpMap, cl_auto_pvp_map, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Analyze the loaded map for trap pockets and movement routes")
+
+MACRO_CONFIG_INT(ClAutoPvpTransfer, cl_auto_pvp_transfer, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow a hammer transfer only when prediction confirms recapture in freeze")

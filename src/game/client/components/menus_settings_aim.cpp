@@ -438,7 +438,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		{
 			auto A = Card(Left, Localize("AUTO DUEL"), 312.0f);
 			Function(A, &g_Config.m_ClAutoPvp, Localize("Auto PvP"), Localize("Move, hook and attack automatically"));
-			Hint(A, Localize("Frozen opponents are not hammered."));
+			Hint(A, Localize("Transfer strikes require predicted recapture."));
 			Slider(A, &g_Config.m_ClAutoPvpRange, Localize("Opponent distance"), 200, 1400);
 			Slider(A, &g_Config.m_ClAutoPvpPrediction, Localize("Prediction (ms)", "SILT"), 80, 400, " ms");
 			if(g_Config.m_ClAutoPvpMap)
@@ -463,6 +463,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Toggle(B, &g_Config.m_ClAutoPvpJump, Localize("Bot jump"));
 			Toggle(B, &g_Config.m_ClAutoPvpContain, Localize("Keep opponent frozen"));
 			Toggle(B, &g_Config.m_ClAutoPvpMap, Localize("Automatic map analysis"));
+			Toggle(B, &g_Config.m_ClAutoPvpTransfer, Localize("Hammer transfer to freeze"));
 			if(!g_Config.m_ClAutoPvpFullControl)
 				Slider(B, &g_Config.m_ClAutoPvpManualPause, Localize("Manual pause (ms)"), 200, 2000, " ms");
 			Hint(B, g_Config.m_ClAutoPvpFullControl ? Localize("PVP returns control to you.") : Localize("Manual actions pause the bot."));
