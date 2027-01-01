@@ -1,4 +1,5 @@
 #include <game/client/components/hammer_helpers.h>
+
 #include <cassert>
 #include <limits>
 
@@ -46,6 +47,25 @@ int main()
 		Fire.Begin(Manual, Mask);
 		assert((Fire.Counter() & 1) == (Manual & 1));
 	}
+
+	// Switching ownership must emit at most one edge, never a modulo counter burst.
+	for(int Previous = 0; Previous <= Mask; ++Previous)
+		for(int Raw = 0; Raw <= Mask; ++Raw)
+		{
+			Fire.Rebase(0, Previous, false, Mask);
+			assert(((Fire.Counter() - Previous) & Mask) == (Previous & 1));
+			const int Released = Fire.Counter();
+			Fire.Begin(0, Mask);
+			assert(Fire.Counter() == Released);
+			Fire.Pulse(Mask);
+			const int AutoPressed = Fire.Counter();
+			Fire.Rebase(Raw, AutoPressed, (Raw & 1) != 0, Mask);
+			assert(((Fire.Counter() - AutoPressed) & Mask) <= 1);
+			assert((Fire.Counter() & 1) == (Raw & 1));
+			const int Before = Fire.Counter();
+			Fire.Begin(Raw, Mask);
+			assert(Fire.Counter() == Before);
+		}
 
 	vec2 Direction;
 	const vec2 Origin(123.0f, -87.0f);

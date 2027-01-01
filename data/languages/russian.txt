@@ -3555,3 +3555,9 @@ Lightning
 [SILT bind]
 PVP
 == PVP
+
+Full bot control
+== Полное управление ботом
+
+PVP returns control to you.
+== PVP возвращает управление тебе.

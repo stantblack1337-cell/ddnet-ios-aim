@@ -444,10 +444,12 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Hint(A, Localize("Local combat planning; no map navigation."));
 			NextColumn();
 			auto B = Card(Right, Localize("CONTROL & OVERRIDE"), 312.0f);
+			Toggle(B, &g_Config.m_ClAutoPvpFullControl, Localize("Full bot control"));
 			Toggle(B, &g_Config.m_ClAutoPvpHook, Localize("Bot hook"));
 			Toggle(B, &g_Config.m_ClAutoPvpJump, Localize("Bot jump"));
-			Slider(B, &g_Config.m_ClAutoPvpManualPause, Localize("Manual pause (ms)"), 200, 2000, " ms");
-			Hint(B, Localize("Manual actions pause the bot."));
+			if(!g_Config.m_ClAutoPvpFullControl)
+				Slider(B, &g_Config.m_ClAutoPvpManualPause, Localize("Manual pause (ms)"), 200, 2000, " ms");
+			Hint(B, g_Config.m_ClAutoPvpFullControl ? Localize("PVP returns control to you.") : Localize("Manual actions pause the bot."));
 			Hint(B, Localize("PVP button toggles the bot."));
 		}
 	}

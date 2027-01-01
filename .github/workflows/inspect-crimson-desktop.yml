@@ -37,7 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: python3 .github/scripts/direct_release.py menu ios-duel-01
+        run: python3 .github/scripts/direct_release.py menu ios-duel-02
       - uses: actions/upload-artifact@v4
         continue-on-error: ${{ steps.direct_menu_delivery.outputs.uploaded == 'true' }}
         if: always()

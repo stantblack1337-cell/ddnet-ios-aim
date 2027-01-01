@@ -63,6 +63,8 @@ private:
 	int m_aDuelTarget[NUM_DUMMIES] = {-1, -1};
 	int m_aDuelCachedTarget[NUM_DUMMIES] = {-1, -1};
 	int m_aDuelTick[NUM_DUMMIES] = {-1, -1};
+	bool m_aDuelOwnsInput[NUM_DUMMIES]{};
+	bool m_aDuelStrike[NUM_DUMMIES]{};
 	int m_aDuelFireTick[NUM_DUMMIES] = {-1, -1};
 	int m_aDuelResume[NUM_DUMMIES]{};
 	int m_aDuelManualWeapon[NUM_DUMMIES] = {-1, -1};

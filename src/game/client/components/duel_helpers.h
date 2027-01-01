@@ -8,19 +8,23 @@ namespace Duel
 {
 	constexpr int MaxEntities = 192;
 	constexpr int MaxTicks = 20;
-	constexpr int MaxCandidates = 12;
-	constexpr float HazardSearch = 192.0f;
+	constexpr int MaxCandidates = 48;
+	constexpr float HazardSearch = 384.0f;
 	constexpr float StandOff = 48.0f;
-	constexpr float FrozenStandOff = 84.0f;
-	constexpr int TrapGridRadius = 6;
+	constexpr float FrozenStandOff = 60.0f;
+	constexpr int TrapGridRadius = 12;
 	constexpr float TileSize = 32.0f;
 	constexpr float SafetyPadding = 8.0f;
 	constexpr float StrikeRange = 63.0f;
 	constexpr float HookMinDistance = 48.0f;
 	constexpr float FrozenReward = 1200.0f;
-	constexpr float HazardDistanceWeight = 0.4f;
+	constexpr float HazardDistanceWeight = 1.2f;
 	constexpr float VelocityWeight = 0.25f;
 	constexpr float TargetLockBias = 0.8f;
+	constexpr float OccludedTargetPenalty = 1.25f;
+	constexpr float PositionWeight = 0.35f;
+	constexpr int BrakeStartTicks = 3;
+	constexpr float AttackReward = 12.0f;
 	constexpr float JumpCost = 5.0f;
 	constexpr float HookCost = 1.0f;
 	constexpr float SteeringCost = 1.0f;
@@ -28,10 +32,27 @@ namespace Duel
 	{
 		int m_SafeTicks = -1;
 		float m_Value = -1e20f;
+		int m_ActionPriority = 0;
+		bool m_FrozeEnemy = false;
 	};
 	inline bool Better(COutcome Candidate, COutcome Best)
 	{
-		return Candidate.m_SafeTicks > Best.m_SafeTicks || (Candidate.m_SafeTicks == Best.m_SafeTicks && Candidate.m_Value > Best.m_Value);
+		if(Candidate.m_SafeTicks != Best.m_SafeTicks)
+			return Candidate.m_SafeTicks > Best.m_SafeTicks;
+		if(Candidate.m_FrozeEnemy != Best.m_FrozeEnemy)
+			return Candidate.m_FrozeEnemy;
+		if(Candidate.m_ActionPriority != Best.m_ActionPriority)
+			return Candidate.m_ActionPriority > Best.m_ActionPriority;
+		return Candidate.m_Value > Best.m_Value;
+	}
+	inline bool HookCommand(bool Allowed, bool Retracted, bool WrongAttachment)
+	{
+		return Allowed && !Retracted && !WrongAttachment;
+	}
+	inline vec2 HookAim(vec2 Origin, vec2 Enemy, vec2 EnemyVelocity, float FireSpeed)
+	{
+		const float Ticks = std::clamp(distance(Origin, Enemy) / std::max(FireSpeed, 1.0f), 1.0f, 12.0f);
+		return Enemy + EnemyVelocity * Ticks - Origin;
 	}
 	inline bool MayStrike(bool Frozen, bool HasHazard, vec2 Origin, vec2 Enemy, vec2 Hazard)
 	{

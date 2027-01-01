@@ -54,6 +54,7 @@ void CControls::ResetInput(int Dummy)
 	m_aNextHammerTime[Dummy] = 0;
 	m_aDuelTick[Dummy] = m_aDuelFireTick[Dummy] = m_aDuelTarget[Dummy] = -1;
 	m_aDuelResume[Dummy] = 0;
+	m_aDuelOwnsInput[Dummy] = false;
 	m_aDuelManualWeapon[Dummy] = -1;
 	m_aAvoidEvalTick[Dummy] = -1;
 	m_aRescueActive[Dummy] = false;
@@ -72,7 +73,8 @@ void CControls::OnPlayerDeath()
 	{
 		m_aDuelTick[Dummy] = m_aDuelFireTick[Dummy] = m_aDuelTarget[Dummy] = -1;
 		m_aDuelResume[Dummy] = 0;
-	m_aDuelManualWeapon[Dummy] = -1;
+		m_aDuelOwnsInput[Dummy] = false;
+		m_aDuelManualWeapon[Dummy] = -1;
 	}
 	std::fill(std::begin(m_aNextHammerTime), std::end(m_aNextHammerTime), 0);
 	for(int &AmmoCount : m_aAmmoCount)
@@ -228,8 +230,15 @@ int CControls::SnapInput(int *pData)
 			}
 		}
 	} Restore{m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Jump, m_aInputData[Dummy].m_Hook, m_aInputData[Dummy].m_WantedWeapon, m_aInputData[Dummy].m_WantedWeapon, m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Jump, m_aInputData[Dummy].m_Hook};
+	const bool FullAuto = g_Config.m_ClAutoPvp && g_Config.m_ClAutoPvpFullControl;
 	auto ComposeFire = [&]() {
-		m_aHammerFire[Dummy].Begin(Restore.m_Manual, INPUT_STATE_MASK);
+		const int Manual = FullAuto ? 0 : Restore.m_Manual;
+		if(m_aDuelOwnsInput[Dummy] != FullAuto)
+		{
+			m_aHammerFire[Dummy].Rebase(Manual, m_aLastData[Dummy].m_Fire, !FullAuto && (Manual & 1), INPUT_STATE_MASK);
+			m_aDuelOwnsInput[Dummy] = FullAuto;
+		}
+		m_aHammerFire[Dummy].Begin(Manual, INPUT_STATE_MASK);
 		m_aInputData[Dummy].m_Fire = m_aHammerFire[Dummy].Counter();
 		Restore.m_Active = true;
 	};
@@ -313,7 +322,13 @@ int CControls::SnapInput(int *pData)
 		if(!g_Config.m_DbgStress)
 		{
 			ComposeFire();
-			if(!ApplyAutoDuel() && !ApplyAutoHammer() && !ApplyLaserAim())
+			if(FullAuto)
+			{
+				m_aInputData[Dummy].m_Direction = m_aInputData[Dummy].m_Jump = m_aInputData[Dummy].m_Hook = 0;
+				m_aInputData[Dummy].m_WantedWeapon = 0;
+				ApplyAutoDuel();
+			}
+			else if(!ApplyAutoDuel() && !ApplyAutoHammer() && !ApplyLaserAim())
 				ApplyAim();
 			ApplyAvoidFreeze();
 		}
