@@ -105,19 +105,20 @@ namespace
 	// Perspective projection keeps the rear half dimmer and smaller than the foreground.
 	void RenderVolume(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, float T, float Radius, int Mode)
 	{
-		const float Fade = (1.0f - T) * (1.0f - T);
+		const float Fade = std::sqrt(1.0f - T);
 		auto Project = [&](float X, float Y, float Z) {
 			return HookEffects::ImpactProjection(Pos, vec3(X, Y, Z), Radius, T);
 		};
 		auto Glow = [&](vec2 P, float R, float Alpha, bool White) {
 			for(int Layer = 3; Layer > 0; --Layer)
 			{
-				pGraphics->SetColor(Color.WithMultipliedAlpha(Alpha * 0.09f));
+				pGraphics->SetColor(Color.WithMultipliedAlpha(Alpha * 0.14f));
 				pGraphics->DrawCircle(P.x, P.y, R * (Layer + 1), 16);
 			}
 			pGraphics->SetColor(White ? ColorRGBA(0.94f, 0.98f, 1.0f, Color.a * Alpha) : Color.WithMultipliedAlpha(Alpha));
 			pGraphics->DrawCircle(P.x, P.y, R, 12);
 		};
+		pGraphics->BlendAdditive();
 		pGraphics->TextureClear();
 		pGraphics->QuadsSetRotation(0);
 		pGraphics->QuadsBegin();
@@ -160,24 +161,46 @@ namespace
 					pGraphics->QuadsDrawFreeform(&Face, 1);
 				}
 			}
-		pGraphics->QuadsEnd();
-		pGraphics->LinesBegin();
-		for(int Orbit = 0; Orbit < 3; ++Orbit)
+
+		auto Stroke = [&](vec2 A, vec2 B, float Width, float Alpha) {
+			const vec2 Delta = B - A;
+			const float Span = length(Delta);
+			if(Span < 0.0001f)
+				return;
+			const vec2 N(-Delta.y / Span * Width, Delta.x / Span * Width);
+			const vec2 P = A - N, Q = A + N, R = B - N, S = B + N;
+			const IGraphics::CFreeformItem Quad(P.x, P.y, Q.x, Q.y, R.x, R.y, S.x, S.y);
+			pGraphics->SetColor(Color.WithMultipliedAlpha(Alpha));
+			pGraphics->QuadsDrawFreeform(&Quad, 1);
+		};
+		const int Orbits = Mode == 7 ? 1 : Mode == 9 ? 8 :
+							       3;
+		for(int Orbit = 0; Orbit < Orbits; ++Orbit)
 			for(int Index = 0; Index < 64; ++Index)
 			{
 				auto Point = [&](int I) {
 					const float A = I * 2.0f * pi / 64.0f + T * 2.0f;
 					const float Tilt = Orbit * pi / 3.0f + 0.35f;
+					if(Mode == 9)
+					{
+						const float Petal = Orbit * 2.0f * pi / 8.0f + T;
+						const float Along = 0.6f + 0.6f * std::cos(A);
+						const float Across = std::sin(A) * 0.19f;
+						return Project(std::cos(Petal) * Along - std::sin(Petal) * Across, std::sin(Petal) * Along + std::cos(Petal) * Across, std::sin(A + Petal) * 0.5f);
+					}
 					const float X = std::cos(A), Y = std::sin(A) * std::cos(Tilt), Z = std::sin(A) * std::sin(Tilt);
 					return Project(X, Y, Z);
 				};
-				pGraphics->SetColor(Color.WithMultipliedAlpha(Fade * (Mode == 8 ? 0.95f : 0.48f)));
-				const IGraphics::CLineItem Line(Point(Index), Point(Index + 1));
-				pGraphics->LinesDraw(&Line, 1);
+				const vec2 A = Point(Index), B = Point(Index + 1);
+				const float Width = Mode == 8 ? 0.9f : 0.55f;
+				Stroke(A, B, Width * 4, Fade * 0.12f);
+				Stroke(A, B, Width, Fade * 0.85f);
 			}
-		pGraphics->LinesEnd();
+		pGraphics->QuadsEnd();
+		pGraphics->BlendNormal();
 		pGraphics->SetColor(ColorRGBA(1, 1, 1, 1));
 	}
+
 }
 
 void HookEffects::RenderImpact(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, float Age, int Style, float Size, float Duration, int Mode)
