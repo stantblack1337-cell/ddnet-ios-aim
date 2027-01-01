@@ -11,7 +11,7 @@
 
 bool CControls::CompanionFreeCamera() const
 {
-	return g_Config.m_ClCompanion && g_Config.m_ClCompanionFlight && g_Config.m_ClCompanionTargetMode &&
+	return !g_Config.m_ClDummyDuel && g_Config.m_ClCompanion && g_Config.m_ClCompanionFlight && g_Config.m_ClCompanionTargetMode &&
 	       Client()->State() == IClient::STATE_ONLINE && Client()->DummyConnected() && GameClient()->m_Snap.m_pLocalCharacter &&
 	       GameClient()->m_PredictedWorld.GetCharacterById(GameClient()->m_aLocalIds[0]) && GameClient()->m_PredictedWorld.GetCharacterById(GameClient()->m_aLocalIds[1]);
 }
@@ -27,7 +27,7 @@ void CControls::CompanionCamera(vec2 &Center, float Dt)
 bool CControls::PairFlightInput(CNetObj_PlayerInput &Input, bool Inactive)
 {
 	const int Slot = Inactive ? !g_Config.m_ClDummy : g_Config.m_ClDummy;
-	const bool Wanted = g_Config.m_ClCompanion && g_Config.m_ClCompanionFlight && g_Config.m_ClCompanionTargetMode && Client()->State() == IClient::STATE_ONLINE && Client()->DummyConnected() &&
+	const bool Wanted = !g_Config.m_ClDummyDuel && g_Config.m_ClCompanion && g_Config.m_ClCompanionFlight && g_Config.m_ClCompanionTargetMode && Client()->State() == IClient::STATE_ONLINE && Client()->DummyConnected() &&
 			    GameClient()->m_Snap.m_pLocalCharacter && GameClient()->m_PredictedWorld.GetCharacterById(GameClient()->m_aLocalIds[0]) &&
 			    GameClient()->m_PredictedWorld.GetCharacterById(GameClient()->m_aLocalIds[1]);
 	auto Quiet = [&] {

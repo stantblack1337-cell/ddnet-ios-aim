@@ -1,6 +1,7 @@
 #include "duel_simulation.h"
 
 #include "avoid_helpers.h"
+#include "hammer_helpers.h"
 
 #include <engine/shared/config.h>
 
@@ -10,6 +11,28 @@
 #include <game/mapitems.h>
 namespace Duel
 {
+	int NearestOpponent(CGameWorld &World, int Player, int OtherLocal, float Range)
+	{
+		auto *p = World.GetCharacterById(Player);
+		if(!p || !std::isfinite(Range) || Range <= 0)
+			return -1;
+		int Best = -1;
+		for(int Id = 0; Id < MAX_CLIENTS; ++Id)
+		{
+			if(Id == Player || Id == OtherLocal || !p->CanCollide(Id))
+				continue;
+			auto *e = World.GetCharacterById(Id);
+			if(!e || e->Core()->m_Super || e->Core()->m_Invincible)
+				continue;
+			const float Span = distance(p->Core()->m_Pos, e->Core()->m_Pos);
+			if(std::isfinite(Span) && Span < Range)
+			{
+				Range = Span;
+				Best = Id;
+			}
+		}
+		return Best;
+	}
 	bool Hazard(CGameWorld &World, int Index, int Team, bool IncludeDeath)
 	{
 		if(Index < 0)
@@ -125,6 +148,17 @@ namespace Duel
 						Input.m_TargetY = static_cast<int>(normalize(Aim).y * 1000);
 					}
 				}
+			bool HammerContact = false;
+			if(auto *pTarget = World.GetCharacterById(Enemy))
+			{
+				Result.m_HookedEnemy |= pLocal->Core()->HookedPlayer() == Enemy;
+				Result.m_ControlledEnemy |= Result.m_HookedEnemy;
+				Result.m_BodyContact |= distance(pLocal->Core()->m_Pos, pTarget->Core()->m_Pos) < CCharacterCore::PhysicalSize() + 2;
+				vec2 HammerDirection;
+				HammerContact = (Input.m_Fire & 1) && pLocal->GetActiveWeapon() == WEAPON_HAMMER && pLocal->GetReloadTimer() == 0 && !pLocal->HammerHitDisabled() && pLocal->CanCollide(Enemy) &&
+						Assist::HammerTarget(pLocal->Core()->m_Pos, pTarget->Core()->m_Pos, Duel::StrikeRange, CCharacterCore::PhysicalSize(), HammerDirection) &&
+						!World.Collision()->IntersectLine(pLocal->Core()->m_Pos, pTarget->Core()->m_Pos, nullptr, nullptr);
+			}
 			pLocal->OnDirectInput(&Input);
 			pLocal->OnPredictedInput(&Input);
 			++World.m_GameTick;
@@ -137,6 +171,9 @@ namespace Duel
 			pLocal = World.GetCharacterById(Local);
 			if(!pLocal || pLocal->m_FreezeTime || pLocal->Core()->m_DeepFrozen || pLocal->Core()->m_LiveFrozen)
 				return Result;
+			Result.m_HookedEnemy |= pLocal->Core()->HookedPlayer() == Enemy;
+			Result.m_HammeredEnemy |= HammerContact && pLocal->GetReloadTimer() > 0;
+			Result.m_ControlledEnemy |= Result.m_HookedEnemy || Result.m_HammeredEnemy;
 			const vec2 Position = pLocal->Core()->m_Pos;
 			if(!std::isfinite(Position.x) || !std::isfinite(Position.y))
 				return {};
@@ -167,6 +204,8 @@ namespace Duel
 
 				if(g_Config.m_ClAutoPvpMotion && !Guarding && !pEnemy->m_FreezeTime && !pEnemy->Core()->m_DeepFrozen && !pEnemy->Core()->m_LiveFrozen)
 					Result.m_Value += Duel::CombatValue(Position, pLocal->Core()->m_Vel, pEnemy->Core()->m_Pos);
+				if(g_Config.m_ClAutoPvpTechnique && Result.m_HookedEnemy && Result.m_HammeredEnemy)
+					Result.m_Value += Duel::HookHammerReward;
 				Result.m_EnemyPosition = pEnemy->Core()->m_Pos;
 				Result.m_EnemyVelocity = pEnemy->Core()->m_Vel;
 				const bool InsideFreeze = Hazard(World, World.Collision()->GetPureMapIndex(pEnemy->Core()->m_Pos), pLocal->Team(), false);

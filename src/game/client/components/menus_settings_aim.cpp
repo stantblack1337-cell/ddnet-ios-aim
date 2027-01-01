@@ -409,10 +409,10 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	}
 	else if(m_AssistTab == 1)
 	{
-		static CButtonContainer s_aMovementPages[3];
-		const char *apMovementPages[] = {Localize("AVOID FREEZE"), Localize("Auto PvP"), Localize("Companion")};
+		static CButtonContainer s_aMovementPages[4];
+		const char *apMovementPages[] = {Localize("AVOID FREEZE"), Localize("Auto PvP"), Localize("Companion"), Localize("Dummy PvP")};
 		CUIRect Sections = MainView;
-		Choices(Sections, &g_Config.m_ClAssistMovementPage, apMovementPages, 3, s_aMovementPages);
+		Choices(Sections, &g_Config.m_ClAssistMovementPage, apMovementPages, 4, s_aMovementPages);
 		Left.y += 42;
 		Right.y += 42;
 		if(g_Config.m_ClAssistMovementPage == 0)
@@ -474,15 +474,18 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Toggle(B, &g_Config.m_ClAutoPvpMap, Localize("Automatic map analysis"));
 			Toggle(B, &g_Config.m_ClAutoPvpTransfer, Localize("Hammer transfer to freeze"));
 			Toggle(B, &g_Config.m_ClAutoPvpMotion, Localize("Active combat movement"));
+			Toggle(B, &g_Config.m_ClAutoPvpTechnique, Localize("Hook and hammer captures"));
 			if(!g_Config.m_ClAutoPvpFullControl)
 				Slider(B, &g_Config.m_ClAutoPvpManualPause, Localize("Manual pause (ms)"), 200, 2000, " ms");
 			Hint(B, g_Config.m_ClAutoPvpFullControl ? Localize("PVP returns control to you.") : Localize("Manual actions pause the bot."));
 			Hint(B, Localize("PVP button toggles the bot."));
 		}
-		else
+		else if(g_Config.m_ClAssistMovementPage == 2)
 		{
 			auto A = Card(Left, Localize("Companion"), 312.0f);
+			const bool WasCompanion = g_Config.m_ClCompanion != 0;
 			Function(A, &g_Config.m_ClCompanion, Localize("Companion bot"), Localize("Tee and dummy travel to your marked point"));
+			if(!WasCompanion && g_Config.m_ClCompanion) g_Config.m_ClDummyDuel = 0;
 			Slider(A, &g_Config.m_ClCompanionDistance, Localize("Formation distance"), 32, 160);
 			Slider(A, &g_Config.m_ClCompanionPrediction, Localize("Prediction (ms)", "SILT"), 80, 400, " ms");
 			Slider(A, &g_Config.m_ClCompanionFlightReserve, Localize("Lift reserve above freeze"), 16, 160);
@@ -519,6 +522,32 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Hint(B, g_Config.m_ClCompanionFreezeTransit && g_Config.m_ClCompanionFlight ? Localize("Crossings require a verified unfrozen exit.") : Localize("Both tees are checked for freeze risk."));
 			Hint(B, Localize("Joint flight controls both tees."));
 			Hint(B, Localize("Disable to restore camera and controls."));
+		}
+		else
+		{
+			auto A = Card(Left, Localize("Dummy PvP"), 312.0f);
+			const bool WasDummyDuel = g_Config.m_ClDummyDuel != 0;
+			Function(A, &g_Config.m_ClDummyDuel, Localize("Autonomous dummy"), Localize("Pursue the nearest opponent independently"));
+			if(!WasDummyDuel && g_Config.m_ClDummyDuel)
+			{
+				g_Config.m_ClCompanion = 0;
+				g_Config.m_ClAutoPvp = 0;
+			}
+			static CButtonContainer s_ConnectDummy;
+			const char *apConnect[] = {Localize("Connect dummy")};
+			int Connect = -1;
+			if(Choices(A, &Connect, apConnect, 1, &s_ConnectDummy) && Client()->State() == IClient::STATE_ONLINE && !Client()->DummyConnected() && !Client()->DummyConnecting())
+				Client()->DummyConnect();
+			Hint(A, Client()->DummyConnected() ? Localize("Dummy connected.") : Client()->DummyConnecting() ? Localize("Dummy connecting...") :
+															  Localize("Connect to a server first."));
+			Slider(A, &g_Config.m_ClDummyDuelRange, Localize("Opponent search"), 200, 12000);
+			Hint(A, Localize("Your active tee remains under manual control."));
+			NextColumn();
+			auto B = Card(Right, Localize("DUMMY MOVEMENT"), 312.0f);
+			Toggle(B, &g_Config.m_ClDummyDuelTransit, Localize("Verified solo freeze crossing"));
+			Hint(B, Localize("No verified exit: seek a safe route."));
+			Hint(B, Localize("Uses the shared PvP hook and hammer settings."));
+			Hint(B, Localize("The server must allow dummy connections."));
 		}
 	}
 	else if(m_AssistTab == 2)

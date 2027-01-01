@@ -32,6 +32,9 @@ CControls::CControls()
 
 void CControls::OnReset()
 {
+	m_DummyDuelOwned = false;
+	m_DummyTransit.m_Valid = false;
+	m_DummyTransitTick = m_DummyTransitScan = m_DummyTransitId = m_DummyTransitTarget = -1;
 	m_CompanionOwned = false;
 	m_FlightView.Reset();
 	m_PairTick = -1;
@@ -373,7 +376,7 @@ int CControls::SnapInput(int *pData)
 		}
 
 		// dummy copy moves
-		if(g_Config.m_ClDummyCopyMoves && !g_Config.m_ClCompanion)
+		if(g_Config.m_ClDummyCopyMoves && !g_Config.m_ClCompanion && !g_Config.m_ClDummyDuel)
 		{
 			CNetObj_PlayerInput *pDummyInput = &GameClient()->m_DummyInput;
 
@@ -398,7 +401,7 @@ int CControls::SnapInput(int *pData)
 			m_aInputData[!g_Config.m_ClDummy] = *pDummyInput;
 		}
 
-		if(g_Config.m_ClDummyControl && !g_Config.m_ClCompanion)
+		if(g_Config.m_ClDummyControl && !g_Config.m_ClCompanion && !g_Config.m_ClDummyDuel)
 		{
 			CNetObj_PlayerInput *pDummyInput = &GameClient()->m_DummyInput;
 			pDummyInput->m_Jump = g_Config.m_ClDummyJump;

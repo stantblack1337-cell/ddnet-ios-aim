@@ -169,6 +169,7 @@ namespace Duel
 	constexpr float PositionWeight = 0.35f;
 	constexpr int BrakeStartTicks = 3;
 	constexpr float AttackReward = 12.0f;
+	constexpr float HookHammerReward = 24.0f;
 	constexpr float JumpCost = 5.0f;
 	constexpr float HookCost = 1.0f;
 	constexpr float SteeringCost = 1.0f;
@@ -183,7 +184,13 @@ namespace Duel
 		vec2 m_EnemyPosition{}, m_EnemyVelocity{};
 		int m_OtherCaptures = 0;
 		vec2 m_LocalPosition{}, m_LocalVelocity{};
+		bool m_ControlledEnemy = false, m_BodyContact = false;
+		bool m_HookedEnemy = false, m_HammeredEnemy = false;
 	};
+	inline bool TechniqueAccepted(const COutcome &Outcome, bool Enabled)
+	{
+		return !Enabled || !Outcome.m_FrozeEnemy || !Outcome.m_BodyContact || Outcome.m_ControlledEnemy;
+	}
 	inline bool Better(COutcome Candidate, COutcome Best)
 	{
 		if(Candidate.m_SafeTicks != Best.m_SafeTicks)

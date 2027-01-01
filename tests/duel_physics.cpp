@@ -526,11 +526,69 @@ int main()
 		assert(arena.m_World.GetCharacterById(0)->Core()->m_Pos == vec2(700, 945));
 		std::puts("combat_mobility_physics=passed");
 	}
+
+	{
+		CFixture Solo({600, 945}, {820, 480});
+		for(int Y = 18; Y < 23; ++Y)
+			for(int X = 24; X < 40; ++X)
+				Solo.m_Map.m_Tiles[Y * CFixtureMap::W + X].m_Index = TILE_FREEZE;
+		for(int X = 24; X < 40; ++X)
+			Solo.m_Map.m_Tiles[23 * CFixtureMap::W + X].m_Index = TILE_UNFREEZE;
+		const vec2 MainStart = Solo.m_World.GetCharacterById(0)->Core()->m_Pos;
+		auto Plan = FreezeTransit::FindSolo(Solo.m_World, 1, {}, vec2(820, 880), true);
+		std::printf("solo_dummy_freeze valid=%d ticks=%d\n", Plan.m_Valid, Plan.m_Count);
+		assert(Plan.m_Valid && Plan.m_Count > 0 && Plan.m_Count < 100);
+		assert(Solo.m_World.GetCharacterById(0)->Core()->m_Pos == MainStart);
+		for(int K = 0; K < Plan.m_Count; ++K)
+		{
+			auto *P = Solo.m_World.GetCharacterById(1);
+			assert(distance(P->Core()->m_Pos, Plan.m_Positions[K]) < 1);
+			P->OnDirectInput(&Plan.m_Inputs[K]);
+			P->OnPredictedInput(&Plan.m_Inputs[K]);
+			++Solo.m_World.m_GameTick;
+			Solo.m_World.Tick();
+		}
+		assert(Solo.m_World.GetCharacterById(1)->Core()->m_Pos.y > 749 && Solo.m_World.GetCharacterById(1)->m_FreezeTime == 0);
+		assert(!Solo.m_World.GetCharacterById(0)->m_FreezeTime);
+		CFixture FatalBand({600, 945}, {820, 480});
+		for(int Y = 18; Y < 23; ++Y)
+			for(int X = 24; X < 40; ++X)
+				FatalBand.m_Map.m_Tiles[Y * CFixtureMap::W + X].m_Index = TILE_DEATH;
+		assert(!FreezeTransit::FindSolo(FatalBand.m_World, 1, {}, vec2(820, 880), true).m_Valid);
+		CFixture LockedBand({600, 945}, {820, 480});
+		for(int Y = 18; Y < 30; ++Y)
+			for(int X = 24; X < 40; ++X)
+				LockedBand.m_Map.m_Tiles[Y * CFixtureMap::W + X].m_Index = TILE_FREEZE;
+		assert(!FreezeTransit::FindSolo(LockedBand.m_World, 1, {}, vec2(820, 945), false).m_Valid);
+		assert(!FreezeTransit::FindSolo(Solo.m_World, -1, {}, vec2(820, 880), true).m_Valid);
+		std::puts("dummy_duel_physics=passed");
+	}
+
+ {
+  CFixture Targets({700,945},{740,945});
+  for(int Id : {2,3})
+  {
+   CNetObj_Character Snapshot{};Snapshot.m_Tick=1000;Snapshot.m_X=Id==2 ? 1100 : 900;Snapshot.m_Y=945;
+   Snapshot.m_HookedPlayer=-1;Snapshot.m_HookState=HOOK_IDLE;Snapshot.m_Weapon=WEAPON_HAMMER;Snapshot.m_AmmoCount=-1;
+   Targets.m_World.NetCharAdd(Id,&Snapshot,nullptr,0,false);
+  }
+  assert(Duel::NearestOpponent(Targets.m_World,1,0,4000)==3);
+  assert(Duel::NearestOpponent(Targets.m_World,0,1,4000)==3);
+  assert(Duel::NearestOpponent(Targets.m_World,1,0,100)==-1);
+  Targets.m_World.GetCharacterById(3)->m_FreezeTime=100;
+  assert(Duel::NearestOpponent(Targets.m_World,1,0,4000)==3);
+ }
 	CFixture single(vec2(1220, 945), vec2(920, 945));
 	CNetObj_PlayerInput one{};
 	one.m_TargetX = -1000;
 	one.m_Hook = 1;
 	auto pull = Duel::Simulate(single.m_World, 0, 1, one, vec2(1220, 945), true, vec2(1008, 960), 32, {}, true, true, false, threats);
+	assert(pull.m_HookedEnemy);
+	assert(Duel::NearestOpponent(single.m_World, 0, -1, 800) == 1);
+	assert(Duel::NearestOpponent(single.m_World, 0, 1, 800) == -1);
+	assert(Duel::NearestOpponent(single.m_World, 1, -1, 800) == 0);
+	assert(Duel::NearestOpponent(single.m_World, -1, -1, 800) == -1);
+	assert(pull.m_ControlledEnemy && Duel::TechniqueAccepted(pull, true));
 	assert(pull.m_SafeTicks == 32 && pull.m_EndsInsideFreeze && pull.m_ContainedTicks >= 4);
 	auto missed = one;
 	missed.m_TargetX = 1000;
@@ -546,6 +604,21 @@ int main()
 	auto hammer = Duel::Simulate(launch.m_World, 0, 1, hit, vec2(860, 945), true, vec2(1008, 960), 32, {}, true, true, false, threats);
 	std::printf("hammer_inside=%d hammer_safe=%d hammer_held=%d\n", hammer.m_EndsInsideFreeze, hammer.m_SafeTicks, hammer.m_ContainedTicks);
 	assert(hammer.m_SafeTicks == 32 && hammer.m_EndsInsideFreeze && hammer.m_ContainedTicks >= 4);
+	assert(hammer.m_ControlledEnemy && Duel::TechniqueAccepted(hammer, true));
+	CFixture Combo({860, 945}, {916, 945}, {14, 0});
+	Combo.Attach();
+	auto HookHit = hit;
+	HookHit.m_Hook = 1;
+	bool ComboFound = false;
+	for(const auto Timing : Duel::HookTimings)
+	{
+		const auto Combination = Duel::Simulate(Combo.m_World, 0, 1, HookHit, {860, 945}, true, {1008, 960}, 32, Timing, true, true, false, threats);
+		std::printf("combo release=%d safe=%d hook=%d hammer=%d inside=%d\n", Timing.m_ReleaseAfter, Combination.m_SafeTicks, Combination.m_HookedEnemy, Combination.m_HammeredEnemy, Combination.m_EndsInsideFreeze);
+		ComboFound |= Combination.m_SafeTicks == 32 && Combination.m_HookedEnemy && Combination.m_HammeredEnemy && Combination.m_EndsInsideFreeze;
+	}
+	std::fflush(stdout);
+	assert(ComboFound);
+	std::puts("hook_hammer_capture=passed");
 	CFixture rescue(vec2(930, 850), vec2(1500, 945), vec2(12, 0));
 	for(int y = 1; y < CFixtureMap::H; ++y)
 		for(int x = 1; x < CFixtureMap::W - 1; ++x)

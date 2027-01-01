@@ -134,4 +134,11 @@ int main()
 	assert(DoubleJump.Remaining(106).m_JumpAfter == 1 && DoubleJump.Remaining(107).m_JumpAfter == 0);
 	assert(Duel::CombatValue({0, -48}, {}, {0, 0}) > Duel::CombatValue({0, 0}, {}, {0, 0}));
 	assert(Duel::CombatValue({0, -200}, {}, {0, 0}) < Duel::CombatValue({0, -48}, {}, {0, 0}));
+	Duel::COutcome BodyCapture;
+	BodyCapture.m_FrozeEnemy = true;
+	BodyCapture.m_BodyContact = true;
+	assert(!Duel::TechniqueAccepted(BodyCapture, true));
+	assert(Duel::TechniqueAccepted(BodyCapture, false));
+	BodyCapture.m_ControlledEnemy = true;
+	assert(Duel::TechniqueAccepted(BodyCapture, true));
 }

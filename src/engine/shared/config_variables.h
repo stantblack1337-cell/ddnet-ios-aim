@@ -879,12 +879,16 @@ MACRO_CONFIG_INT(ClHookFxVersion, cl_hook_fx_version, 0, 0, 1, CFGFLAG_CLIENT | 
 MACRO_CONFIG_INT(ClAutoPvp, cl_auto_pvp, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Autonomous local duel controller")
 MACRO_CONFIG_INT(ClAutoPvpRange, cl_auto_pvp_range, 800, 200, 1400, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Opponent acquisition distance")
 MACRO_CONFIG_INT(ClAutoPvpPrediction, cl_auto_pvp_prediction, 280, 80, 400, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Duel planning horizon in milliseconds")
+MACRO_CONFIG_INT(ClDummyDuel, cl_dummy_duel, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Autonomous PvP on the inactive local connection")
+MACRO_CONFIG_INT(ClDummyDuelRange, cl_dummy_duel_range, 4000, 200, 12000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Autonomous dummy opponent search distance")
+MACRO_CONFIG_INT(ClDummyDuelTransit, cl_dummy_duel_transit, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Verify solo dummy freeze crossings before executing them")
+MACRO_CONFIG_INT(ClAutoPvpTechnique, cl_auto_pvp_technique, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Prefer hook and hammer captures over body pushing")
 MACRO_CONFIG_INT(ClAutoPvpMotion, cl_auto_pvp_motion, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Active aerial combat, timed double jumps and wall-hook movement")
 MACRO_CONFIG_INT(ClAutoPvpJump, cl_auto_pvp_jump, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow bot jumps")
 MACRO_CONFIG_INT(ClAutoPvpHook, cl_auto_pvp_hook, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow bot opponent hooks")
 MACRO_CONFIG_INT(ClAutoPvpManualPause, cl_auto_pvp_manual_pause, 700, 200, 2000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Pause bot after manual input in milliseconds")
 MACRO_CONFIG_INT(ClHookFxImpactMode, cl_hook_fx_impact_mode, 6, 0, 9, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Wall impact: 0 theme, 1 shockwave, 2 shards, 3 rune, 4 vortex, 5 lightning, 6 plasma sphere, 7 crystal burst, 8 orbital gate, 9 energy bloom")
-MACRO_CONFIG_INT(ClAssistMovementPage, cl_assist_movement_page, 0, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Movement section: freeze protection or auto duel")
+MACRO_CONFIG_INT(ClAssistMovementPage, cl_assist_movement_page, 0, 0, 3, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Movement section: freeze protection or auto duel")
 
 MACRO_CONFIG_INT(ClAutoPvpFullControl, cl_auto_pvp_full_control, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Bot owns movement, hook and attack until PVP is toggled off")
 

@@ -3760,3 +3760,48 @@ Energy bloom
 
 Active combat movement
 == Активное движение в бою
+
+Dummy PvP
+== Дамми PvP
+
+Autonomous dummy
+== Самостоятельный дамми
+
+Pursue the nearest opponent independently
+== Сам преследует ближайшего соперника
+
+Dummy connected.
+== Дамми подключён.
+
+Dummy connecting...
+== Дамми подключается…
+
+Your active tee remains under manual control.
+== Активным персонажем управляешь ты.
+
+DUMMY MOVEMENT
+== ДВИЖЕНИЕ ДАММИ
+
+Verified solo freeze crossing
+== Проверенный проход фриза дамми
+
+No verified exit: seek a safe route.
+== Нет проверенного выхода — ищет обход.
+
+Uses the shared PvP hook and hammer settings.
+== Использует общие настройки хука и молотка PvP.
+
+The server must allow dummy connections.
+== Сервер должен разрешать подключение дамми.
+
+Hook and hammer captures
+== Захват хуком и молотком
+
+Connect dummy
+== Подключить дамми
+
+Connect to a server first.
+== Сначала подключись к серверу.
+
+Opponent search
+== Поиск соперника

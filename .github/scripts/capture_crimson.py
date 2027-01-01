@@ -199,11 +199,30 @@ try:
     click(1285, 492)
     assert query_int('cl_auto_pvp_motion') == 1
     capture('combat-mobility-settings', [])
+    assert query_int('cl_auto_pvp_technique') == 1
+    click(1285, 527)
+    assert query_int('cl_auto_pvp_technique') == 0
+    click(1285, 527)
+    assert query_int('cl_auto_pvp_technique') == 1
+    capture('hook-hammer-settings', [])
     capture('auto-duel-enabled', [])
     command('cl_auto_pvp 0')
-    capture('companion-settings', ['cl_companion 0', 'cl_companion_target_mode 1', 'cl_assist_movement_page 2'])
+    capture('dummy-duel-settings', ['cl_dummy_duel 0', 'cl_assist_movement_page 3'])
+    click(850, 294)
+    assert query_int('cl_dummy_duel') == 1
+    assert query_int('cl_auto_pvp') == 0
+    assert query_int('cl_companion') == 0
+    click(1285, 284)
+    assert query_int('cl_dummy_duel_transit') == 0
+    click(1285, 284)
+    assert query_int('cl_dummy_duel_transit') == 1
+    capture('dummy-duel-enabled', [])
+    click(850, 294)
+    assert query_int('cl_dummy_duel') == 0
+    capture('companion-settings', ['cl_companion 0', 'cl_dummy_duel 1', 'cl_companion_target_mode 1', 'cl_assist_movement_page 2'])
     click(850, 294)
     assert query_int('cl_companion') == 1
+    assert query_int('cl_dummy_duel') == 0
     assert query_int('cl_auto_pvp') == 0
     assert query_int('cl_companion_target_mode') == 1
     click(1285, 284)
@@ -276,7 +295,7 @@ try:
     assert query_int('cl_avoid_freeze_profile') == 1
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'volumetric_impact_mouse_input': True, 'combat_mobility_mouse_input': True, 'auto_duel_mouse_input': True, 'full_control_mouse_input': True, 'containment_mouse_input': True, 'map_analysis_mouse_input': True, 'transfer_mouse_input': True, 'laser_rescue_mouse_input': True, 'companion_mouse_input': True, 'pair_flight_mouse_input': True, 'hover_tuning_mouse_input': True, 'freeze_crossing_mouse_input': True, 'fast_pair_route_mouse_input': True, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'volumetric_impact_mouse_input': True, 'combat_mobility_mouse_input': True, 'dummy_duel_mouse_input': True, 'hook_hammer_mouse_input': True, 'auto_duel_mouse_input': True, 'full_control_mouse_input': True, 'containment_mouse_input': True, 'map_analysis_mouse_input': True, 'transfer_mouse_input': True, 'laser_rescue_mouse_input': True, 'companion_mouse_input': True, 'pair_flight_mouse_input': True, 'hover_tuning_mouse_input': True, 'freeze_crossing_mouse_input': True, 'fast_pair_route_mouse_input': True, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()

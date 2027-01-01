@@ -38,12 +38,14 @@ void CControls::SetCompanionTarget()
 	m_PairHolding = false;
 	ResetFreezeTransit();
 	m_CompanionRoute = {};
+	g_Config.m_ClDummyDuel = 0;
 	g_Config.m_ClCompanion = 1;
 	g_Config.m_ClCompanionTargetMode = 1;
 }
 
 bool CControls::CompanionInput(CNetObj_PlayerInput &Input)
 {
+	if(DummyDuelInput(Input)) return true;
 	if(PairFlightInput(Input, true))
 		return true;
 	const int Slot = !g_Config.m_ClDummy;

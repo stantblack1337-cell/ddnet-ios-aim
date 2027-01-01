@@ -100,7 +100,11 @@ private:
 	int m_CompanionTick = -1, m_CompanionHelper = -1, m_CompanionLeader = -1, m_CompanionStatus = 0;
 	unsigned m_CompanionSettings = 0;
 	bool m_CompanionOwned = false;
-	bool ApplyAutoDuel();
+	bool ApplyAutoDuel(int Slot = -1);
+	bool DummyDuelInput(CNetObj_PlayerInput &Input);
+	bool m_DummyDuelOwned = false;
+	FreezeTransit::CSoloPlan m_DummyTransit;
+	int m_DummyTransitTick = -1, m_DummyTransitScan = -1, m_DummyTransitId = -1, m_DummyTransitTarget = -1;
 	void UpdateDuelArena();
 	vec2 DuelWaypoint(vec2 Origin, vec2 Goal, int Dummy, int Tick, int HookReach);
 	Duel::CArena m_DuelArena;

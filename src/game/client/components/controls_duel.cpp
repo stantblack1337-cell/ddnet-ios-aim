@@ -97,7 +97,7 @@ namespace
 
 void CControls::UpdateDuelArena()
 {
-	if(!g_Config.m_ClAutoPvpMap && !(g_Config.m_ClCompanion && g_Config.m_ClCompanionTargetMode))
+	if(!g_Config.m_ClAutoPvpMap && !g_Config.m_ClDummyDuel && !(g_Config.m_ClCompanion && g_Config.m_ClCompanionTargetMode))
 	{
 		if(m_DuelArena.Stage() != Duel::CArena::EStage::EMPTY)
 			m_DuelArena.Reset();
@@ -105,7 +105,7 @@ void CControls::UpdateDuelArena()
 		return;
 	}
 	auto *pGame = GameClient();
-	if(Client()->State() != IClient::STATE_ONLINE || !pGame->m_Snap.m_pLocalCharacter)
+	if(Client()->State() != IClient::STATE_ONLINE || (!pGame->m_Snap.m_pLocalCharacter && !g_Config.m_ClDummyDuel))
 		return;
 	auto &World = pGame->m_PredictedWorld;
 	auto *pCollision = World.Collision();
@@ -115,7 +115,9 @@ void CControls::UpdateDuelArena()
 	if(Tick == m_ArenaScanTick)
 		return;
 	m_ArenaScanTick = Tick;
-	const int Local = pGame->m_Snap.m_LocalClientId;
+	int Local = pGame->m_aLocalIds[g_Config.m_ClDummy];
+	if(!World.GetCharacterById(Local) && g_Config.m_ClDummyDuel)
+		Local = pGame->m_aLocalIds[!g_Config.m_ClDummy];
 	auto *pLocal = World.GetCharacterById(Local);
 	if(!pLocal)
 		return;
@@ -198,10 +200,12 @@ vec2 CControls::DuelWaypoint(vec2 Origin, vec2 Goal, int Dummy, int Tick, int Ho
 	return Waypoint;
 }
 
-bool CControls::ApplyAutoDuel()
+bool CControls::ApplyAutoDuel(int Slot)
 {
 	UpdateDuelArena();
-	const int Dummy = g_Config.m_ClDummy;
+	const int Dummy = Slot < 0 ? g_Config.m_ClDummy : Slot;
+	const bool AutonomousDummy = Slot >= 0;
+	const bool FullControl = AutonomousDummy || g_Config.m_ClAutoPvpFullControl;
 	m_aDuelProtect[Dummy] = false;
 	if(!g_Config.m_ClAutoPvpContain)
 		m_aDuelContainment[Dummy].Reset();
@@ -209,9 +213,9 @@ bool CControls::ApplyAutoDuel()
 	auto &Input = m_aInputData[Dummy];
 	const bool ManualWeapon = m_aDuelManualWeapon[Dummy] >= 0 && Input.m_WantedWeapon != m_aDuelManualWeapon[Dummy];
 	m_aDuelManualWeapon[Dummy] = Input.m_WantedWeapon;
-	const int Local = pGame->m_Snap.m_LocalClientId;
-	if(!g_Config.m_ClAutoPvp || Client()->State() != IClient::STATE_ONLINE || Local < 0 || Local >= MAX_CLIENTS ||
-		!pGame->m_Snap.m_pLocalCharacter || pGame->m_Snap.m_SpecInfo.m_Active || pGame->IsWorldPaused())
+	const int Local = pGame->m_aLocalIds[Dummy];
+	if(!(AutonomousDummy ? g_Config.m_ClDummyDuel : g_Config.m_ClAutoPvp) || Client()->State() != IClient::STATE_ONLINE || Local < 0 || Local >= MAX_CLIENTS ||
+		(!AutonomousDummy && (!pGame->m_Snap.m_pLocalCharacter || pGame->m_Snap.m_SpecInfo.m_Active)) || pGame->IsWorldPaused())
 	{
 		m_aDuelTarget[Dummy] = -1;
 		m_aDuelContainment[Dummy].Reset();
@@ -219,14 +223,14 @@ bool CControls::ApplyAutoDuel()
 		return false;
 	}
 	const int Tick = pGame->m_PredictedWorld.m_GameTick;
-	if(!g_Config.m_ClAutoPvpFullControl && (Input.m_Direction || Input.m_Jump || Input.m_Hook || (Input.m_Fire & 1) ||
-						       ManualWeapon || Input.m_NextWeapon != m_aLastData[Dummy].m_NextWeapon || Input.m_PrevWeapon != m_aLastData[Dummy].m_PrevWeapon))
+	if(!FullControl && (Input.m_Direction || Input.m_Jump || Input.m_Hook || (Input.m_Fire & 1) ||
+				   ManualWeapon || Input.m_NextWeapon != m_aLastData[Dummy].m_NextWeapon || Input.m_PrevWeapon != m_aLastData[Dummy].m_PrevWeapon))
 	{
 		m_aDuelResume[Dummy] = Tick + g_Config.m_ClAutoPvpManualPause * SERVER_TICK_SPEED / 1000;
 		m_aDuelTick[Dummy] = -1;
 		return false;
 	}
-	if(!g_Config.m_ClAutoPvpFullControl && Tick < m_aDuelResume[Dummy])
+	if(!FullControl && Tick < m_aDuelResume[Dummy])
 		return false;
 	auto *pLocal = pGame->m_PredictedWorld.GetCharacterById(Local);
 	if(!pLocal || pLocal->m_FreezeTime || pLocal->Core()->m_DeepFrozen || pLocal->Core()->m_LiveFrozen)
@@ -238,7 +242,7 @@ bool CControls::ApplyAutoDuel()
 				if(++EntityCount > Duel::MaxEntities)
 					return false;
 	const bool HammerReady = pLocal->GetWeaponGot(WEAPON_HAMMER) && pLocal->GetWeaponAmmo(WEAPON_HAMMER) != 0 && !pLocal->HammerHitDisabled();
-	if(g_Config.m_ClAutoPvpFullControl && HammerReady)
+	if(FullControl)
 		Input.m_WantedWeapon = WEAPON_HAMMER + 1;
 	const vec2 Origin = pLocal->Core()->m_Pos;
 	if(!std::isfinite(Origin.x) || !std::isfinite(Origin.y))
@@ -250,7 +254,7 @@ bool CControls::ApplyAutoDuel()
 	bool UnderPressure = false;
 	for(int Id = 0; Id < MAX_CLIENTS; ++Id)
 	{
-		if(Id == Local || Id == pGame->m_aLocalIds[!Dummy] || pGame->IsOtherTeam(Id) || !pLocal->CanCollide(Id))
+		if(Id == Local || Id == pGame->m_aLocalIds[!Dummy] || !pLocal->CanCollide(Id))
 			continue;
 		auto *pOther = pGame->m_PredictedWorld.GetCharacterById(Id);
 		if(!pOther || pOther->m_FreezeTime || pOther->Core()->m_DeepFrozen || pOther->Core()->m_LiveFrozen)
@@ -276,7 +280,7 @@ bool CControls::ApplyAutoDuel()
 	float BestDistance = g_Config.m_ClAutoPvpRange * Duel::OccludedTargetPenalty;
 	for(int Id = 0; Id < MAX_CLIENTS; ++Id)
 	{
-		if(Id == Local || Id == pGame->m_aLocalIds[!Dummy] || !pGame->m_Snap.m_aCharacters[Id].m_Active || pGame->IsOtherTeam(Id) || !pLocal->CanCollide(Id))
+		if(Id == Local || Id == pGame->m_aLocalIds[!Dummy] || !pGame->m_Snap.m_aCharacters[Id].m_Active || !pLocal->CanCollide(Id))
 			continue;
 		auto *pOther = pGame->m_PredictedWorld.GetCharacterById(Id);
 		if(!pOther || pOther->Core()->m_Super || pOther->Core()->m_Invincible)
@@ -286,13 +290,15 @@ bool CControls::ApplyAutoDuel()
 			continue;
 		const bool Occluded = pGame->Collision()->IntersectLine(Origin, pOther->Core()->m_Pos, nullptr, nullptr) != 0;
 		const bool FrozenTarget = pOther->m_FreezeTime || pOther->Core()->m_DeepFrozen || pOther->Core()->m_LiveFrozen;
-		const float Score = Duel::TargetScore(Distance, FrozenTarget && g_Config.m_ClAutoPvpContain, Id == m_aDuelTarget[Dummy], UnderPressure, pOther->Core()->HookedPlayer() == Local) * (Occluded ? Duel::OccludedTargetPenalty : 1.0f);
+		const float Score = AutonomousDummy ? Distance : Duel::TargetScore(Distance, FrozenTarget && g_Config.m_ClAutoPvpContain, Id == m_aDuelTarget[Dummy], UnderPressure, pOther->Core()->HookedPlayer() == Local) * (Occluded ? Duel::OccludedTargetPenalty : 1.0f);
 		if(Score < BestDistance)
 		{
 			BestDistance = Score;
 			Enemy = Id;
 		}
 	}
+	if(AutonomousDummy)
+		Enemy = Duel::NearestOpponent(pGame->m_PredictedWorld, Local, pGame->m_aLocalIds[!Dummy], g_Config.m_ClDummyDuelRange);
 	m_aDuelTarget[Dummy] = Enemy;
 	if(Enemy < 0)
 	{
@@ -356,8 +362,8 @@ bool CControls::ApplyAutoDuel()
 	const bool Protected = g_Config.m_ClAutoPvpContain && Containment.Protect(Tick, Frozen, InsideFreeze || ImpendingFreeze);
 	m_aDuelProtect[Dummy] = Protected;
 	const bool PushingFrozen = Frozen && !InsideFreeze && !ImpendingFreeze && HasTrap && g_Config.m_ClAutoPvpMap;
-	vec2 Goal = Duel::Stance(Origin, EnemyPos, HasTrap, Trap, PushingFrozen ? Duel::FrozenPushSpacing : Frozen ? Duel::FrozenStandOff :
-														     Duel::StandOff);
+	vec2 Goal = Duel::Stance(Origin, EnemyPos, HasTrap, Trap, PushingFrozen ? (g_Config.m_ClAutoPvpTechnique ? Duel::FrozenStandOff : Duel::FrozenPushSpacing) : Frozen ? Duel::FrozenStandOff :
+																					      Duel::StandOff);
 	bool Guarding = false;
 	if(Protected && HasTrap && !PushingFrozen && !UnderPressure)
 	{
@@ -453,6 +459,8 @@ bool CControls::ApplyAutoDuel()
 				Attack.m_Fire = (Attack.m_Fire + ((Attack.m_Fire & 1) ? 2 : 1)) & INPUT_STATE_MASK;
 				auto AttackOutcome = Simulate(pGame->m_PredictedWorld, Local, Enemy, Attack, Goal, HasTrap, Trap, Ticks, Sequence.Remaining(Tick), g_Config.m_ClAutoPvpContain || TransferStrike, Guarding || Routing || PullAcross, TransferStrike, Threats);
 				AttackOutcome.m_Value += Duel::AttackReward;
+				if(!Duel::TechniqueAccepted(AttackOutcome, g_Config.m_ClAutoPvpTechnique != 0))
+					AttackOutcome.m_SafeTicks = -1;
 				if((!TransferStrike || Duel::TransferStrikeAccepted(AttackOutcome, Ticks)) && Duel::Better(AttackOutcome, Outcome))
 				{
 					Outcome = AttackOutcome;
@@ -460,7 +468,7 @@ bool CControls::ApplyAutoDuel()
 					StrikeNow = true;
 				}
 			}
-			if(Outcome.m_SafeTicks == Ticks)
+			if(Duel::TechniqueAccepted(Outcome, g_Config.m_ClAutoPvpTechnique != 0) && Outcome.m_SafeTicks == Ticks)
 			{
 				Best = Outcome;
 				BestInput = Candidate;
@@ -502,7 +510,7 @@ bool CControls::ApplyAutoDuel()
 				if(Shot)
 					Candidate.m_Fire = (Candidate.m_Fire + ((Candidate.m_Fire & 1) ? 2 : 1)) & INPUT_STATE_MASK;
 				auto Outcome = Simulate(pGame->m_PredictedWorld, Local, Enemy, Candidate, Goal, HasTrap, Trap, Ticks, Pattern, g_Config.m_ClAutoPvpContain || (TransferStrike && Shot), Guarding || Routing || PullAcross, TransferStrike && Shot, Threats);
-				if(TransferStrike && Shot && !Duel::TransferStrikeAccepted(Outcome, Ticks))
+				if(!Duel::TechniqueAccepted(Outcome, g_Config.m_ClAutoPvpTechnique != 0) || (TransferStrike && Shot && !Duel::TransferStrikeAccepted(Outcome, Ticks)))
 					continue;
 				Outcome.m_ActionPriority = !HasTrap && Shot && GoodStrike ? 2 : 0;
 				Outcome.m_Value += Shot * Duel::AttackReward;
@@ -561,12 +569,12 @@ bool CControls::ApplyAutoDuel()
 						Pattern.m_RehookAfter = 1;
 					}
 					auto Outcome = Simulate(pGame->m_PredictedWorld, Local, Enemy, Candidate, Goal, HasTrap, Trap, Ticks, Pattern, g_Config.m_ClAutoPvpContain || (TransferStrike && Elite.m_Strike), Guarding || Routing || PullAcross, TransferStrike && Elite.m_Strike, Threats);
-					if(TransferStrike && Elite.m_Strike && !Duel::TransferStrikeAccepted(Outcome, Ticks))
+					if(!Duel::TechniqueAccepted(Outcome, g_Config.m_ClAutoPvpTechnique != 0) || (TransferStrike && Elite.m_Strike && !Duel::TransferStrikeAccepted(Outcome, Ticks)))
 						continue;
 					Outcome.m_ActionPriority = !HasTrap && Elite.m_Strike && GoodStrike ? 2 : 0;
 					Outcome.m_Value += Elite.m_Strike * Duel::AttackReward;
 					Outcome.m_Value -= Candidate.m_Jump * Duel::JumpCost + Candidate.m_Hook * Duel::HookCost + (Candidate.m_Direction != m_aLastData[Dummy].m_Direction ? Duel::SteeringCost : 0.0f);
-					if(Duel::Better(Outcome, Best))
+					if(Duel::TechniqueAccepted(Outcome, g_Config.m_ClAutoPvpTechnique != 0) && Duel::Better(Outcome, Best))
 					{
 						Best = Outcome;
 						BestInput = Candidate;
@@ -594,7 +602,7 @@ bool CControls::ApplyAutoDuel()
 					Candidate.m_Jump = Jump;
 					Candidate.m_Hook = 0;
 					const auto Outcome = Simulate(pGame->m_PredictedWorld, Local, Enemy, Candidate, EscapeGoal, HasTrap, Trap, Ticks, {}, g_Config.m_ClAutoPvpContain != 0, true, false, Observed);
-					if(Duel::Better(Outcome, Best))
+					if(Duel::TechniqueAccepted(Outcome, g_Config.m_ClAutoPvpTechnique != 0) && Duel::Better(Outcome, Best))
 					{
 						Best = Outcome;
 						BestInput = Candidate;
@@ -652,5 +660,86 @@ bool CControls::ApplyAutoDuel()
 		m_aDuelFireTick[Dummy] = Tick;
 	}
 	m_aAimTarget[Dummy] = Enemy;
+	return true;
+}
+
+bool CControls::DummyDuelInput(CNetObj_PlayerInput &Input)
+{
+	const int Slot = !g_Config.m_ClDummy;
+	auto Quiet = [&] {
+		Input.m_Direction = Input.m_Jump = Input.m_Hook = 0;
+		Input.m_WantedWeapon = Input.m_NextWeapon = Input.m_PrevWeapon = 0;
+		Input.m_Fire = (Input.m_Fire + (Input.m_Fire & 1)) & INPUT_STATE_MASK;
+	};
+	if(!g_Config.m_ClDummyDuel || Client()->State() != IClient::STATE_ONLINE)
+	{
+		if(!m_DummyDuelOwned)
+			return false;
+		Quiet();
+		m_DummyDuelOwned = false;
+		m_DummyTransit.m_Valid = false;
+		m_aDuelSequence[Slot] = {};
+		m_aDuelTick[Slot] = -1;
+		m_aInputData[Slot] = Input;
+		m_aLastData[Slot] = Input;
+		return true;
+	}
+	m_DummyDuelOwned = true;
+	auto &World = GameClient()->m_PredictedWorld;
+	const int Id = GameClient()->m_aLocalIds[Slot];
+	auto *p = World.GetCharacterById(Id);
+	if(!Client()->DummyConnected() || !p || GameClient()->m_Menus.IsActive() || GameClient()->m_Chat.IsActive() || GameClient()->IsWorldPaused())
+	{
+		Quiet();
+		m_DummyTransit.m_Valid = false;
+		m_DummyTransitScan = -1;
+		m_aInputData[Slot] = Input;
+		m_aLastData[Slot] = Input;
+		return true;
+	}
+	const int Tick = World.m_GameTick;
+	const int Enemy = Duel::NearestOpponent(World, Id, GameClient()->m_aLocalIds[!Slot], g_Config.m_ClDummyDuelRange);
+	const float Best = Enemy >= 0 ? distance(p->Core()->m_Pos, World.GetCharacterById(Enemy)->Core()->m_Pos) : 0;
+	if(m_DummyTransitId != Id || m_DummyTransitTarget != Enemy || !g_Config.m_ClDummyDuelTransit)
+	{
+		m_DummyTransit.m_Valid = false;
+		m_DummyTransitScan = -1;
+		m_DummyTransitId = Id;
+		m_DummyTransitTarget = Enemy;
+	}
+	if(m_DummyTransit.m_Valid)
+	{
+		const int Offset = Tick - m_DummyTransitTick;
+		if(Offset < 0 || Offset >= m_DummyTransit.m_Count || distance(p->Core()->m_Pos, m_DummyTransit.m_Positions[Offset]) > 24 ||
+			(p->m_FreezeTime > 0) != m_DummyTransit.m_Frozen[Offset] || p->Core()->m_DeepFrozen || p->Core()->m_LiveFrozen)
+			m_DummyTransit.m_Valid = false;
+	}
+	if(g_Config.m_ClDummyDuelTransit && Enemy >= 0 && !m_DummyTransit.m_Valid && (Best > 160 || p->m_FreezeTime > 0) &&
+		(m_DummyTransitScan < 0 || Tick < m_DummyTransitScan || Tick - m_DummyTransitScan >= 25))
+	{
+		const vec2 Goal = World.GetCharacterById(Enemy)->Core()->m_Pos;
+		vec2 HazardPoint;
+		if(p->m_FreezeTime > 0 || FreezeAlong(World, p->Core()->m_Pos, p->Core()->m_Pos + normalize(Goal - p->Core()->m_Pos) * std::min(Best, 192.0f), p->Team(), HazardPoint))
+		{
+			m_DummyTransit = FreezeTransit::FindSolo(World, Id, Input, Goal, g_Config.m_ClAutoPvpJump != 0);
+			m_DummyTransitTick = Tick;
+		}
+		m_DummyTransitScan = Tick;
+	}
+	if(m_DummyTransit.m_Valid)
+		Input = m_DummyTransit.m_Inputs[Tick - m_DummyTransitTick];
+	else
+	{
+		Quiet();
+		Input.m_PlayerFlags = PLAYERFLAG_PLAYING;
+		m_aHammerFire[Slot].Rebase(0, Input.m_Fire, false, INPUT_STATE_MASK);
+		m_aHammerFire[Slot].Begin(0, INPUT_STATE_MASK);
+		Input.m_Fire = m_aHammerFire[Slot].Counter();
+		m_aInputData[Slot] = Input;
+		ApplyAutoDuel(Slot);
+		Input = m_aInputData[Slot];
+	}
+	m_aInputData[Slot] = Input;
+	m_aLastData[Slot] = Input;
 	return true;
 }

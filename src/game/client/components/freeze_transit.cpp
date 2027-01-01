@@ -210,3 +210,74 @@ namespace FreezeTransit
 		return Best;
 	}
 }
+
+namespace FreezeTransit
+{
+	CSoloPlan FindSolo(CGameWorld &Source, int Player, CNetObj_PlayerInput Previous, vec2 Goal, bool Jump)
+	{
+		CSoloPlan Best;
+		auto *pInitial = Source.GetCharacterById(Player);
+		if(!pInitial || !Source.Collision() || !Bounded(Source) || !std::isfinite(Goal.x) || !std::isfinite(Goal.y))
+			return Best;
+		const vec2 Origin = pInitial->Core()->m_Pos;
+		if(distance(Origin, Goal) < 32 || Fatal(Source, pInitial))
+			return Best;
+		const int Wanted = Goal.x > Origin.x ? 1 : -1;
+		for(int Direction : {Wanted, 0})
+			for(int Hop = 0; Hop <= (Jump ? 1 : 0); ++Hop)
+			{
+				CGameWorld World;
+				World.CopyWorld(&Source, CGameWorld::ECopyMode::MOVEMENT_SIMULATION);
+				World.m_LocalClientId = Player;
+				World.m_WorldConfig.m_PredictTiles = true;
+				World.m_WorldConfig.m_PredictDDRace = true;
+				World.m_WorldConfig.m_PredictFreeze = 1;
+				World.m_WorldConfig.m_PredictWeapons = true;
+				World.m_WorldConfig.m_PredictEvents = false;
+				World.m_PredictedEvents.clear();
+				CSoloPlan Candidate;
+				bool SeenFreeze = pInitial->m_FreezeTime > 0;
+				int Settled = 0;
+				for(int Step = 0; Step < MaxTicks; ++Step)
+				{
+					auto *p = World.GetCharacterById(Player);
+					if(!p || Fatal(World, p))
+						break;
+					auto Input = Previous;
+					Input.m_Direction = Direction;
+					Input.m_Jump = Hop && Step == 0;
+					Input.m_Hook = 0;
+					Input.m_Fire = (Input.m_Fire + (Input.m_Fire & 1)) & INPUT_STATE_MASK;
+					Input.m_WantedWeapon = Input.m_NextWeapon = Input.m_PrevWeapon = 0;
+					const vec2 Delta = Goal - p->Core()->m_Pos;
+					Input.m_TargetX = static_cast<int>(Delta.x);
+					Input.m_TargetY = static_cast<int>(Delta.y);
+					if(!Input.m_TargetX && !Input.m_TargetY)
+						Input.m_TargetY = -1;
+					Input.m_PlayerFlags = PLAYERFLAG_PLAYING;
+					Candidate.m_Inputs[Step] = Input;
+					Candidate.m_Positions[Step] = p->Core()->m_Pos;
+					Candidate.m_Frozen[Step] = p->m_FreezeTime > 0;
+					const vec2 Before = p->Core()->m_Pos;
+					p->OnDirectInput(&Input);
+					p->OnPredictedInput(&Input);
+					++World.m_GameTick;
+					World.Tick();
+					p = World.GetCharacterById(Player);
+					if(!p || !Bounded(World) || Fatal(World, p) || !SweepSafe(World, Before, p))
+						break;
+					SeenFreeze |= p->m_FreezeTime > 0 || Duel::Hazard(World, World.Collision()->GetPureMapIndex(p->Core()->m_Pos), p->Team(), false);
+					Settled = SeenFreeze && Safe(World, p) ? Settled + 1 : 0;
+					if(Settled >= 4 && distance(Origin, Goal) - distance(p->Core()->m_Pos, Goal) > 32)
+					{
+						Candidate.m_Valid = true;
+						Candidate.m_Count = Step + 1;
+						if(!Best.m_Valid || Candidate.m_Count < Best.m_Count)
+							Best = Candidate;
+						break;
+					}
+				}
+			}
+		return Best;
+	}
+}
