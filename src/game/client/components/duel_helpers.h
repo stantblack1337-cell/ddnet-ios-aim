@@ -18,6 +18,7 @@ namespace Duel
 	constexpr float TileSize = 32.0f;
 	constexpr float SafetyPadding = 8.0f;
 	constexpr float StrikeRange = 63.0f;
+	constexpr float HookMuzzleScale = 1.5f;
 	constexpr float HookMinDistance = 48.0f;
 	constexpr float FrozenReward = 1200.0f;
 	constexpr float HazardDistanceWeight = 1.2f;
@@ -51,12 +52,12 @@ namespace Duel
 	{
 		return Allowed && !Retracted && !WrongAttachment;
 	}
-	inline vec2 HookAim(vec2 Origin, vec2 Enemy, vec2 EnemyVelocity, float FireSpeed)
+	inline vec2 HookAim(vec2 Origin, vec2 Enemy, vec2 EnemyVelocity, float FireSpeed, float LaunchOffset = 0.0f)
 	{
 		vec2 Direction;
 		float Flight = 0;
-		if(Aim::Intercept(Enemy - Origin, EnemyVelocity, FireSpeed, 0.0f, 12.0f, 0.0f, Direction, Flight))
-			return Direction * FireSpeed * Flight;
+		if(Aim::Intercept(Enemy - Origin, EnemyVelocity, FireSpeed, 0.0f, 12.0f, LaunchOffset, Direction, Flight))
+			return Enemy + EnemyVelocity * Flight - Origin;
 		return Enemy - Origin;
 	}
 	inline bool MayStrike(bool Frozen, bool HasHazard, vec2 Origin, vec2 Enemy, vec2 Hazard)

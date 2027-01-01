@@ -36,4 +36,10 @@ int main()
 		const float Time = length(Intercept) / 80;
 		assert(distance(Intercept, vec2(200, 0) + Velocity * Time) < 0.02f);
 	}
+	for(vec2 Velocity : {vec2(30, 0), vec2(0, 60), vec2(-20, -30)})
+	{
+		const vec2 Intercept = Duel::HookAim(Origin, vec2(200, 0), Velocity, 80, 42);
+		const float Time = (length(Intercept) - 42) / 80;
+		assert(distance(Intercept, vec2(200, 0) + Velocity * Time) < 0.02f);
+	}
 }
