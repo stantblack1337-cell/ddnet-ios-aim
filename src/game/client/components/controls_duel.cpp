@@ -93,6 +93,8 @@ bool CControls::ApplyAutoDuel()
 	const int Dummy = g_Config.m_ClDummy;
 	auto *pGame = GameClient();
 	auto &Input = m_aInputData[Dummy];
+	const bool ManualWeapon = m_aDuelManualWeapon[Dummy] >= 0 && Input.m_WantedWeapon != m_aDuelManualWeapon[Dummy];
+	m_aDuelManualWeapon[Dummy] = Input.m_WantedWeapon;
 	const int Local = pGame->m_Snap.m_LocalClientId;
 	if(!g_Config.m_ClAutoPvp || Client()->State() != IClient::STATE_ONLINE || Local < 0 || Local >= MAX_CLIENTS ||
 		!pGame->m_Snap.m_pLocalCharacter || pGame->m_Snap.m_SpecInfo.m_Active || pGame->IsWorldPaused())
@@ -103,7 +105,7 @@ bool CControls::ApplyAutoDuel()
 	}
 	const int Tick = pGame->m_PredictedWorld.m_GameTick;
 	if(Input.m_Direction || Input.m_Jump || Input.m_Hook || (Input.m_Fire & 1) ||
-		(Input.m_WantedWeapon > 1 && Input.m_WantedWeapon != m_aLastData[Dummy].m_WantedWeapon) ||
+		ManualWeapon ||
 		Input.m_NextWeapon != m_aLastData[Dummy].m_NextWeapon || Input.m_PrevWeapon != m_aLastData[Dummy].m_PrevWeapon)
 	{
 		m_aDuelResume[Dummy] = Tick + g_Config.m_ClAutoPvpManualPause * SERVER_TICK_SPEED / 1000;

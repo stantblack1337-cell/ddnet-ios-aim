@@ -54,6 +54,7 @@ void CControls::ResetInput(int Dummy)
 	m_aNextHammerTime[Dummy] = 0;
 	m_aDuelTick[Dummy] = m_aDuelFireTick[Dummy] = m_aDuelTarget[Dummy] = -1;
 	m_aDuelResume[Dummy] = 0;
+	m_aDuelManualWeapon[Dummy] = -1;
 	m_aAvoidEvalTick[Dummy] = -1;
 	m_aRescueActive[Dummy] = false;
 	m_aAvoidBaselineCount[Dummy] = 0;
@@ -71,6 +72,7 @@ void CControls::OnPlayerDeath()
 	{
 		m_aDuelTick[Dummy] = m_aDuelFireTick[Dummy] = m_aDuelTarget[Dummy] = -1;
 		m_aDuelResume[Dummy] = 0;
+	m_aDuelManualWeapon[Dummy] = -1;
 	}
 	std::fill(std::begin(m_aNextHammerTime), std::end(m_aNextHammerTime), 0);
 	for(int &AmmoCount : m_aAmmoCount)

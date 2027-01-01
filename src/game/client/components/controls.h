@@ -65,6 +65,7 @@ private:
 	int m_aDuelTick[NUM_DUMMIES] = {-1, -1};
 	int m_aDuelFireTick[NUM_DUMMIES] = {-1, -1};
 	int m_aDuelResume[NUM_DUMMIES]{};
+	int m_aDuelManualWeapon[NUM_DUMMIES] = {-1, -1};
 	vec2 m_aDuelOrigin[NUM_DUMMIES]{};
 	vec2 m_aDuelEnemyPos[NUM_DUMMIES]{};
 	vec2 m_aDuelVelocity[NUM_DUMMIES]{};
