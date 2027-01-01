@@ -89,4 +89,14 @@ int main()
 	assert(!Duel::PullAligned(vec2(1, -70), vec2(0, 0), vec2(300, 0)));
 	assert(Duel::PullAligned(vec2(96, 0), vec2(0, 0), vec2(300, 0)));
 	assert(Duel::PullAligned(vec2(160, 0), vec2(0, 0), vec2(64, 0)));
+	Duel::CSequence Rehook{100, 7, 1, 0, 1, false, false, false, {}, {0, 0, 2, 4, true}};
+	assert(Rehook.Hook(101) == 1 && Rehook.Hook(102) == 0 && Rehook.Hook(103) == 0 && Rehook.Hook(104) == 1);
+	assert(Rehook.Remaining(103).m_RehookAfter == 1);
+	assert(Rehook.Remaining(104).m_RehookAfter == 0);
+	assert(Duel::ApproachValue(vec2(0, 0), vec2(12, 0), vec2(200, 0)) > Duel::ApproachValue(vec2(0, 0), vec2(0, 0), vec2(200, 0)));
+	assert(Duel::ApproachValue(vec2(0, 0), vec2(-12, 0), vec2(200, 0)) < Duel::ApproachValue(vec2(0, 0), vec2(0, 0), vec2(200, 0)));
+	assert(Duel::Better({20, -100, 0, true, 4, true}, {20, 100, 0, true, 16, false}));
+	Duel::CSequence Moving{100, 7, 1, 0, 1, false, false, false, vec2(200, 0), {0, 0, 20}, vec2(100, 0)};
+	assert(Moving.Usable(115, 7, false, false, vec2(500, 0), vec2(400, 0)));
+	assert(Moving.Hook(119) == 1 && Moving.Hook(120) == 0);
 }

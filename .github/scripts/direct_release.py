@@ -39,6 +39,8 @@ def validate_pair(package, menu, assets):
     assert package['source_commit'] == menu['source_commit'] == source
     assert package['architecture'] == 'arm64' and package['platform'] == 'iOS device'
     assert package['russian_menu_verified'] is True and package['touch_buttons'] == 28
+    assert package.get('duel_physics_verified') is True and package.get('duel_physics_source') == source
+    assert any(asset['name'] == 'physics-checks.txt' for asset in assets)
     assert all(menu.get(key) is True for key in checks_required)
     ipa = next(asset for asset in assets if asset['name'] == 'DDNet.ipa')
     assert ipa['size'] == package['size_bytes'] and ipa['digest'] == 'sha256:' + package['sha256']
@@ -74,6 +76,13 @@ def main():
         subprocess.run([sys.executable, '.github/scripts/validate_device_package.py', 'artifacts/DDNet.ipa',
                         str(folder / 'validation.json'), 'data/touch_controls.json'], env=env, check=True)
         package = json.loads((folder / 'validation.json').read_text())
+        physics = Path('build-duel-physics-results.txt').read_text()
+        assert 'source_commit=' + source in physics and 'physics_result=passed' in physics
+        package['duel_physics_verified'] = True
+        package['duel_physics_source'] = source
+        (folder / 'validation.json').write_text(json.dumps(package, indent=2) + '\n')
+        (folder / 'physics-checks.txt').write_text(physics)
+
         shutil.copyfile('artifacts/DDNet.ipa', folder / 'DDNet.ipa')
         shutil.copyfile('data/touch_controls.json', folder / 'touch_controls.json')
         (folder / 'SHA256SUMS').write_text(package['sha256'] + '  DDNet.ipa\n')

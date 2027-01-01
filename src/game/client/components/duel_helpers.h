@@ -14,10 +14,17 @@ namespace Duel
 	constexpr int TransferTicks = 32;
 	struct CPattern
 	{
-		int m_BrakeAfter, m_TurnAfter, m_ReleaseAfter;
+		int m_BrakeAfter = 0, m_TurnAfter = 0, m_ReleaseAfter = 0;
+		int m_RehookAfter = 0;
+		bool m_TrackTarget = false;
 	};
 	constexpr std::array<CPattern, 4> Patterns = {CPattern{0, 0, 0}, {3, 0, 0}, {0, 5, 0}, {0, 0, 3}};
-	constexpr int SequenceTicks = 6;
+	constexpr int SequenceTicks = 24;
+	constexpr int ElitePlans = 4;
+	constexpr int MomentumTicks = 28;
+	constexpr float MomentumSpeed = 8.0f;
+	constexpr std::array<CPattern, 10> HookTimings = {CPattern{0, 0, 1, 0, true}, {0, 0, 2, 0, true}, {0, 0, 4, 0, true}, {0, 0, 6, 0, true}, {0, 0, 9, 0, true}, {0, 0, 12, 0, true}, {0, 0, 16, 0, true}, {0, 0, 20, 0, true}, {0, 0, 2, 4, true}, {0, 0, 4, 6, true}};
+	constexpr int MaxRefinements = ElitePlans * HookTimings.size();
 	constexpr float SequenceGoalTolerance = 128.0f;
 	constexpr float PullSetupSpacing = 96.0f;
 	constexpr float PullSetupClearance = 64.0f;
@@ -28,10 +35,11 @@ namespace Duel
 		bool m_Frozen = false, m_Pressure = false, m_Wall = false;
 		vec2 m_Goal{};
 		CPattern m_Pattern{};
-		bool Usable(int Tick, int Target, bool Frozen, bool Pressure, vec2 Goal) const
+		vec2 m_TargetOrigin{};
+		bool Usable(int Tick, int Target, bool Frozen, bool Pressure, vec2 Goal, vec2 TargetPosition = vec2(0, 0)) const
 		{
-			return m_Start >= 0 && Tick >= m_Start && Tick - m_Start < SequenceTicks && Target == m_Target &&
-			       Frozen == m_Frozen && Pressure == m_Pressure && distance(Goal, m_Goal) <= SequenceGoalTolerance;
+			return m_Start >= 0 && Tick >= m_Start && Tick - m_Start < std::min(SequenceTicks, std::max({m_Pattern.m_BrakeAfter, m_Pattern.m_TurnAfter, m_Pattern.m_ReleaseAfter, m_Pattern.m_RehookAfter}) + 3) && Target == m_Target &&
+			       Frozen == m_Frozen && Pressure == m_Pressure && (distance(Goal, m_Goal) <= SequenceGoalTolerance || distance(Goal - TargetPosition, m_Goal - m_TargetOrigin) <= SequenceGoalTolerance);
 		}
 		int Direction(int Tick, int BrakeDirection) const
 		{
@@ -40,14 +48,21 @@ namespace Duel
 				return BrakeDirection;
 			return m_Pattern.m_TurnAfter && Elapsed >= m_Pattern.m_TurnAfter ? -m_Direction : m_Direction;
 		}
-		int Hook(int Tick) const { return m_Pattern.m_ReleaseAfter && Tick - m_Start >= m_Pattern.m_ReleaseAfter ? 0 : m_Hook; }
+		int Hook(int Tick) const
+		{
+			const int Elapsed = Tick - m_Start;
+			if(m_Pattern.m_RehookAfter && Elapsed >= m_Pattern.m_RehookAfter)
+				return 1;
+			return m_Pattern.m_ReleaseAfter && Elapsed >= m_Pattern.m_ReleaseAfter ? 0 : m_Hook;
+		}
 		int Jump(int Tick) const { return Tick == m_Start ? m_Jump : 0; }
 		CPattern Remaining(int Tick) const
 		{
 			const int Elapsed = Tick - m_Start;
 			return {m_Pattern.m_BrakeAfter ? std::max(1, m_Pattern.m_BrakeAfter - Elapsed) : 0,
 				m_Pattern.m_TurnAfter > Elapsed ? m_Pattern.m_TurnAfter - Elapsed : 0,
-				m_Pattern.m_ReleaseAfter > Elapsed ? m_Pattern.m_ReleaseAfter - Elapsed : 0};
+				m_Pattern.m_ReleaseAfter > Elapsed ? m_Pattern.m_ReleaseAfter - Elapsed : 0,
+				m_Pattern.m_RehookAfter > Elapsed ? m_Pattern.m_RehookAfter - Elapsed : 0, m_Pattern.m_TrackTarget};
 		}
 	};
 	inline bool PullAligned(vec2 Origin, vec2 Enemy, vec2 Trap)
@@ -107,6 +122,7 @@ namespace Duel
 		bool m_FrozeEnemy = false;
 		int m_ContainedTicks = 0;
 		bool m_EndsInsideFreeze = false;
+		vec2 m_EnemyPosition{}, m_EnemyVelocity{};
 	};
 	inline bool Better(COutcome Candidate, COutcome Best)
 	{
@@ -114,6 +130,8 @@ namespace Duel
 			return Candidate.m_SafeTicks > Best.m_SafeTicks;
 		if(Candidate.m_FrozeEnemy != Best.m_FrozeEnemy)
 			return Candidate.m_FrozeEnemy;
+		if(Candidate.m_EndsInsideFreeze != Best.m_EndsInsideFreeze)
+			return Candidate.m_EndsInsideFreeze;
 		if(Candidate.m_ContainedTicks != Best.m_ContainedTicks)
 			return Candidate.m_ContainedTicks > Best.m_ContainedTicks;
 		if(Candidate.m_ActionPriority != Best.m_ActionPriority)
@@ -131,6 +149,16 @@ namespace Duel
 			return false;
 		const vec2 Direction = normalize(ToTrap);
 		return dot(Velocity, Direction) >= ThrowReleaseSpeed && dot(normalize(Pull), Direction) < -0.15f;
+	}
+	inline float ApproachValue(vec2 Position, vec2 Velocity, vec2 Goal)
+	{
+		const vec2 Delta = Goal - Position;
+		const float Span = length(Delta);
+		if(Span < 28)
+			return -VelocityWeight * length(Velocity);
+		const vec2 Direction = Delta / Span;
+		const float Forward = dot(Velocity, Direction);
+		return Forward * 1.25f - length(Velocity - Direction * Forward) * 0.1f;
 	}
 	inline float TransferValue(vec2 Initial, vec2 Position, vec2 Velocity, vec2 Trap)
 	{

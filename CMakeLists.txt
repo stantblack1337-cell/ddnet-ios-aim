@@ -2659,6 +2659,8 @@ if(CLIENT)
     components/controls_hammer.cpp
     components/controls_laser.cpp
     components/controls_duel.cpp
+    components/duel_simulation.cpp
+    components/duel_simulation.h
     components/duel_helpers.h
     components/duel_containment.h
     components/duel_arena.h

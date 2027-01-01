@@ -18,6 +18,8 @@ jobs:
           sudo -n apt-get update
           sudo -n apt-get install -y --no-remove cmake ninja-build pkg-config libsdl2-dev libfreetype6-dev libcurl4-openssl-dev libogg-dev libopus-dev libopusfile-dev libwavpack-dev libpng-dev libsqlite3-dev libssl-dev libzstd-dev libnotify-dev libglew-dev xvfb xdotool libgl1-mesa-dri
       - uses: Swatinem/rust-cache@v2
+      - name: Test production duel physics
+        run: bash tests/run_duel_physics.sh build-duel-physics
       - name: Build the same native C++ interface
         run: |
           cmake -S . -B build-native-menu -G Ninja -DCMAKE_BUILD_TYPE=Release -DSERVER=OFF -DTOOLS=OFF -DVULKAN=OFF -DVIDEORECORDER=OFF -DDOWNLOAD_GTEST=OFF -DPREFER_BUNDLED_LIBS=OFF
@@ -37,7 +39,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: python3 .github/scripts/direct_release.py menu ios-duel-06
+        run: python3 .github/scripts/direct_release.py menu ios-duel-07
       - uses: actions/upload-artifact@v4
         continue-on-error: ${{ steps.direct_menu_delivery.outputs.uploaded == 'true' }}
         if: always()
