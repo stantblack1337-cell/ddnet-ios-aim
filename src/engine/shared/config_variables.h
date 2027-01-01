@@ -909,3 +909,5 @@ MACRO_CONFIG_INT(ClCompanionTargetMode, cl_companion_target_mode, 1, 0, 1, CFGFL
 MACRO_CONFIG_INT(ClCompanionTouchVersion, cl_companion_touch_version, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Companion target button migration")
 
 MACRO_CONFIG_INT(ClCompanionFlight, cl_companion_flight, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Joint tee and dummy flight with a detached draggable camera")
+
+MACRO_CONFIG_INT(ClCompanionFlightReserve, cl_companion_flight_reserve, 128, 16, 160, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Early lift distance above freeze")

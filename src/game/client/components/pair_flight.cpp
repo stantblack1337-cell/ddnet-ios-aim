@@ -6,6 +6,7 @@
 #include <game/client/prediction/entities/character.h>
 #include <game/client/prediction/gameworld.h>
 #include <game/collision.h>
+#include <game/mapitems.h>
 
 #include <algorithm>
 #include <cmath>
@@ -25,6 +26,37 @@ namespace PairFlight
 					return true;
 			return false;
 		}
+		bool Anchor(CGameWorld &World, CCharacter *p, vec2 Goal, vec2 &Result)
+		{
+			if(p->Core()->m_HookState == HOOK_GRABBED && p->Core()->HookedPlayer() < 0 && p->Core()->m_HookPos.y < p->Core()->m_Pos.y)
+			{
+				Result = p->Core()->m_HookPos;
+				return true;
+			}
+			float Best = -1e30f;
+			bool Found = false;
+			const float Reach = std::clamp(static_cast<float>(p->Core()->m_Tuning.m_HookLength), 32.0f, 1000.0f);
+			for(int ray = 0; ray < 9; ++ray)
+			{
+				const float A = -pi + ray * pi / 8;
+				const vec2 D(std::cos(A), std::sin(A));
+				if(D.y > -0.15f)
+					continue;
+				vec2 Hit, Before, CharacterHit;
+				int Tele = 0;
+				const int Tile = World.Collision()->IntersectLineTeleHook(p->Core()->m_Pos, p->Core()->m_Pos + D * Reach, &Hit, &Before, &Tele);
+				if(!Tile || Tile == TILE_NOHOOK || Tele || Hit.y > p->Core()->m_Pos.y - 24 || World.IntersectCharacter(p->Core()->m_Pos, Hit, 2, CharacterHit, p, p->GetCid()))
+					continue;
+				const float Score = -distance(Hit, Goal) - std::abs(Hit.x - Goal.x) * 2;
+				if(Score > Best)
+				{
+					Best = Score;
+					Result = Hit;
+					Found = true;
+				}
+			}
+			return Found;
+		}
 		CPlan Evaluate(CGameWorld &Source, std::array<int, 2> Players, std::array<CNetObj_PlayerInput, 2> Previous, vec2 Goal, const Companion::CSettings &Settings, int Steer, int Jumps, int Hooks, int Strikes)
 		{
 			CGameWorld w;
@@ -37,6 +69,12 @@ namespace PairFlight
 			w.m_WorldConfig.m_PredictEvents = false;
 			w.m_PredictedEvents.clear();
 			CPlan Plan;
+			std::array<vec2, 2> Anchors{};
+			std::array<bool, 2> HasAnchor{};
+			if(Settings.m_Hover && Settings.m_Hook)
+				for(int n = 0; n < 2; ++n)
+					HasAnchor[n] = Anchor(w, w.GetCharacterById(Players[n]), Goal, Anchors[n]);
+
 			const int Ticks = std::clamp(Settings.m_Ticks, 8, MaxTicks);
 			for(int Step = 0; Step < Ticks; ++Step)
 			{
@@ -45,6 +83,8 @@ namespace PairFlight
 				if(!a || !b)
 					return {};
 				const vec2 Center = (a->Core()->m_Pos + b->Core()->m_Pos) * 0.5f;
+				Plan.m_Positions[Step] = {a->Core()->m_Pos, b->Core()->m_Pos};
+				Plan.m_Frozen[Step] = {Frozen(a), Frozen(b)};
 				const vec2 Velocity = (a->Core()->m_Vel + b->Core()->m_Vel) * 0.5f;
 				const vec2 ToGoal = Goal - Center;
 				std::array<CNetObj_PlayerInput, 2> Inputs{};
@@ -66,7 +106,7 @@ namespace PairFlight
 														  0;
 					Input.m_Jump = Settings.m_Jump && Step == 0 && (Jumps & (1 << n)) && !p->GetInput().m_Jump &&
 						       (p->IsGrounded() || !(p->Core()->m_Jumped & 2));
-					const vec2 Aim = length(Delta) > 0.01f ? normalize(Delta) : vec2(n ? 1 : -1, 0);
+					vec2 Aim = length(Delta) > 0.01f ? normalize(Delta) : vec2(n ? 1 : -1, 0);
 					Input.m_TargetX = static_cast<int>(Aim.x * 1000);
 					Input.m_TargetY = static_cast<int>(Aim.y * 1000);
 					const bool Clear = !w.Collision()->IntersectLine(p->Core()->m_Pos, other->Core()->m_Pos, nullptr, nullptr);
@@ -75,8 +115,62 @@ namespace PairFlight
 					if(Input.m_Hook && p->Core()->m_HookState == HOOK_GRABBED && p->Core()->HookedPlayer() != other->GetCid())
 						Input.m_Hook = 0;
 					const float DesiredY = std::clamp(ToGoal.y * 0.1f, -8.0f, 8.0f);
-					const bool Lift = ToGoal.y < 80 && Velocity.y > DesiredY + 1.0f;
-					const bool Allowed = Strikes == 3 || (Strikes == 1 && n == 0) || (Strikes == 2 && n == 1);
+					bool Lift = ToGoal.y < 80 && Velocity.y > DesiredY + 1.0f;
+					bool Allowed = Strikes == 3 || (Strikes == 1 && n == 0) || (Strikes == 2 && n == 1);
+					if(Strikes == 5)
+					{
+						const float ErrorX = Goal.x - p->Core()->m_Pos.x - p->Core()->m_Vel.x * 6;
+						Input.m_Direction = ErrorX > 2 ? 1 : ErrorX < -2 ? -1 :
+												   0;
+						const bool Forming = std::abs(Delta.y) < 24 && std::abs(Delta.x) > 6;
+						Input.m_Jump = Settings.m_Jump && (Jumps & (1 << n)) && Step == n * 2 && !p->GetInput().m_Jump &&
+							       (p->IsGrounded() || !(p->Core()->m_Jumped & 2));
+						const float RelativeY = other->Core()->m_Vel.y - p->Core()->m_Vel.y;
+						Lift = ToGoal.y < 48 && Velocity.y > std::clamp(ToGoal.y * 0.1f, -8.0f, 6.0f) + 0.5f;
+						Lift |= Delta.y > 24 && RelativeY > 2;
+						Allowed = (!Forming || (n == 0 && std::abs(RelativeY) < 3)) && !(Jumps && Step < 3);
+						Lift |= Forming && Allowed;
+						for(int d = 16; d <= std::clamp(Settings.m_Reserve, 16, 160); d += 16)
+						{
+							const vec2 Below = other->Core()->m_Pos + vec2(other->Core()->m_Vel.x * 4, static_cast<float>(d));
+							if(w.Collision()->CheckPoint(Below))
+								break;
+							if(ToGoal.y < 80 && Duel::Hazard(w, w.Collision()->GetPureMapIndex(Below), p->Team()))
+							{
+								Lift |= other->Core()->m_Vel.y > -2;
+								break;
+							}
+						}
+					}
+					if(Frozen(p))
+					{
+						Input.m_Hook = 0;
+						Input.m_Jump = 0;
+					}
+					else if(Frozen(other))
+					{
+						const float Approach = Delta.x - p->Core()->m_Vel.x * 6;
+						Input.m_Direction = Approach > 2 ? 1 : Approach < -2 ? -1 :
+												       0;
+					}
+					if(Strikes == 5 && HasAnchor[n] && !Frozen(other) && !Frozen(p))
+					{
+						const float LowerY = std::max(a->Core()->m_Pos.y, b->Core()->m_Pos.y);
+						const float Falling = std::max(a->Core()->m_Vel.y, b->Core()->m_Vel.y);
+						const bool Support = LowerY > Goal.y - 32 || (Falling > 2 && LowerY > Goal.y - 96);
+						const bool OnTerrain = p->Core()->m_HookState == HOOK_GRABBED && p->Core()->HookedPlayer() < 0;
+						Input.m_Hook = Support && p->Core()->m_HookState != HOOK_RETRACTED;
+						if(Input.m_Hook && p->Core()->m_HookState == HOOK_GRABBED && !OnTerrain)
+							Input.m_Hook = 0;
+						if(Input.m_Hook && !OnTerrain)
+						{
+							Aim = normalize(Anchors[n] - p->Core()->m_Pos);
+							Input.m_TargetX = static_cast<int>(Aim.x * 1000);
+							Input.m_TargetY = static_cast<int>(Aim.y * 1000);
+							Allowed = false;
+						}
+					}
+					Allowed |= Frozen(other);
 					vec2 HammerAim;
 					if(Settings.m_Hammer && Allowed && (Lift || Frozen(other)) && !Frozen(p) && Clear && !p->HammerHitDisabled() && p->GetWeaponGot(WEAPON_HAMMER) &&
 						p->GetReloadTimer() == 0 && Assist::HammerTarget(p->Core()->m_Pos, other->Core()->m_Pos, 63, 28, HammerAim))
@@ -84,6 +178,7 @@ namespace PairFlight
 				}
 				if(Step == 0)
 					Plan.m_Inputs = Inputs;
+				Plan.m_Sequence[Step] = Inputs;
 				// Match server client-id ordering, including asymmetric weak/strong hooks.
 				for(int order = 0; order < 2; ++order)
 				{
@@ -126,6 +221,18 @@ namespace PairFlight
 				for(auto *e = Source.FindFirst(t); e; e = e->TypeNext())
 					if(++Count > Companion::MaxEntities)
 						return {};
+		if(Settings.m_Hover)
+		{
+			int Jump = 0;
+			vec2 SupportPoint;
+			const bool Terrain = Settings.m_Hook && (Anchor(Source, a, Goal, SupportPoint) || Anchor(Source, b, Goal, SupportPoint));
+			const bool PairLevel = std::abs(a->Core()->m_Pos.y - b->Core()->m_Pos.y) < 20 && std::abs(a->Core()->m_Vel.y - b->Core()->m_Vel.y) < 2;
+			if(Settings.m_Jump && !Terrain && PairLevel && !Frozen(a) && !Frozen(b) &&
+				!a->GetInput().m_Jump && !b->GetInput().m_Jump &&
+				(a->IsGrounded() || !(a->Core()->m_Jumped & 2)) && (b->IsGrounded() || !(b->Core()->m_Jumped & 2)))
+				Jump = 3;
+			return Evaluate(Source, Players, Previous, Goal, Settings, 0, Jump, Settings.m_Hook ? 1 : 0, 5);
+		}
 		CPlan Best;
 		for(int Steer : {-1, 0, 1})
 			for(int Jumps = 0; Jumps < 4; ++Jumps)

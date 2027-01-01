@@ -81,6 +81,9 @@ private:
 	PairFlight::CPlan m_PairPlan;
 	PairFlight::CView m_FlightView;
 	int m_PairTick = -1;
+	vec2 m_PairHold{};
+	bool m_PairHasHold = false;
+	bool m_PairHolding = false;
 	unsigned m_PairSettings = 0;
 	bool m_aPairOwned[NUM_DUMMIES]{};
 	vec2 m_CompanionTarget{};

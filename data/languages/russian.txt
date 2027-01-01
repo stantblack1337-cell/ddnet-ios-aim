@@ -3714,3 +3714,19 @@ Joint flight controls both tees.
 
 Disable to restore camera and controls.
 == Выключи, чтобы вернуть камеру и управление.
+
+Lift reserve above freeze
+== Запас высоты над фризом
+
+
+Both tees frozen: outside rescue needed.
+== Оба во фризе: нужна внешняя разморозка.
+
+Companion: unfreezing partner.
+== Помощник: разморозка напарника.
+
+Companion: holding altitude.
+== Помощник: удержание высоты.
+
+Target must be in open space outside freeze.
+== Точка должна быть в свободном месте вне фриза.

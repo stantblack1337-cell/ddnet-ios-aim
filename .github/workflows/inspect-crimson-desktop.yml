@@ -39,7 +39,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: python3 .github/scripts/direct_release.py menu ios-companion-02
+        run: python3 .github/scripts/direct_release.py menu ios-companion-03
       - uses: actions/upload-artifact@v4
         continue-on-error: ${{ steps.direct_menu_delivery.outputs.uploaded == 'true' }}
         if: always()

@@ -484,16 +484,21 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Function(A, &g_Config.m_ClCompanion, Localize("Companion bot"), Localize("Tee and dummy travel to your marked point"));
 			Slider(A, &g_Config.m_ClCompanionDistance, Localize("Formation distance"), 32, 160);
 			Slider(A, &g_Config.m_ClCompanionPrediction, Localize("Prediction (ms)", "SILT"), 80, 400, " ms");
+			Slider(A, &g_Config.m_ClCompanionFlightReserve, Localize("Lift reserve above freeze"), 16, 160);
 			Hint(A, Localize("Connect your dummy before enabling."));
 			Hint(A, Localize("Drag the view, then press GO."));
 			Hint(A, Localize("The center crosshair marks the destination."));
 			const int Status = GameClient()->m_Controls.CompanionStatus();
 			Hint(A, !Client()->DummyConnected() ? Localize("Companion: dummy not connected.") :
-				Status == 5 ? Localize("Companion: mark a target with GO.") :
-				Status == 4 ? Localize("Companion: target reached.") :
-				Status == 3 ? Localize("Companion: scanning a route.") :
-				Status == 1 ? Localize("Companion: moving.") :
-				Status == 2 ? Localize("Companion: waiting for a safe plan.") : Localize("Companion: ready."));
+				Status == 6                 ? Localize("Both tees frozen: outside rescue needed.") :
+				Status == 7                 ? Localize("Companion: unfreezing partner.") :
+				Status == 8                 ? Localize("Companion: holding altitude.") :
+				Status == 5                 ? Localize("Companion: mark a target with GO.") :
+				Status == 4                 ? Localize("Companion: target reached.") :
+				Status == 3                 ? Localize("Companion: scanning a route.") :
+				Status == 1                 ? Localize("Companion: moving.") :
+				Status == 2                 ? Localize("Companion: waiting for a safe plan.") :
+							      Localize("Companion: ready."));
 			NextColumn();
 			auto B = Card(Right, Localize("COOPERATIVE ACTIONS"), 312.0f);
 			Toggle(B, &g_Config.m_ClCompanionTargetMode, Localize("Travel to marked point"));

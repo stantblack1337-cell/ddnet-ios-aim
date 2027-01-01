@@ -6,6 +6,7 @@
 #include <game/client/gameclient.h>
 #include <game/client/prediction/entities/character.h>
 #include <game/collision.h>
+#include <game/localization.h>
 
 #include <algorithm>
 #include <cmath>
@@ -20,15 +21,21 @@ void CControls::SetCompanionTarget()
 		return;
 	const vec2 Goal = CompanionFreeCamera() && m_FlightView.Active() ? m_FlightView.Center() : m_aTargetPos[g_Config.m_ClDummy];
 	auto *c = World.Collision();
+	if(!std::isfinite(Goal.x) || !std::isfinite(Goal.y))
+		return;
+	bool Hazard = false;
+	for(vec2 Offset : {vec2(0, 0), vec2(-14, -14), vec2(14, -14), vec2(-14, 14), vec2(14, 14)})
+		Hazard |= Duel::Hazard(World, c->GetPureMapIndex(Goal + Offset), p->Team());
 	if(!std::isfinite(Goal.x) || !std::isfinite(Goal.y) || Goal.x < 14 || Goal.y < 14 || Goal.x >= c->GetWidth() * 32 - 14 || Goal.y >= c->GetHeight() * 32 - 14 ||
-		c->TestBox(Goal, vec2(28, 28)) || Duel::Hazard(World, c->GetPureMapIndex(Goal), p->Team()))
+		c->TestBox(Goal, vec2(28, 28)) || Hazard)
 	{
-		Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "companion", "Target must be in open space outside freeze.");
+		Console()->Print(IConsole::OUTPUT_LEVEL_STANDARD, "companion", Localize("Target must be in open space outside freeze."));
 		return;
 	}
 	m_CompanionTarget = Goal;
 	m_CompanionHasTarget = true;
 	m_CompanionTick = m_CompanionRouteTick = m_PairTick = -1;
+	m_PairHolding = false;
 	m_CompanionRoute = {};
 	g_Config.m_ClCompanion = 1;
 	g_Config.m_ClCompanionTargetMode = 1;

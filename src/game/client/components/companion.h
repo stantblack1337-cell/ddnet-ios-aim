@@ -13,6 +13,8 @@ namespace Companion
 		bool m_Hook = true, m_Jump = true, m_Hammer = true, m_Boost = false;
 		bool m_TargetMode = false;
 		vec2 m_Goal{};
+		int m_Reserve = 128;
+		bool m_Hover = false;
 	};
 	struct CPlan
 	{

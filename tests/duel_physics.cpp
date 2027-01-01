@@ -227,14 +227,17 @@ int main()
 		settings.m_Ticks = 16;
 		std::array<CNetObj_PlayerInput, 2> inputs{};
 		const vec2 goal(800, 600);
+		PairFlight::CPlan flightPlan;
 		for(int tick = 0; tick < 150; ++tick)
 		{
 			if(tick % 2 == 0)
 			{
 				auto plan = PairFlight::Find(flight.m_World, {0, 1}, inputs, goal, settings);
+				flightPlan = plan;
 				assert(plan.m_Valid);
 				inputs = plan.m_Inputs;
 			}
+			inputs = flightPlan.m_Inputs;
 			for(int n = 0; n < 2; ++n)
 			{
 				auto *p = flight.m_World.GetCharacterById(n);
@@ -255,9 +258,11 @@ int main()
 			if(tick % 2 == 0)
 			{
 				auto plan = PairFlight::Find(flight.m_World, {0, 1}, inputs, second, settings);
+				flightPlan = plan;
 				assert(plan.m_Valid && plan.m_Unsafe == 0);
 				inputs = plan.m_Inputs;
 			}
+			inputs = flightPlan.m_Inputs;
 			for(int n = 0; n < 2; ++n)
 			{
 				auto *p = flight.m_World.GetCharacterById(n);
@@ -284,6 +289,65 @@ int main()
 		assert(view.Update(false, vec2(700, 945), 0.016f) == vec2(700, 945) && !view.Active());
 		assert(view.Update(true, normal, 0.016f) == normal);
 		std::puts("flight_camera_state=passed");
+		settings.m_Ticks = 16;
+		settings.m_Hover = true;
+		CFixture hovering(vec2(820, 800), vec2(855, 800));
+		for(int x = 24; x < 30; ++x)
+		{
+			hovering.m_Map.m_Tiles[28 * CFixtureMap::W + x].m_Index = TILE_FREEZE;
+			hovering.m_Map.m_Tiles[21 * CFixtureMap::W + x].m_Index = TILE_SOLID;
+		}
+		inputs = {};
+		float lowest = 0, widest = 0;
+		int frozen = 0;
+		for(int tick = 0; tick < 1000; ++tick)
+		{
+			if(tick % PairFlight::CommitTicks == 0)
+			{
+				auto plan = PairFlight::Find(hovering.m_World, {0, 1}, inputs, vec2(850, 800), settings);
+				flightPlan = plan;
+				assert(plan.m_Valid);
+				inputs = plan.m_Inputs;
+			}
+			inputs = flightPlan.m_Sequence[tick % PairFlight::CommitTicks];
+			for(int n = 0; n < 2; ++n)
+			{
+				auto *p = hovering.m_World.GetCharacterById(n);
+				p->OnPredictedInput(&inputs[n]);
+				p->OnDirectInput(&inputs[n]);
+			}
+			widest = std::max(widest, distance(hovering.m_World.GetCharacterById(0)->Core()->m_Pos, hovering.m_World.GetCharacterById(1)->Core()->m_Pos));
+			++hovering.m_World.m_GameTick;
+			hovering.m_World.Tick();
+			for(int n = 0; n < 2; ++n)
+			{
+				auto *p = hovering.m_World.GetCharacterById(n);
+				lowest = std::max(lowest, p->Core()->m_Pos.y);
+				frozen += p->m_FreezeTime > 0;
+			}
+		}
+		auto ha = hovering.m_World.GetCharacterById(0)->Core()->m_Pos, hb = hovering.m_World.GetCharacterById(1)->Core()->m_Pos;
+		std::printf("hover_end %.1f %.1f %.1f %.1f\n", ha.x, ha.y, hb.x, hb.y);
+		std::printf("pair_hover lowest=%.1f freeze_top=896 frozen_ticks=%d max_separation=%.1f\n", lowest, frozen, widest);
+		std::fflush(stdout);
+		assert(lowest < 870 && frozen == 0 && widest < 200);
+		CFixture rescuePair(vec2(800, 800), vec2(835, 800));
+		rescuePair.m_World.GetCharacterById(0)->m_FreezeTime = 100;
+		inputs = {};
+		auto rescuePlan = PairFlight::Find(rescuePair.m_World, {0, 1}, inputs, vec2(900, 700), settings);
+		assert(rescuePlan.m_Valid && (rescuePlan.m_Inputs[1].m_Fire & 1));
+		for(int n = 0; n < 2; ++n)
+		{
+			auto *p = rescuePair.m_World.GetCharacterById(n);
+			p->OnPredictedInput(&rescuePlan.m_Inputs[n]);
+			p->OnDirectInput(&rescuePlan.m_Inputs[n]);
+		}
+		assert(!rescuePair.m_World.GetCharacterById(0)->m_FreezeTime);
+		rescuePair.m_World.GetCharacterById(0)->m_FreezeTime = 100;
+		rescuePair.m_World.GetCharacterById(1)->m_FreezeTime = 100;
+		auto locked = PairFlight::Find(rescuePair.m_World, {0, 1}, {}, vec2(900, 700), settings);
+		assert(locked.m_Valid && !(locked.m_Inputs[0].m_Fire & 1) && !(locked.m_Inputs[1].m_Fire & 1));
+		std::puts("pair_hover_rescue=passed");
 		std::puts("pair_flight_physics=passed");
 	}
 	std::array<int, Duel::MaxThreats> threats;

@@ -35,6 +35,8 @@ void CControls::OnReset()
 	m_CompanionOwned = false;
 	m_FlightView.Reset();
 	m_PairTick = -1;
+	m_PairHasHold = false;
+	m_PairHolding = false;
 	for(bool &Owned : m_aPairOwned)
 		Owned = false;
 	m_CompanionHasTarget = false;
@@ -436,6 +438,7 @@ int CControls::SnapInput(int *pData)
 		Send = Send || (GameClient()->m_Snap.m_pLocalCharacter && GameClient()->m_Snap.m_pLocalCharacter->m_Weapon == WEAPON_NINJA && (m_aInputData[g_Config.m_ClDummy].m_Direction || m_aInputData[g_Config.m_ClDummy].m_Jump || m_aInputData[g_Config.m_ClDummy].m_Hook));
 	}
 
+	Send = Send || m_aPairOwned[Dummy];
 	// copy and return size
 	m_aLastData[g_Config.m_ClDummy] = m_aInputData[g_Config.m_ClDummy];
 
