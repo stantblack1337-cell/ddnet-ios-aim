@@ -7,6 +7,7 @@
 #include <game/client/components/companion.h>
 #include <game/client/components/duel_simulation.h>
 #include <game/client/components/flight_view.h>
+#include <game/client/components/freeze_transit.h>
 #include <game/client/components/laser_rescue.h>
 #include <game/client/components/pair_flight.h>
 #include <game/client/prediction/entities/character.h>
@@ -348,6 +349,119 @@ int main()
 		auto locked = PairFlight::Find(rescuePair.m_World, {0, 1}, {}, vec2(900, 700), settings);
 		assert(locked.m_Valid && !(locked.m_Inputs[0].m_Fire & 1) && !(locked.m_Inputs[1].m_Fire & 1));
 		std::puts("pair_hover_rescue=passed");
+		CFixture band(vec2(800, 480), vec2(835, 480));
+		for(int y = 18; y < 23; ++y)
+			for(int x = 24; x < 40; ++x)
+				band.m_Map.m_Tiles[y * CFixtureMap::W + x].m_Index = TILE_FREEZE;
+		for(int x = 24; x < 40; ++x)
+			band.m_Map.m_Tiles[23 * CFixtureMap::W + x].m_Index = TILE_UNFREEZE;
+		auto passive = FreezeTransit::Find(band.m_World, {0, 1}, {}, vec2(820, 880), false, false, false);
+		assert(passive.m_Valid);
+		for(int k = 0; k < passive.m_Count; ++k)
+			for(const auto &in : passive.m_Inputs[k])
+				assert(!in.m_Jump && !in.m_Hook && !(in.m_Fire & 1));
+		auto crossing = FreezeTransit::Find(band.m_World, {0, 1}, {}, vec2(820, 880), true, true);
+		std::printf("five_vertical_freeze valid=%d ticks=%d frozen=%d\n", crossing.m_Valid, crossing.m_Count, crossing.m_FrozenTicks);
+		std::fflush(stdout);
+		assert(crossing.m_Valid && crossing.m_Count < 100);
+		for(int t = 0; t < crossing.m_Count; ++t)
+		{
+			for(int n = 0; n < 2; ++n)
+			{
+				auto *p = band.m_World.GetCharacterById(n);
+				p->OnPredictedInput(&crossing.m_Inputs[t][n]);
+				p->OnDirectInput(&crossing.m_Inputs[t][n]);
+			}
+			++band.m_World.m_GameTick;
+			band.m_World.Tick();
+		}
+		assert(!band.m_World.GetCharacterById(0)->m_FreezeTime && !band.m_World.GetCharacterById(1)->m_FreezeTime);
+		assert(band.m_World.GetCharacterById(0)->Core()->m_Pos.y > 749 && band.m_World.GetCharacterById(1)->Core()->m_Pos.y > 749);
+		CFixture ascent(vec2(820, 900), vec2(820, 865));
+		for(int y = 18; y < 23; ++y)
+			for(int x = 24; x < 40; ++x)
+				ascent.m_Map.m_Tiles[y * CFixtureMap::W + x].m_Index = TILE_FREEZE;
+		for(int x = 24; x < 40; ++x)
+			ascent.m_Map.m_Tiles[17 * CFixtureMap::W + x].m_Index = TILE_UNFREEZE;
+		auto launch = FreezeTransit::Find(ascent.m_World, {0, 1}, {}, vec2(820, 450), true, true);
+		std::printf("five_vertical_up valid=%d ticks=%d\n", launch.m_Valid, launch.m_Count);
+		std::fflush(stdout);
+		assert(launch.m_Valid && launch.m_Count < 100);
+		assert(!FreezeTransit::Find(ascent.m_World, {0, 1}, {}, vec2(820, 450), false, false).m_Valid);
+		for(int t = 0; t < launch.m_Count; ++t)
+		{
+			for(int n = 0; n < 2; ++n)
+			{
+				auto *p = ascent.m_World.GetCharacterById(n);
+				p->OnPredictedInput(&launch.m_Inputs[t][n]);
+				p->OnDirectInput(&launch.m_Inputs[t][n]);
+			}
+			++ascent.m_World.m_GameTick;
+			ascent.m_World.Tick();
+		}
+		assert(!ascent.m_World.GetCharacterById(0)->m_FreezeTime && !ascent.m_World.GetCharacterById(1)->m_FreezeTime);
+		std::array<CNetObj_PlayerInput, 2> resumeInputs = launch.m_Inputs[launch.m_Count - 1];
+		settings.m_Hover = false;
+		for(int k = 0; k < 100; ++k)
+		{
+			if(k % 2 == 0)
+			{
+				auto plan = PairFlight::Find(ascent.m_World, {0, 1}, resumeInputs, vec2(820, 450), settings);
+				assert(plan.m_Valid);
+				resumeInputs = plan.m_Inputs;
+			}
+			for(int n = 0; n < 2; ++n)
+			{
+				auto *p = ascent.m_World.GetCharacterById(n);
+				p->OnPredictedInput(&resumeInputs[n]);
+				p->OnDirectInput(&resumeInputs[n]);
+			}
+			++ascent.m_World.m_GameTick;
+			ascent.m_World.Tick();
+		}
+		assert(!ascent.m_World.GetCharacterById(0)->m_FreezeTime && !ascent.m_World.GetCharacterById(1)->m_FreezeTime);
+		assert((ascent.m_World.GetCharacterById(0)->Core()->m_Pos.y + ascent.m_World.GetCharacterById(1)->Core()->m_Pos.y) * 0.5f < 520);
+		CFixture trapped(vec2(820, 900), vec2(820, 865));
+		for(int y = 18; y < 23; ++y)
+			for(int x = 24; x < 40; ++x)
+				trapped.m_Map.m_Tiles[y * CFixtureMap::W + x].m_Index = TILE_FREEZE;
+		assert(!FreezeTransit::Find(trapped.m_World, {0, 1}, {}, vec2(820, 450), true, true).m_Valid);
+		CFixture deadly(vec2(800, 480), vec2(835, 480));
+		for(int y = 18; y < 23; ++y)
+			for(int x = 24; x < 40; ++x)
+				deadly.m_Map.m_Tiles[y * CFixtureMap::W + x].m_Index = TILE_FREEZE;
+		for(int x = 24; x < 40; ++x)
+			deadly.m_Map.m_Tiles[23 * CFixtureMap::W + x].m_Index = TILE_DEATH;
+		assert(!FreezeTransit::Find(deadly.m_World, {0, 1}, {}, vec2(820, 880), true, true).m_Valid);
+		CFixture corridor(vec2(500, 700), vec2(535, 700));
+		CFixture fastDeath(vec2(800, 480), vec2(835, 480), vec2(0, 180), vec2(0, 180));
+		for(int y = 18; y < 23; ++y)
+			for(int x = 24; x < 40; ++x)
+				fastDeath.m_Map.m_Tiles[y * CFixtureMap::W + x].m_Index = TILE_FREEZE;
+		for(int x = 24; x < 40; ++x)
+		{
+			fastDeath.m_Map.m_Tiles[19 * CFixtureMap::W + x].m_Index = TILE_DEATH;
+			fastDeath.m_Map.m_Tiles[23 * CFixtureMap::W + x].m_Index = TILE_UNFREEZE;
+		}
+		assert(!FreezeTransit::Find(fastDeath.m_World, {0, 1}, {}, vec2(820, 880), false, false, false).m_Valid);
+		Duel::CArena routeMap;
+		routeMap.Begin(CFixtureMap::W, CFixtureMap::H);
+		while(!routeMap.Ready())
+			routeMap.Update([&](int i, vec2 q) {
+				if(corridor.m_Collision.CheckPoint(q))
+					return static_cast<unsigned char>(Duel::CArena::SOLID);
+				if(Duel::Hazard(corridor.m_World, i, 0))
+					return static_cast<unsigned char>(Duel::CArena::FREEZE);
+				return static_cast<unsigned char>(Duel::CArena::SAFE);
+			});
+
+		Duel::CArena::CRoute route;
+		for(int x = 17; x < 25; ++x)
+			route.m_Points.push_back(vec2(x * 32, 700));
+		const vec2 far = PairFlight::Waypoint(corridor.m_World, routeMap, route, {0, 1}, vec2(800, 700));
+		assert(far.x >= 740);
+		std::puts("fast_pair_route=passed");
+		std::puts("freeze_transit_physics=passed");
 		std::puts("pair_flight_physics=passed");
 	}
 	std::array<int, Duel::MaxThreats> threats;

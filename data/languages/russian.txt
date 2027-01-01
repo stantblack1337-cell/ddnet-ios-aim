@@ -3719,8 +3719,8 @@ Lift reserve above freeze
 == Запас высоты над фризом
 
 
-Both tees frozen: outside rescue needed.
-== Оба во фризе: нужна внешняя разморозка.
+Both tees frozen: exit or thaw required.
+== Оба во фризе: ждём выхода или разморозки.
 
 Companion: unfreezing partner.
 == Помощник: разморозка напарника.
@@ -3730,3 +3730,18 @@ Companion: holding altitude.
 
 Target must be in open space outside freeze.
 == Точка должна быть в свободном месте вне фриза.
+
+Fast route transitions
+== Быстрые переходы
+
+Verified freeze crossing
+== Проверенный проход фриза
+
+Companion: verified freeze crossing.
+== Помощник: проверенное пересечение фриза.
+
+Companion: waiting for thaw.
+== Помощник: ожидание разморозки.
+
+Crossings require a verified unfrozen exit.
+== Проход — только с подтверждённой разморозкой.

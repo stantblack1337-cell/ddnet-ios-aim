@@ -41,6 +41,7 @@ bool CControls::PairFlightInput(CNetObj_PlayerInput &Input, bool Inactive)
 	{
 		m_PairHasHold = false;
 		m_PairHolding = false;
+		ResetFreezeTransit();
 		if(!m_aPairOwned[Slot])
 			return false;
 		Quiet();
@@ -61,18 +62,25 @@ bool CControls::PairFlightInput(CNetObj_PlayerInput &Input, bool Inactive)
 		return true;
 	}
 	const auto Frozen = [](CCharacter *p) { return p->m_FreezeTime || p->Core()->m_DeepFrozen || p->Core()->m_LiveFrozen; };
+	if(GameClient()->m_Menus.IsActive() || GameClient()->m_Chat.IsActive())
+	{
+		ResetFreezeTransit();
+		Quiet();
+		m_PairTick = -1;
+		m_CompanionStatus = Frozen(a) || Frozen(b) ? 7 : 2;
+		return true;
+	}
+	if(ApplyFreezeTransit(Input, Inactive))
+		return true;
 	if(Frozen(a) && Frozen(b))
 	{
 		Quiet();
 		m_PairTick = -1;
-		m_CompanionStatus = 6;
-		return true;
-	}
-	if(GameClient()->m_Menus.IsActive() || GameClient()->m_Chat.IsActive())
-	{
-		Quiet();
-		m_PairTick = -1;
-		m_CompanionStatus = Frozen(a) || Frozen(b) ? 7 : 2;
+		m_CompanionStatus = a->m_FreezeTime > 0 && b->m_FreezeTime > 0 &&
+						    !Duel::Hazard(World, World.Collision()->GetPureMapIndex(a->Core()->m_Pos), a->Team(), false) &&
+						    !Duel::Hazard(World, World.Collision()->GetPureMapIndex(b->Core()->m_Pos), b->Team(), false) ?
+					    10 :
+					    6;
 		return true;
 	}
 	const int Tick = World.m_GameTick;
@@ -110,7 +118,7 @@ bool CControls::PairFlightInput(CNetObj_PlayerInput &Input, bool Inactive)
 			}
 			Duel::CArena::Advance(m_CompanionRoute.m_Points, Center);
 			if(!m_CompanionRoute.m_Points.empty())
-				Goal = m_CompanionRoute.m_Points.front();
+				Goal = g_Config.m_ClCompanionFastRoutes ? PairFlight::Waypoint(World, m_DuelArena, m_CompanionRoute, Players, Goal) : m_CompanionRoute.m_Points.front();
 			else
 			{
 				Quiet();
@@ -120,7 +128,7 @@ bool CControls::PairFlightInput(CNetObj_PlayerInput &Input, bool Inactive)
 			}
 		}
 	}
-	const unsigned Mask = g_Config.m_ClCompanionHook | (g_Config.m_ClCompanionJump << 1) | (g_Config.m_ClCompanionHammer << 2) | (g_Config.m_ClCompanionPrediction << 3) | (g_Config.m_ClCompanionFlightReserve << 13) | (Settings.m_Hover ? 1u << 21 : 0);
+	const unsigned Mask = g_Config.m_ClCompanionHook | (g_Config.m_ClCompanionJump << 1) | (g_Config.m_ClCompanionHammer << 2) | (g_Config.m_ClCompanionPrediction << 3) | (g_Config.m_ClCompanionFlightReserve << 13) | (Settings.m_Hover ? 1u << 21 : 0) | (g_Config.m_ClCompanionFastRoutes << 22) | (g_Config.m_ClCompanionFreezeTransit << 23);
 	const int Offset = Tick - m_PairTick;
 	bool Drift = false;
 	if(m_PairPlan.m_Valid && Offset >= 0 && Offset < Commit)
@@ -141,8 +149,10 @@ bool CControls::PairFlightInput(CNetObj_PlayerInput &Input, bool Inactive)
 	if(m_PairPlan.m_Valid)
 	{
 		Input = m_PairPlan.m_Sequence[Settings.m_Hover ? std::clamp(Tick - m_PairTick, 0, Commit - 1) : 0][Slot];
-		m_CompanionStatus = !m_CompanionHasTarget ? 5 : distance(Center, m_CompanionTarget) < 32 ? 4 :
-													   1;
+		m_CompanionStatus = Frozen(a) || Frozen(b) ? 7 : !m_CompanionHasTarget            ? 5 :
+							 Settings.m_Hover                         ? 8 :
+							 distance(Center, m_CompanionTarget) < 32 ? 4 :
+												    1;
 	}
 	else
 	{

@@ -911,3 +911,6 @@ MACRO_CONFIG_INT(ClCompanionTouchVersion, cl_companion_touch_version, 0, 0, 1, C
 MACRO_CONFIG_INT(ClCompanionFlight, cl_companion_flight, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Joint tee and dummy flight with a detached draggable camera")
 
 MACRO_CONFIG_INT(ClCompanionFlightReserve, cl_companion_flight_reserve, 128, 16, 160, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Early lift distance above freeze")
+
+MACRO_CONFIG_INT(ClCompanionFreezeTransit, cl_companion_freeze_transit, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Execute only physics-verified normal freeze crossings with a safe thawed exit")
+MACRO_CONFIG_INT(ClCompanionFastRoutes, cl_companion_fast_routes, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Look ahead along clear pair-sized route segments")

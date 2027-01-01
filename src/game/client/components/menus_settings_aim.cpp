@@ -490,7 +490,9 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Hint(A, Localize("The center crosshair marks the destination."));
 			const int Status = GameClient()->m_Controls.CompanionStatus();
 			Hint(A, !Client()->DummyConnected() ? Localize("Companion: dummy not connected.") :
-				Status == 6                 ? Localize("Both tees frozen: outside rescue needed.") :
+				Status == 9                 ? Localize("Companion: verified freeze crossing.") :
+				Status == 10                ? Localize("Companion: waiting for thaw.") :
+				Status == 6                 ? Localize("Both tees frozen: exit or thaw required.") :
 				Status == 7                 ? Localize("Companion: unfreezing partner.") :
 				Status == 8                 ? Localize("Companion: holding altitude.") :
 				Status == 5                 ? Localize("Companion: mark a target with GO.") :
@@ -506,8 +508,14 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Toggle(B, &g_Config.m_ClCompanionHook, Localize("Companion hook"));
 			Toggle(B, &g_Config.m_ClCompanionJump, Localize("Companion jump"));
 			Toggle(B, &g_Config.m_ClCompanionHammer, Localize("Hammer unfreeze"));
-			Toggle(B, &g_Config.m_ClCompanionBoost, Localize("Airborne hammer boost"));
-			Hint(B, Localize("Both tees are checked for freeze risk."));
+			if(g_Config.m_ClCompanionFlight)
+			{
+				Toggle(B, &g_Config.m_ClCompanionFastRoutes, Localize("Fast route transitions"));
+				Toggle(B, &g_Config.m_ClCompanionFreezeTransit, Localize("Verified freeze crossing"));
+			}
+			else
+				Toggle(B, &g_Config.m_ClCompanionBoost, Localize("Airborne hammer boost"));
+			Hint(B, g_Config.m_ClCompanionFreezeTransit && g_Config.m_ClCompanionFlight ? Localize("Crossings require a verified unfrozen exit.") : Localize("Both tees are checked for freeze risk."));
 			Hint(B, Localize("Joint flight controls both tees."));
 			Hint(B, Localize("Disable to restore camera and controls."));
 		}

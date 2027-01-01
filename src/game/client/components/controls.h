@@ -9,6 +9,7 @@
 #include "duel_containment.h"
 #include "duel_helpers.h"
 #include "flight_view.h"
+#include "freeze_transit.h"
 #include "hammer_helpers.h"
 #include "laser_rescue.h"
 #include "pair_flight.h"
@@ -79,6 +80,12 @@ public:
 private:
 	Companion::CPlan m_CompanionPlan;
 	PairFlight::CPlan m_PairPlan;
+	FreezeTransit::CPlan m_TransitPlan;
+	int m_TransitTick = -1, m_TransitScanTick = -1;
+	unsigned m_TransitSettings = 0;
+	vec2 m_TransitScanOrigin{};
+	bool ApplyFreezeTransit(CNetObj_PlayerInput &Input, bool Inactive);
+	void ResetFreezeTransit();
 	PairFlight::CView m_FlightView;
 	int m_PairTick = -1;
 	vec2 m_PairHold{};

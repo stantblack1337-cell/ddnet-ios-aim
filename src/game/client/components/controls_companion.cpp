@@ -36,6 +36,7 @@ void CControls::SetCompanionTarget()
 	m_CompanionHasTarget = true;
 	m_CompanionTick = m_CompanionRouteTick = m_PairTick = -1;
 	m_PairHolding = false;
+	ResetFreezeTransit();
 	m_CompanionRoute = {};
 	g_Config.m_ClCompanion = 1;
 	g_Config.m_ClCompanionTargetMode = 1;

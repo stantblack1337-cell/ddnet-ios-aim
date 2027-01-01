@@ -198,12 +198,19 @@ try:
     capture('companion-follow-mode', [])
     click(1285, 284)
     assert query_int('cl_companion_target_mode') == 1
-    for name,y in [('cl_companion_flight',318),('cl_companion_hook',353),('cl_companion_jump',388),('cl_companion_hammer',422),('cl_companion_boost',457)]:
+    for name,y in [('cl_companion_flight',318),('cl_companion_hook',353),('cl_companion_jump',388),('cl_companion_hammer',422),('cl_companion_fast_routes',457),('cl_companion_freeze_transit',492)]:
         previous=query_int(name)
         click(1285,y)
         assert query_int(name) == 1-previous
         click(1285,y)
         assert query_int(name) == previous
+    command('cl_companion_flight 0')
+    previous=query_int('cl_companion_boost')
+    click(1285,457)
+    assert query_int('cl_companion_boost') == 1-previous
+    click(1285,457)
+    assert query_int('cl_companion_boost') == previous
+    command('cl_companion_flight 1')
     reserve=query_int('cl_companion_flight_reserve')
     click(720, 435)
     assert query_int('cl_companion_flight_reserve') != reserve
@@ -256,7 +263,7 @@ try:
     assert query_int('cl_avoid_freeze_profile') == 1
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'auto_duel_mouse_input': True, 'full_control_mouse_input': True, 'containment_mouse_input': True, 'map_analysis_mouse_input': True, 'transfer_mouse_input': True, 'laser_rescue_mouse_input': True, 'companion_mouse_input': True, 'pair_flight_mouse_input': True, 'hover_tuning_mouse_input': True, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'auto_duel_mouse_input': True, 'full_control_mouse_input': True, 'containment_mouse_input': True, 'map_analysis_mouse_input': True, 'transfer_mouse_input': True, 'laser_rescue_mouse_input': True, 'companion_mouse_input': True, 'pair_flight_mouse_input': True, 'hover_tuning_mouse_input': True, 'freeze_crossing_mouse_input': True, 'fast_pair_route_mouse_input': True, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()

@@ -35,6 +35,7 @@ void CControls::OnReset()
 	m_CompanionOwned = false;
 	m_FlightView.Reset();
 	m_PairTick = -1;
+	ResetFreezeTransit();
 	m_PairHasHold = false;
 	m_PairHolding = false;
 	for(bool &Owned : m_aPairOwned)

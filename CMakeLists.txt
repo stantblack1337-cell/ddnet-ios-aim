@@ -2659,10 +2659,14 @@ if(CLIENT)
     components/controls_hammer.cpp
     components/controls_laser.cpp
     components/controls_companion.cpp
+    components/freeze_transit.cpp
+    components/freeze_transit.h
+    components/pair_route.cpp
     components/pair_flight.cpp
     components/pair_flight.h
     components/flight_view.h
     components/controls_flight.cpp
+    components/controls_transit.cpp
     components/companion.cpp
     components/companion.h
     components/controls_duel.cpp
