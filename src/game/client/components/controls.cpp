@@ -33,6 +33,10 @@ CControls::CControls()
 void CControls::OnReset()
 {
 	m_CompanionOwned = false;
+	m_FlightView.Reset();
+	m_PairTick = -1;
+	for(bool &Owned : m_aPairOwned)
+		Owned = false;
 	m_CompanionHasTarget = false;
 	m_CompanionRoute = {};
 	m_CompanionRouteTick = -1;
@@ -303,7 +307,7 @@ int CControls::SnapInput(int *pData)
 	// we freeze the input if chat or menu is activated
 	if(!(m_aInputData[g_Config.m_ClDummy].m_PlayerFlags & PLAYERFLAG_PLAYING))
 	{
-		if(!GameClient()->m_GameInfo.m_BugDDRaceInput || FullAuto)
+		if(!GameClient()->m_GameInfo.m_BugDDRaceInput || FullAuto || CompanionFreeCamera())
 			ResetInput(g_Config.m_ClDummy);
 		else
 			ComposeFire();
@@ -346,7 +350,11 @@ int CControls::SnapInput(int *pData)
 		if(!g_Config.m_DbgStress)
 		{
 			ComposeFire();
-			if(FullAuto)
+			if(PairFlightInput(m_aInputData[Dummy], false))
+			{
+				m_aHammerFire[Dummy].Rebase(Restore.m_Manual, m_aInputData[Dummy].m_Fire, (m_aInputData[Dummy].m_Fire & 1) != 0, INPUT_STATE_MASK);
+			}
+			else if(FullAuto)
 			{
 				m_aInputData[Dummy].m_Direction = m_aInputData[Dummy].m_Jump = m_aInputData[Dummy].m_Hook = 0;
 				m_aInputData[Dummy].m_WantedWeapon = 0;
@@ -354,8 +362,11 @@ int CControls::SnapInput(int *pData)
 			}
 			else if(!ApplyAutoDuel() && !ApplyAutoHammer() && !ApplyLaserAim())
 				ApplyAim();
-			ApplyAvoidFreeze();
-			ApplyLaserRescue(FullAuto ? 0 : Restore.m_Manual);
+			if(!m_aPairOwned[Dummy])
+			{
+				ApplyAvoidFreeze();
+				ApplyLaserRescue(FullAuto ? 0 : Restore.m_Manual);
+			}
 		}
 
 		// dummy copy moves
@@ -466,7 +477,9 @@ void CControls::OnRender()
 	}
 
 	// update target pos
-	if(GameClient()->m_Snap.m_pGameInfoObj && !GameClient()->m_Snap.m_SpecInfo.m_Active)
+	if(CompanionFreeCamera() && m_FlightView.Active())
+		m_aTargetPos[g_Config.m_ClDummy] = m_FlightView.Center();
+	else if(GameClient()->m_Snap.m_pGameInfoObj && !GameClient()->m_Snap.m_SpecInfo.m_Active)
 	{
 		// make sure to compensate for smooth dyncam to ensure the cursor stays still in world space if zoomed
 		vec2 DyncamOffsetDelta = GameClient()->m_Camera.m_DyncamTargetCameraOffset - GameClient()->m_Camera.m_aDyncamCurrentCameraOffset[g_Config.m_ClDummy];
@@ -485,6 +498,11 @@ void CControls::OnRender()
 
 bool CControls::OnCursorMove(float x, float y, IInput::ECursorType CursorType)
 {
+	if(CompanionFreeCamera())
+	{
+		CompanionPan(vec2(x, y) * GameClient()->m_Camera.m_Zoom);
+		return true;
+	}
 	if(GameClient()->IsWorldPaused())
 		return false;
 

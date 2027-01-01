@@ -101,6 +101,12 @@ float CPlayers::GetPlayerTargetAngle(
 	int ClientId,
 	float Intra)
 {
+	if(GameClient()->m_Controls.CompanionFreeCamera() && (ClientId == GameClient()->m_aLocalIds[0] || ClientId == GameClient()->m_aLocalIds[1]))
+	{
+		const int Slot = ClientId == GameClient()->m_aLocalIds[0] ? 0 : 1;
+		const auto &Input = Slot == g_Config.m_ClDummy ? GameClient()->m_Controls.m_aLastData[Slot] : GameClient()->m_DummyInput;
+		return angle(vec2(Input.m_TargetX, Input.m_TargetY));
+	}
 	if(GameClient()->PredictDummy() && GameClient()->m_aLocalIds[!g_Config.m_ClDummy] == ClientId)
 	{
 		const CNetObj_PlayerInput &Input = g_Config.m_ClDummyHammer ? GameClient()->m_HammerInput : GameClient()->m_DummyInput;

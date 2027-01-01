@@ -907,3 +907,5 @@ MACRO_CONFIG_INT(ClCompanionBoost, cl_companion_boost, 0, 0, 1, CFGFLAG_CLIENT |
 
 MACRO_CONFIG_INT(ClCompanionTargetMode, cl_companion_target_mode, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Companion travels to a marked point instead of following")
 MACRO_CONFIG_INT(ClCompanionTouchVersion, cl_companion_touch_version, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Companion target button migration")
+
+MACRO_CONFIG_INT(ClCompanionFlight, cl_companion_flight, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Joint tee and dummy flight with a detached draggable camera")

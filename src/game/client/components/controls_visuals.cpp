@@ -48,6 +48,14 @@ void CControls::RenderAssistVisuals()
 	const vec2 Origin = pGame->m_LocalCharacterPos;
 	Graphics()->TextureClear();
 	Graphics()->LinesBegin();
+	if(CompanionFreeCamera() && m_FlightView.Active())
+	{
+		Graphics()->SetColor(ColorRGBA(1.0f, 0.85f, 0.55f, 1.0f));
+		const vec2 Center = m_FlightView.Center();
+		Circle(Graphics(), Center, 7);
+		const IGraphics::CLineItem Cursor[] = {{Center - vec2(16, 0), Center + vec2(16, 0)}, {Center - vec2(0, 16), Center + vec2(0, 16)}};
+		Graphics()->LinesDraw(Cursor, 2);
+	}
 	if(g_Config.m_ClCompanion && g_Config.m_ClCompanionTargetMode && m_CompanionHasTarget)
 	{
 		Graphics()->SetColor(ColorRGBA(1.0f, 0.75f, 0.35f, 0.9f));

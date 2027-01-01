@@ -678,7 +678,14 @@ void CTouchControls::CJoystickTouchButtonBehavior::OnUpdate()
 {
 	CControls &Controls = m_pTouchControls->GameClient()->m_Controls;
 	const float Zoom = m_pTouchControls->GameClient()->m_Snap.m_SpecInfo.m_Active ? m_pTouchControls->GameClient()->m_Camera.m_Zoom : 1.0f;
-	if(m_pTouchControls->GameClient()->m_Snap.m_SpecInfo.m_Active)
+	if(Controls.CompanionFreeCamera())
+	{
+		vec2 Size;
+		m_pTouchControls->Graphics()->CalcScreenParams(m_pTouchControls->Graphics()->ScreenAspect(), m_pTouchControls->GameClient()->m_Camera.m_Zoom, &Size.x, &Size.y);
+		Controls.CompanionPan(-m_AccumulatedDelta * Size);
+		m_AccumulatedDelta = vec2(0, 0);
+	}
+	else if(m_pTouchControls->GameClient()->m_Snap.m_SpecInfo.m_Active)
 	{
 		vec2 WorldScreenSize;
 		m_pTouchControls->Graphics()->CalcScreenParams(m_pTouchControls->Graphics()->ScreenAspect(), Zoom, &WorldScreenSize.x, &WorldScreenSize.y);
@@ -1076,6 +1083,8 @@ int CTouchControls::NextActiveAction(int Action) const
 
 int CTouchControls::NextDirectTouchAction() const
 {
+	if(GameClient()->m_Controls.CompanionFreeCamera())
+		return ACTION_AIM;
 	if(GameClient()->m_Snap.m_SpecInfo.m_Active)
 	{
 		switch(m_DirectTouchSpectate)
@@ -1124,7 +1133,7 @@ void CTouchControls::UpdateButtonsGame(const std::vector<IInput::CTouchFingerSta
 		TouchButton.UpdateVisibilityGame();
 	}
 
-	const int DirectTouchAction = NextDirectTouchAction();
+	const int DirectTouchAction = GameClient()->m_Controls.CompanionFreeCamera() ? ACTION_AIM : NextDirectTouchAction();
 	const vec2 ScreenSize = CalculateScreenSize();
 
 	std::vector<IInput::CTouchFingerState> vRemainingTouchFingerStates = vTouchFingerStates;
@@ -1288,7 +1297,12 @@ void CTouchControls::UpdateButtonsGame(const std::vector<IInput::CTouchFingerSta
 		vec2 WorldScreenSize;
 		Graphics()->CalcScreenParams(Graphics()->ScreenAspect(), Zoom, &WorldScreenSize.x, &WorldScreenSize.y);
 		CControls &Controls = GameClient()->m_Controls;
-		if(GameClient()->m_Snap.m_SpecInfo.m_Active)
+		if(Controls.CompanionFreeCamera())
+		{
+			Graphics()->CalcScreenParams(Graphics()->ScreenAspect(), GameClient()->m_Camera.m_Zoom, &WorldScreenSize.x, &WorldScreenSize.y);
+			Controls.CompanionPan(-DirectFingerState.m_Delta * WorldScreenSize);
+		}
+		else if(GameClient()->m_Snap.m_SpecInfo.m_Active)
 		{
 			Controls.m_aMousePos[g_Config.m_ClDummy] += -DirectFingerState.m_Delta * WorldScreenSize;
 			Controls.m_aMouseInputType[g_Config.m_ClDummy] = CControls::EMouseInputType::RELATIVE;

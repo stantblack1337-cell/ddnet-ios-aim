@@ -18,7 +18,7 @@ void CControls::SetCompanionTarget()
 	auto *p = World.GetCharacterById(GameClient()->m_aLocalIds[g_Config.m_ClDummy]);
 	if(!p || !World.Collision())
 		return;
-	const vec2 Goal = m_aTargetPos[g_Config.m_ClDummy];
+	const vec2 Goal = CompanionFreeCamera() && m_FlightView.Active() ? m_FlightView.Center() : m_aTargetPos[g_Config.m_ClDummy];
 	auto *c = World.Collision();
 	if(!std::isfinite(Goal.x) || !std::isfinite(Goal.y) || Goal.x < 14 || Goal.y < 14 || Goal.x >= c->GetWidth() * 32 - 14 || Goal.y >= c->GetHeight() * 32 - 14 ||
 		c->TestBox(Goal, vec2(28, 28)) || Duel::Hazard(World, c->GetPureMapIndex(Goal), p->Team()))
@@ -28,7 +28,7 @@ void CControls::SetCompanionTarget()
 	}
 	m_CompanionTarget = Goal;
 	m_CompanionHasTarget = true;
-	m_CompanionTick = m_CompanionRouteTick = -1;
+	m_CompanionTick = m_CompanionRouteTick = m_PairTick = -1;
 	m_CompanionRoute = {};
 	g_Config.m_ClCompanion = 1;
 	g_Config.m_ClCompanionTargetMode = 1;
@@ -36,6 +36,8 @@ void CControls::SetCompanionTarget()
 
 bool CControls::CompanionInput(CNetObj_PlayerInput &Input)
 {
+	if(PairFlightInput(Input, true))
+		return true;
 	const int Slot = !g_Config.m_ClDummy;
 	const int Helper = GameClient()->m_aLocalIds[Slot];
 	const int Leader = GameClient()->m_aLocalIds[g_Config.m_ClDummy];

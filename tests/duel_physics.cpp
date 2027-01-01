@@ -6,7 +6,9 @@
 
 #include <game/client/components/companion.h>
 #include <game/client/components/duel_simulation.h>
+#include <game/client/components/flight_view.h>
 #include <game/client/components/laser_rescue.h>
+#include <game/client/components/pair_flight.h>
 #include <game/client/prediction/entities/character.h>
 #include <game/client/prediction/entities/laser.h>
 #include <game/client/prediction/gameworld.h>
@@ -218,6 +220,71 @@ int main()
 		assert(!Companion::Find(rescue.m_World, 0, 1, previous, settings).m_Valid);
 		std::printf("companion_follow=passed companion_rescue_ticks=%d companion_no_hammer_ticks=%d\n", saved.m_LeaderUnsafe, noHammer.m_LeaderUnsafe);
 		std::puts("companion_physics=passed");
+	}
+	{
+		CFixture flight(vec2(700, 945), vec2(735, 945));
+		Companion::CSettings settings;
+		settings.m_Ticks = 16;
+		std::array<CNetObj_PlayerInput, 2> inputs{};
+		const vec2 goal(800, 600);
+		for(int tick = 0; tick < 150; ++tick)
+		{
+			if(tick % 2 == 0)
+			{
+				auto plan = PairFlight::Find(flight.m_World, {0, 1}, inputs, goal, settings);
+				assert(plan.m_Valid);
+				inputs = plan.m_Inputs;
+			}
+			for(int n = 0; n < 2; ++n)
+			{
+				auto *p = flight.m_World.GetCharacterById(n);
+				p->OnPredictedInput(&inputs[n]);
+				p->OnDirectInput(&inputs[n]);
+			}
+			++flight.m_World.m_GameTick;
+			flight.m_World.Tick();
+		}
+		auto a = flight.m_World.GetCharacterById(0)->Core()->m_Pos, b = flight.m_World.GetCharacterById(1)->Core()->m_Pos;
+		std::printf("pair_flight a=(%.1f,%.1f) b=(%.1f,%.1f) separation=%.1f\n", a.x, a.y, b.x, b.y, distance(a, b));
+		std::fflush(stdout);
+		assert(a.y < 750 && b.y < 750 && distance(a, b) < 100);
+		assert(distance((a + b) * 0.5f, goal) < 40);
+		const vec2 second(600, 700);
+		for(int tick = 0; tick < 180; ++tick)
+		{
+			if(tick % 2 == 0)
+			{
+				auto plan = PairFlight::Find(flight.m_World, {0, 1}, inputs, second, settings);
+				assert(plan.m_Valid && plan.m_Unsafe == 0);
+				inputs = plan.m_Inputs;
+			}
+			for(int n = 0; n < 2; ++n)
+			{
+				auto *p = flight.m_World.GetCharacterById(n);
+				p->OnPredictedInput(&inputs[n]);
+				p->OnDirectInput(&inputs[n]);
+			}
+			++flight.m_World.m_GameTick;
+			flight.m_World.Tick();
+		}
+		a = flight.m_World.GetCharacterById(0)->Core()->m_Pos;
+		b = flight.m_World.GetCharacterById(1)->Core()->m_Pos;
+		std::printf("pair_retarget center=(%.1f,%.1f) separation=%.1f\n", (a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, distance(a, b));
+		std::fflush(stdout);
+		assert(distance((a + b) * 0.5f, second) < 50 && distance(a, b) < 100);
+		assert(!PairFlight::Find(flight.m_World, {0, 0}, inputs, second, settings).m_Valid);
+		assert(!PairFlight::Find(flight.m_World, {0, 18}, inputs, second, settings).m_Valid);
+		PairFlight::CView view;
+		const vec2 normal(100, 100);
+		assert(view.Update(true, normal, 0.016f) == normal);
+		view.Pan(vec2(300, -80), 1000, 1000);
+		for(int n = 0; n < 60; ++n)
+			view.Update(true, vec2(900, 900), 1.0f / 60);
+		assert(distance(view.Center(), vec2(400, 20)) < 0.1f);
+		assert(view.Update(false, vec2(700, 945), 0.016f) == vec2(700, 945) && !view.Active());
+		assert(view.Update(true, normal, 0.016f) == normal);
+		std::puts("flight_camera_state=passed");
+		std::puts("pair_flight_physics=passed");
 	}
 	std::array<int, Duel::MaxThreats> threats;
 	threats.fill(-1);

@@ -8,8 +8,10 @@
 #include "duel_arena.h"
 #include "duel_containment.h"
 #include "duel_helpers.h"
+#include "flight_view.h"
 #include "hammer_helpers.h"
 #include "laser_rescue.h"
+#include "pair_flight.h"
 
 #include <base/vmath.h>
 
@@ -61,6 +63,10 @@ public:
 	int SnapInput(int *pData);
 	bool CompanionInput(CNetObj_PlayerInput &Input);
 	void SetCompanionTarget();
+	bool PairFlightInput(CNetObj_PlayerInput &Input, bool Inactive);
+	bool CompanionFreeCamera() const;
+	void CompanionPan(vec2 Delta);
+	void CompanionCamera(vec2 &Center, float Dt);
 	int CompanionStatus() const { return m_CompanionStatus; }
 	void ClampMousePos();
 	void ResetInput(int Dummy);
@@ -72,6 +78,11 @@ public:
 
 private:
 	Companion::CPlan m_CompanionPlan;
+	PairFlight::CPlan m_PairPlan;
+	PairFlight::CView m_FlightView;
+	int m_PairTick = -1;
+	unsigned m_PairSettings = 0;
+	bool m_aPairOwned[NUM_DUMMIES]{};
 	vec2 m_CompanionTarget{};
 	bool m_CompanionHasTarget = false;
 	Duel::CArena::CRoute m_CompanionRoute;

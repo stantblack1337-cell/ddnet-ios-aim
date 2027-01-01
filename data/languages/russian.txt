@@ -3696,3 +3696,21 @@ Companion: moving.
 
 Travel to marked point
 == Движение к отмеченной точке
+
+Fly together with free camera
+== Полёт связкой и свободная камера
+
+Tee and dummy travel to your marked point
+== Персонаж и дамми летят к отмеченной точке
+
+Drag the view, then press GO.
+== Перемести обзор и нажми GO.
+
+The center crosshair marks the destination.
+== Цель выбирается прицелом в центре экрана.
+
+Joint flight controls both tees.
+== Полёт связкой управляет обоими персонажами.
+
+Disable to restore camera and controls.
+== Выключи, чтобы вернуть камеру и управление.

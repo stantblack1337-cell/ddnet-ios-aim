@@ -481,12 +481,12 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		else
 		{
 			auto A = Card(Left, Localize("Companion"), 312.0f);
-			Function(A, &g_Config.m_ClCompanion, Localize("Companion bot"), Localize("Send your dummy to a marked point"));
+			Function(A, &g_Config.m_ClCompanion, Localize("Companion bot"), Localize("Tee and dummy travel to your marked point"));
 			Slider(A, &g_Config.m_ClCompanionDistance, Localize("Formation distance"), 32, 160);
 			Slider(A, &g_Config.m_ClCompanionPrediction, Localize("Prediction (ms)", "SILT"), 80, 400, " ms");
 			Hint(A, Localize("Connect your dummy before enabling."));
-			Hint(A, Localize("Aim at a point and press GO."));
-			Hint(A, Localize("GO sets a new target and starts the bot."));
+			Hint(A, Localize("Drag the view, then press GO."));
+			Hint(A, Localize("The center crosshair marks the destination."));
 			const int Status = GameClient()->m_Controls.CompanionStatus();
 			Hint(A, !Client()->DummyConnected() ? Localize("Companion: dummy not connected.") :
 				Status == 5 ? Localize("Companion: mark a target with GO.") :
@@ -497,13 +497,14 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			NextColumn();
 			auto B = Card(Right, Localize("COOPERATIVE ACTIONS"), 312.0f);
 			Toggle(B, &g_Config.m_ClCompanionTargetMode, Localize("Travel to marked point"));
+			Toggle(B, &g_Config.m_ClCompanionFlight, Localize("Fly together with free camera"));
 			Toggle(B, &g_Config.m_ClCompanionHook, Localize("Companion hook"));
 			Toggle(B, &g_Config.m_ClCompanionJump, Localize("Companion jump"));
 			Toggle(B, &g_Config.m_ClCompanionHammer, Localize("Hammer unfreeze"));
 			Toggle(B, &g_Config.m_ClCompanionBoost, Localize("Airborne hammer boost"));
 			Hint(B, Localize("Both tees are checked for freeze risk."));
-			Hint(B, Localize("Switching tees changes the leader."));
-			Hint(B, Localize("Disable to release dummy controls."));
+			Hint(B, Localize("Joint flight controls both tees."));
+			Hint(B, Localize("Disable to restore camera and controls."));
 		}
 	}
 	else if(m_AssistTab == 2)

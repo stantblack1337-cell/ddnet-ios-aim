@@ -2659,6 +2659,10 @@ if(CLIENT)
     components/controls_hammer.cpp
     components/controls_laser.cpp
     components/controls_companion.cpp
+    components/pair_flight.cpp
+    components/pair_flight.h
+    components/flight_view.h
+    components/controls_flight.cpp
     components/companion.cpp
     components/companion.h
     components/controls_duel.cpp
