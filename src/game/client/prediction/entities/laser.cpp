@@ -45,6 +45,8 @@ bool CLaser::HitCharacter(vec2 From, vec2 To)
 
 	if(!pHit || (pHit == pOwnerChar && GameWorld()->m_WorldConfig.m_OldLaser) || (pHit != pOwnerChar && pOwnerChar ? (pOwnerChar->LaserHitDisabled() && m_Type == WEAPON_LASER) || (pOwnerChar->ShotgunHitDisabled() && m_Type == WEAPON_SHOTGUN) : !g_Config.m_SvHit))
 		return false;
+	m_HitClient = pHit->GetCid();
+	m_HitTick = GameWorld()->GameTick();
 	m_From = From;
 	m_Pos = At;
 	m_Energy = -1;

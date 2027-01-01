@@ -5,7 +5,9 @@
 #include <engine/shared/config.h>
 
 #include <game/client/components/duel_simulation.h>
+#include <game/client/components/laser_rescue.h>
 #include <game/client/prediction/entities/character.h>
+#include <game/client/prediction/entities/laser.h>
 #include <game/client/prediction/gameworld.h>
 #include <game/collision.h>
 #include <game/layers.h>
@@ -189,6 +191,103 @@ int main()
 	auto hammer = Duel::Simulate(launch.m_World, 0, 1, hit, vec2(860, 945), true, vec2(1008, 960), 32, {}, true, true, false, threats);
 	std::printf("hammer_inside=%d hammer_safe=%d hammer_held=%d\n", hammer.m_EndsInsideFreeze, hammer.m_SafeTicks, hammer.m_ContainedTicks);
 	assert(hammer.m_SafeTicks == 32 && hammer.m_EndsInsideFreeze && hammer.m_ContainedTicks >= 4);
+	CFixture rescue(vec2(930, 850), vec2(1500, 945), vec2(12, 0));
+	for(int y = 1; y < CFixtureMap::H; ++y)
+		for(int x = 1; x < CFixtureMap::W - 1; ++x)
+			rescue.m_Map.m_Tiles[y * CFixtureMap::W + x].m_Index = y >= 30 ? TILE_SOLID : TILE_AIR;
+	for(int y = 20; y < 30; ++y)
+		rescue.m_Map.m_Tiles[y * CFixtureMap::W + 30].m_Index = TILE_FREEZE;
+	for(int y = 20; y < 30; ++y)
+		rescue.m_Map.m_Tiles[y * CFixtureMap::W + 26].m_Index = TILE_SOLID;
+	auto *r = rescue.m_World.GetCharacterById(0);
+	r->GiveWeapon(WEAPON_LASER);
+	r->SetActiveWeapon(WEAPON_LASER);
+	CNetObj_PlayerInput travel{};
+	travel.m_TargetX = 1000;
+	travel.m_Direction = 1;
+	auto rescuePlan = LaserRescue::Find(rescue.m_World, 0, travel, 30, true);
+	std::printf("laser_found=%d jump=%d baseline_frozen=%d candidate_frozen=%d hit=%d final=%d aim=(%.2f,%.2f)\n", rescuePlan.m_Found, rescuePlan.m_Jump, rescuePlan.m_Baseline.m_FrozenTicks, rescuePlan.m_Outcome.m_FrozenTicks, rescuePlan.m_HitTick, rescuePlan.m_Outcome.m_FinalFrozen, rescuePlan.m_Aim.x, rescuePlan.m_Aim.y);
+	std::fflush(stdout);
+	assert(rescuePlan.m_Found);
+	assert(rescuePlan.m_Shoot && rescuePlan.m_HitTick > 0 && !rescuePlan.m_Outcome.m_FinalFrozen && rescuePlan.m_Gain >= 2);
+	r->SetActiveWeapon(WEAPON_HAMMER);
+	auto equipPlan = LaserRescue::Find(rescue.m_World, 0, travel, 30, true);
+	assert(equipPlan.m_Found && equipPlan.m_SwitchFirst);
+	r->SetActiveWeapon(WEAPON_LASER);
+	auto rifleCore = r->GetCore();
+	rifleCore.m_LaserHitDisabled = true;
+	r->SetCore(rifleCore);
+	assert(LaserRescue::Find(rescue.m_World, 0, travel, 30, true).m_Found);
+	rifleCore.m_LaserHitDisabled = false;
+	r->SetCore(rifleCore);
+	rescue.m_World.m_WorldConfig.m_OldLaser = true;
+	assert(!LaserRescue::Find(rescue.m_World, 0, travel, 30, true).m_Found);
+	rescue.m_World.m_WorldConfig.m_OldLaser = false;
+	r->SetWeaponAmmo(WEAPON_LASER, 0);
+	assert(!LaserRescue::Find(rescue.m_World, 0, travel, 30, true).m_Found);
+	r->SetWeaponAmmo(WEAPON_LASER, -1);
+	r->SetWeaponGot(WEAPON_LASER, false);
+	assert(!LaserRescue::Find(rescue.m_World, 0, travel, 30, true).m_Found);
+	r->SetWeaponGot(WEAPON_LASER, true);
+	r->Freeze(3);
+	assert(!LaserRescue::Find(rescue.m_World, 0, travel, 30, true).m_Found);
+	r->Unfreeze();
+	for(auto &tile : rescue.m_Map.m_Tiles)
+		if(tile.m_Index == TILE_SOLID || tile.m_Index == TILE_NOHOOK)
+			tile.m_Index = TILE_AIR;
+	assert(!LaserRescue::Find(rescue.m_World, 0, travel, 30, true).m_Found);
+	CFixture crowd(vec2(860, 945), vec2(916, 945), vec2(14, 0));
+	CNetObj_Character third{};
+	third.m_Tick = 1000;
+	third.m_X = 1040;
+	third.m_Y = 850;
+	third.m_VelX = 14 * 256;
+	third.m_Weapon = WEAPON_HAMMER;
+	third.m_AmmoCount = -1;
+	third.m_HookedPlayer = -1;
+	third.m_HookState = HOOK_IDLE;
+	crowd.m_World.NetCharAdd(2, &third, nullptr, 0, false);
+	auto *other = crowd.m_World.GetCharacterById(2);
+	assert(other);
+	auto otherCore = other->GetCore();
+	otherCore.m_HookHitDisabled = true;
+	other->SetCore(otherCore);
+	std::array<int, Duel::MaxThreats> group{2, -1, -1, -1};
+	auto crowdResult = Duel::Simulate(crowd.m_World, 0, 1, hit, vec2(860, 945), true, vec2(1008, 960), 32, {}, true, true, false, group);
+	std::printf("crowd_captures=%d crowd_safe=%d\n", crowdResult.m_OtherCaptures, crowdResult.m_SafeTicks);
+	assert(crowdResult.m_SafeTicks == 32 && crowdResult.m_OtherCaptures >= 1);
+	CFixture pending(vec2(930, 850), vec2(1500, 945), vec2(12, 0));
+	for(int y = 1; y < CFixtureMap::H; ++y)
+		for(int x = 1; x < CFixtureMap::W - 1; ++x)
+			pending.m_Map.m_Tiles[y * CFixtureMap::W + x].m_Index = y >= 30 ? TILE_SOLID : TILE_AIR;
+	for(int y = 20; y < 30; ++y)
+	{
+		pending.m_Map.m_Tiles[y * CFixtureMap::W + 30].m_Index = TILE_FREEZE;
+		pending.m_Map.m_Tiles[y * CFixtureMap::W + 26].m_Index = TILE_SOLID;
+	}
+	auto *waiting = pending.m_World.GetCharacterById(0);
+	waiting->GiveWeapon(WEAPON_LASER);
+	waiting->SetActiveWeapon(WEAPON_LASER);
+	auto shot = travel;
+	auto ray = normalize(rescuePlan.m_Aim);
+	shot.m_TargetX = static_cast<int>(ray.x * 1000);
+	shot.m_TargetY = static_cast<int>(ray.y * 1000);
+	shot.m_Fire = 1;
+	for(int step = 0; step < 5; ++step)
+	{
+		if(step)
+			shot.m_Fire = 2;
+		waiting->OnPredictedInput(&shot);
+		waiting->OnDirectInput(&shot);
+		++pending.m_World.m_GameTick;
+		pending.m_World.Tick();
+	}
+	assert(waiting->m_FreezeTime > 0);
+	auto returnPlan = LaserRescue::Find(pending.m_World, 0, travel, 30, true);
+	assert(returnPlan.m_Found && !returnPlan.m_Shoot && !returnPlan.m_Outcome.m_FinalFrozen);
+	std::puts("existing_return_ray=passed");
+	std::puts("laser_rescue=passed");
+
 	int baseline = 0, refined = 0, total = 0, newWins = 0;
 	for(int hx : {800, 870, 1220})
 		for(int fv : {-8, 0, 8})

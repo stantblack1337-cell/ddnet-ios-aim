@@ -99,4 +99,11 @@ int main()
 	Duel::CSequence Moving{100, 7, 1, 0, 1, false, false, false, vec2(200, 0), {0, 0, 20}, vec2(100, 0)};
 	assert(Moving.Usable(115, 7, false, false, vec2(500, 0), vec2(400, 0)));
 	assert(Moving.Hook(119) == 1 && Moving.Hook(120) == 0);
+	Duel::COutcome multi{20, -100};
+	multi.m_OtherCaptures = 2;
+	Duel::COutcome single{20, 100};
+	single.m_OtherCaptures = 1;
+	assert(Duel::Better(multi, single));
+	multi.m_SafeTicks = 19;
+	assert(!Duel::Better(multi, single));
 }

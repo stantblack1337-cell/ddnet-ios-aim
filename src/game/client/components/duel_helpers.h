@@ -123,11 +123,14 @@ namespace Duel
 		int m_ContainedTicks = 0;
 		bool m_EndsInsideFreeze = false;
 		vec2 m_EnemyPosition{}, m_EnemyVelocity{};
+		int m_OtherCaptures = 0;
 	};
 	inline bool Better(COutcome Candidate, COutcome Best)
 	{
 		if(Candidate.m_SafeTicks != Best.m_SafeTicks)
 			return Candidate.m_SafeTicks > Best.m_SafeTicks;
+		if(Candidate.m_OtherCaptures != Best.m_OtherCaptures)
+			return Candidate.m_OtherCaptures > Best.m_OtherCaptures;
 		if(Candidate.m_FrozeEnemy != Best.m_FrozeEnemy)
 			return Candidate.m_FrozeEnemy;
 		if(Candidate.m_EndsInsideFreeze != Best.m_EndsInsideFreeze)

@@ -39,6 +39,11 @@ namespace Duel
 		const auto *pInitialEnemy = Source.GetCharacterById(Enemy);
 		const vec2 InitialEnemy = pInitialEnemy ? pInitialEnemy->Core()->m_Pos : Goal;
 		const int InitialDirection = Input.m_Direction;
+		std::array<bool, Duel::MaxThreats> CaptureEligible{};
+		for(int Slot = 0; Slot < Duel::MaxThreats; ++Slot)
+			if(auto *pOther = Source.GetCharacterById(Threats[Slot]); pOther && !pOther->m_FreezeTime && !pOther->Core()->m_DeepFrozen && !pOther->Core()->m_LiveFrozen)
+				CaptureEligible[Slot] = !Hazard(Source, Source.Collision()->GetPureMapIndex(pOther->Core()->m_Pos), pOther->Team(), false);
+
 		for(int Step = 0; Step < Ticks; ++Step)
 		{
 			auto *pLocal = World.GetCharacterById(Local);
@@ -146,6 +151,12 @@ namespace Duel
 						return Result;
 			}
 			++Result.m_SafeTicks;
+			Result.m_OtherCaptures = 0;
+			for(int Slot = 0; Slot < Duel::MaxThreats; ++Slot)
+				if(CaptureEligible[Slot])
+					if(auto *pOther = World.GetCharacterById(Threats[Slot]); pOther && Hazard(World, World.Collision()->GetPureMapIndex(pOther->Core()->m_Pos), pOther->Team(), false))
+						++Result.m_OtherCaptures;
+
 			Result.m_Value = -Duel::PositionWeight * distance(Position, Goal) + Duel::ApproachValue(Position, pLocal->Core()->m_Vel, Goal);
 			if(auto *pEnemy = World.GetCharacterById(Enemy))
 			{

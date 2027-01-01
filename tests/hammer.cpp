@@ -67,6 +67,23 @@ int main()
 			assert(Fire.Counter() == Before);
 		}
 
+	// A rescue shot replaces a combat pulse that has not been sent yet.
+	for(int Last = 0; Last <= Mask; ++Last)
+		for(int Raw = 0; Raw <= Mask; ++Raw)
+		{
+			Fire.Reset(Last);
+			Fire.Begin(Raw, Mask);
+			Fire.Pulse(Mask);
+			Fire.Rebase(Raw, Last, false, Mask);
+			Fire.Pulse(Mask);
+			int presses = 0;
+			for(int Count = (Last + 1) & Mask; Count != ((Fire.Counter() + 1) & Mask); Count = (Count + 1) & Mask)
+				presses += (Count & 1);
+			assert(presses == 1);
+			const int Rescue = Fire.Counter();
+			Fire.Rebase(Raw, Rescue, false, Mask);
+			assert(((Fire.Counter() - Rescue) & Mask) <= 1);
+		}
 	vec2 Direction;
 	const vec2 Origin(123.0f, -87.0f);
 	for(int Angle = 0; Angle < 360; ++Angle)

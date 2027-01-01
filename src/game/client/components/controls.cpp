@@ -61,6 +61,9 @@ void CControls::ResetInput(int Dummy)
 	m_aDuelContainment[Dummy].Reset();
 	m_aDuelRoute[Dummy] = {};
 	m_aDuelSequence[Dummy] = {};
+	m_aLaserRescueScan[Dummy] = m_aLaserRescueUntil[Dummy] = m_aLaserRescueReturn[Dummy] = m_aLaserRescueShot[Dummy] = -1;
+	m_aLaserOwnsFire[Dummy] = false;
+	m_aLaserRescueStatus[Dummy] = 0;
 	m_aDuelProtect[Dummy] = false;
 	m_aAvoidEvalTick[Dummy] = -1;
 	m_aRescueActive[Dummy] = false;
@@ -84,6 +87,9 @@ void CControls::OnPlayerDeath()
 		m_aDuelContainment[Dummy].Reset();
 		m_aDuelRoute[Dummy] = {};
 		m_aDuelSequence[Dummy] = {};
+		m_aLaserRescueScan[Dummy] = m_aLaserRescueUntil[Dummy] = m_aLaserRescueReturn[Dummy] = m_aLaserRescueShot[Dummy] = -1;
+		m_aLaserOwnsFire[Dummy] = false;
+		m_aLaserRescueStatus[Dummy] = 0;
 		m_aDuelProtect[Dummy] = false;
 	}
 	std::fill(std::begin(m_aNextHammerTime), std::end(m_aNextHammerTime), 0);
@@ -341,6 +347,7 @@ int CControls::SnapInput(int *pData)
 			else if(!ApplyAutoDuel() && !ApplyAutoHammer() && !ApplyLaserAim())
 				ApplyAim();
 			ApplyAvoidFreeze();
+			ApplyLaserRescue(FullAuto ? 0 : Restore.m_Manual);
 		}
 
 		// dummy copy moves

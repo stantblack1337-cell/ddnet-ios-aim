@@ -892,3 +892,7 @@ MACRO_CONFIG_INT(ClAutoPvpContain, cl_auto_pvp_contain, 1, 0, 1, CFGFLAG_CLIENT 
 MACRO_CONFIG_INT(ClAutoPvpMap, cl_auto_pvp_map, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Analyze the loaded map for trap pockets and movement routes")
 
 MACRO_CONFIG_INT(ClAutoPvpTransfer, cl_auto_pvp_transfer, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow a hammer transfer only when prediction confirms recapture in freeze")
+
+MACRO_CONFIG_INT(ClLaserRescue, cl_laser_rescue, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Laser self-unfreeze with a predicted return shot; requires laser module")
+MACRO_CONFIG_INT(ClLaserRescueLookahead, cl_laser_rescue_lookahead, 600, 160, 960, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Self-unfreeze forecast in milliseconds")
+MACRO_CONFIG_INT(ClLaserRescueJump, cl_laser_rescue_jump, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Queue an escape jump when a returning own laser can unfreeze you")

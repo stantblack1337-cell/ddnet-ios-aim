@@ -366,7 +366,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		auto A = Card(Left, Localize("FUNCTIONS", "Compact menu"), 232.0f);
 		Function(A, &g_Config.m_ClAimFire, Localize("Fire aim", "Compact menu"), Localize("Correction while firing"));
 		Function(A, &g_Config.m_ClAimHook, Localize("Hook aim", "Compact menu"), Localize("Correction when launching hook"));
-		Function(A, &g_Config.m_ClLaserAim, Localize("Silent laser", "Compact menu"), Localize("Laser with shared FOV"));
+		Function(A, &g_Config.m_ClLaserAim, Localize("Auto laser"), Localize("Laser aim and predicted self-unfreeze"));
 		Function(A, &g_Config.m_ClAutoHammer, Localize("Auto hammer", "Compact menu"), Localize("Strike inside the selected zone"));
 		Hint(A, Localize("Each function is independent.", "Compact menu"));
 		NextColumn();
@@ -376,6 +376,15 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		Toggle(B, &g_Config.m_ClAimPrediction, Localize("Target prediction"));
 		Toggle(B, &g_Config.m_ClAimShowFov, Localize("Shared aim FOV", "Compact menu"));
 		Hint(B, Localize("One FOV for fire, hook and laser.", "Compact menu"));
+		Toggle(B, &g_Config.m_ClLaserRescue, Localize("Laser self-unfreeze"));
+		const int RescueState = GameClient()->m_Controls.LaserRescueStatus(g_Config.m_ClDummy);
+		Hint(B, Localize(RescueState == 2 ? "Self-unfreeze needs a rifle." : RescueState == 3 ? "Frozen: a new shot is blocked." :
+									     RescueState == 4         ? "Preparing the rescue rifle." :
+									     RescueState == 5         ? "Waiting for the return ray." :
+									     RescueState == 6         ? "No useful return path found." :
+									     RescueState == 7         ? "Server rules disable self-hits." :
+									     RescueState == 8         ? "Waiting for weapon reload." :
+													"Return shots are fired before freeze."));
 		CUIRect Bottom = Columns ? MainView : Right;
 		if(Columns) Bottom.y += 242.0f;
 		auto C = Card(Bottom, Localize("HAMMER ZONE", "Compact menu"), Columns ? 124.0f : 226.0f);

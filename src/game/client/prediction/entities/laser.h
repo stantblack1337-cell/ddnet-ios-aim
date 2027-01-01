@@ -18,6 +18,9 @@ public:
 
 	const vec2 &GetFrom() const { return m_From; }
 	const int &GetOwner() const { return m_Owner; }
+	int GetHitClient() const { return m_HitClient; }
+	int GetHitTick() const { return m_HitTick; }
+	int GetWeaponType() const { return m_Type; }
 	const int &GetEvalTick() const { return m_EvalTick; }
 	CLaser(CGameWorld *pGameWorld, int Id, const CLaserData *pLaser);
 	bool Match(CLaser *pLaser);
@@ -40,6 +43,8 @@ private:
 
 	vec2 m_PrevPos;
 	int m_Type;
+	int m_HitClient = -1;
+	int m_HitTick = -1;
 	int m_TuneZone;
 };
 

@@ -8,6 +8,7 @@
 #include "duel_containment.h"
 #include "duel_helpers.h"
 #include "hammer_helpers.h"
+#include "laser_rescue.h"
 
 #include <base/vmath.h>
 
@@ -61,6 +62,7 @@ public:
 	void ResetInput(int Dummy);
 	void RenderAssistVisuals();
 	int DuelMapProgress() const { return m_DuelArena.Progress(); }
+	int LaserRescueStatus(int Dummy) const { return Dummy >= 0 && Dummy < NUM_DUMMIES ? m_aLaserRescueStatus[Dummy] : 0; }
 	bool DuelMapReady() const { return m_DuelArena.Ready(); }
 	bool DuelMapTooLarge() const { return m_DuelArena.Stage() == Duel::CArena::EStage::TOO_LARGE; }
 
@@ -100,6 +102,16 @@ private:
 	void ApplyAim();
 	bool ApplyAutoHammer();
 	bool ApplyLaserAim();
+	bool ApplyLaserRescue(int ManualFire);
+	LaserRescue::CPlan m_aLaserRescuePlan[NUM_DUMMIES];
+	int m_aLaserRescueScan[NUM_DUMMIES] = {-1, -1};
+	int m_aLaserRescueUntil[NUM_DUMMIES] = {-1, -1};
+	int m_aLaserRescueReturn[NUM_DUMMIES] = {-1, -1};
+	int m_aLaserRescueShot[NUM_DUMMIES] = {-1, -1};
+	int m_aLaserRescueStatus[NUM_DUMMIES]{};
+	bool m_aLaserOwnsFire[NUM_DUMMIES]{};
+	CNetObj_PlayerInput m_aLaserRescueInput[NUM_DUMMIES]{};
+	vec2 m_aLaserRescueOrigin[NUM_DUMMIES]{}, m_aLaserRescueVelocity[NUM_DUMMIES]{};
 	void ApplyAvoidFreeze();
 	int m_aLaserTarget[NUM_DUMMIES] = {-1, -1};
 	int m_aAvoidEvalTick[NUM_DUMMIES] = {-1, -1};

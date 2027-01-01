@@ -3585,3 +3585,36 @@ Hammer transfer to freeze
 
 Transfer strikes require predicted recapture.
 == Переброс — после проверки повторного фриза.
+
+Laser aim and predicted self-unfreeze
+== Наведение и прогноз саморазморозки
+
+Laser self-unfreeze
+== Саморазморозка лазером
+
+Self-unfreeze needs a rifle.
+== Для саморазморозки нужна винтовка.
+
+Frozen: a new shot is blocked.
+== Во фризе новый выстрел недоступен.
+
+Preparing the rescue rifle.
+== Подготовка винтовки для спасения.
+
+Waiting for the return ray.
+== Ожидание возврата луча.
+
+No useful return path found.
+== Полезный рикошет не найден.
+
+Server rules disable self-hits.
+== Сервер отключил попадание в себя.
+
+Return shots are fired before freeze.
+== Рикошет выполняется до заморозки.
+
+Waiting for weapon reload.
+== Ожидание перезарядки оружия.
+
+Auto laser
+== Авто-лазер
