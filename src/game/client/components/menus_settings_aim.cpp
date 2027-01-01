@@ -447,6 +447,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Toggle(B, &g_Config.m_ClAutoPvpFullControl, Localize("Full bot control"));
 			Toggle(B, &g_Config.m_ClAutoPvpHook, Localize("Bot hook"));
 			Toggle(B, &g_Config.m_ClAutoPvpJump, Localize("Bot jump"));
+			Toggle(B, &g_Config.m_ClAutoPvpContain, Localize("Keep opponent frozen"));
 			if(!g_Config.m_ClAutoPvpFullControl)
 				Slider(B, &g_Config.m_ClAutoPvpManualPause, Localize("Manual pause (ms)"), 200, 2000, " ms");
 			Hint(B, g_Config.m_ClAutoPvpFullControl ? Localize("PVP returns control to you.") : Localize("Manual actions pause the bot."));

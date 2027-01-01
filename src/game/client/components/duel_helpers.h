@@ -37,6 +37,7 @@ namespace Duel
 		float m_Value = -1e20f;
 		int m_ActionPriority = 0;
 		bool m_FrozeEnemy = false;
+		int m_ContainedTicks = 0;
 	};
 	inline bool Better(COutcome Candidate, COutcome Best)
 	{
@@ -44,6 +45,8 @@ namespace Duel
 			return Candidate.m_SafeTicks > Best.m_SafeTicks;
 		if(Candidate.m_FrozeEnemy != Best.m_FrozeEnemy)
 			return Candidate.m_FrozeEnemy;
+		if(Candidate.m_ContainedTicks != Best.m_ContainedTicks)
+			return Candidate.m_ContainedTicks > Best.m_ContainedTicks;
 		if(Candidate.m_ActionPriority != Best.m_ActionPriority)
 			return Candidate.m_ActionPriority > Best.m_ActionPriority;
 		return Candidate.m_Value > Best.m_Value;

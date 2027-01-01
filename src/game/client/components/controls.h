@@ -3,8 +3,9 @@
 #ifndef GAME_CLIENT_COMPONENTS_CONTROLS_H
 #define GAME_CLIENT_COMPONENTS_CONTROLS_H
 
-#include "hammer_helpers.h"
 #include "avoid_helpers.h"
+#include "duel_containment.h"
+#include "hammer_helpers.h"
 
 #include <base/vmath.h>
 
@@ -60,6 +61,9 @@ public:
 
 private:
 	bool ApplyAutoDuel();
+	Duel::CContainment m_aDuelContainment[NUM_DUMMIES];
+	bool m_aDuelProtect[NUM_DUMMIES]{};
+	vec2 m_aDuelGoal[NUM_DUMMIES]{};
 	int m_aDuelTarget[NUM_DUMMIES] = {-1, -1};
 	int m_aDuelCachedTarget[NUM_DUMMIES] = {-1, -1};
 	int m_aDuelTick[NUM_DUMMIES] = {-1, -1};

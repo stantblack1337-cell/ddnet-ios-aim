@@ -3561,3 +3561,6 @@ Full bot control
 
 PVP returns control to you.
 == PVP возвращает управление тебе.
+
+Keep opponent frozen
+== Удерживать во фризе

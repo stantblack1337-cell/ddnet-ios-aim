@@ -886,3 +886,5 @@ MACRO_CONFIG_INT(ClHookFxImpactMode, cl_hook_fx_impact_mode, 0, 0, 5, CFGFLAG_CL
 MACRO_CONFIG_INT(ClAssistMovementPage, cl_assist_movement_page, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Movement section: freeze protection or auto duel")
 
 MACRO_CONFIG_INT(ClAutoPvpFullControl, cl_auto_pvp_full_control, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Bot owns movement, hook and attack until PVP is toggled off")
+
+MACRO_CONFIG_INT(ClAutoPvpContain, cl_auto_pvp_contain, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Keep the captured opponent in freeze and guard its exit")

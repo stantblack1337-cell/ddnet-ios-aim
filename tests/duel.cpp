@@ -42,4 +42,6 @@ int main()
 		const float Time = (length(Intercept) - 42) / 80;
 		assert(distance(Intercept, vec2(200, 0) + Velocity * Time) < 0.02f);
 	}
+	assert(Duel::Better({20, -1000, 0, true, 15}, {20, 1000, 3, true, 0}));
+	assert(!Duel::Better({19, 1000, 3, true, 20}, {20, -1000, 0, true, 0}));
 }

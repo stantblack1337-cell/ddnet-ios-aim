@@ -127,7 +127,8 @@ void CControls::ApplyAvoidFreeze()
 	const int Mode = Kog ? 0 : g_Config.m_ClAvoidFreezeMode;
 	const int Jump = Kog ? 0 : g_Config.m_ClAvoidFreezeJump;
 	const int ReleaseHook = Kog ? 0 : g_Config.m_ClAvoidFreezeReleaseHook;
-	const int RescueHook = Kog ? 0 : g_Config.m_ClAvoidFreezeRescueHook;
+	const bool ProtectCaptive = g_Config.m_ClAutoPvp && m_aDuelProtect[g_Config.m_ClDummy];
+	const int RescueHook = Kog || ProtectCaptive ? 0 : g_Config.m_ClAvoidFreezeRescueHook;
 	const int Pvp = Kog ? 0 : g_Config.m_ClAvoidFreezePvp;
 	const int Dummy = g_Config.m_ClDummy;
 	auto *pGame = GameClient();

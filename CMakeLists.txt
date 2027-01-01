@@ -2660,6 +2660,7 @@ if(CLIENT)
     components/controls_laser.cpp
     components/controls_duel.cpp
     components/duel_helpers.h
+    components/duel_containment.h
     components/controls_avoid.cpp
     components/avoid_helpers.h
     components/assist_bindings.h
