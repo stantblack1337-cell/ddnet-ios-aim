@@ -423,6 +423,20 @@
         "label-type": "plain",
         "command": "+assist_pvp"
       }
+    },
+    {
+      "x": 934000,
+      "y": 85000,
+      "w": 58000,
+      "h": 60000,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "bind",
+        "label": "GO",
+        "label-type": "plain",
+        "command": "+companion_target"
+      }
     }
   ]
 }

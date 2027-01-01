@@ -4,6 +4,7 @@
 #include <engine/map.h>
 #include <engine/shared/config.h>
 
+#include <game/client/components/companion.h>
 #include <game/client/components/duel_simulation.h>
 #include <game/client/components/laser_rescue.h>
 #include <game/client/prediction/entities/character.h>
@@ -169,6 +170,55 @@ int main()
 #undef MACRO_CONFIG_COL
 #undef MACRO_CONFIG_STR
 
+	// Cooperative plans are evaluated against the real hook, hammer and tile code.
+	{
+		Companion::CSettings settings;
+		CNetObj_PlayerInput previous{};
+		CFixture follow(vec2(700, 945), vec2(900, 945));
+		auto plan = Companion::Find(follow.m_World, 0, 1, previous, settings);
+		assert(plan.m_Valid && plan.m_Input.m_Direction == 1 && plan.m_OwnUnsafe == 0 && plan.m_LeaderUnsafe == 0);
+		CFixture left(vec2(900, 945), vec2(700, 945));
+		auto reverse = Companion::Find(left.m_World, 0, 1, previous, settings);
+		assert(reverse.m_Valid && reverse.m_Input.m_Direction == -1);
+		settings.m_TargetMode = true;
+		settings.m_Goal = vec2(550, 945);
+		auto marked = Companion::Find(follow.m_World, 0, 1, previous, settings);
+		assert(marked.m_Valid && marked.m_Input.m_Direction == -1);
+		CNetObj_PlayerInput travel{};
+		for(int tick = 0; tick < 100; ++tick)
+		{
+			if(tick % 3 == 0)
+			{
+				auto next = Companion::Find(follow.m_World, 0, 1, travel, settings);
+				assert(next.m_Valid && next.m_OwnUnsafe == 0);
+				travel = next.m_Input;
+			}
+			auto *moving = follow.m_World.GetCharacterById(0);
+			moving->OnPredictedInput(&travel);
+			moving->OnDirectInput(&travel);
+			++follow.m_World.m_GameTick;
+			follow.m_World.Tick();
+		}
+		const float remaining = distance(follow.m_World.GetCharacterById(0)->Core()->m_Pos, settings.m_Goal);
+		std::printf("companion_target_distance=%.2f\n", remaining);
+		assert(remaining < 32 && length(follow.m_World.GetCharacterById(0)->Core()->m_Vel) < 2);
+		settings.m_TargetMode = false;
+		CFixture rescue(vec2(800, 945), vec2(850, 945));
+		auto *leader = rescue.m_World.GetCharacterById(1);
+		leader->m_FreezeTime = 100;
+		auto saved = Companion::Find(rescue.m_World, 0, 1, previous, settings);
+		assert(saved.m_Valid && (saved.m_Input.m_Fire & 1) && saved.m_LeaderUnsafe < settings.m_Ticks);
+		assert(leader->m_FreezeTime == 100 && leader->Core()->m_Pos == vec2(850, 945));
+		settings.m_Hammer = false;
+		auto noHammer = Companion::Find(rescue.m_World, 0, 1, previous, settings);
+		assert(noHammer.m_Valid && !(noHammer.m_Input.m_Fire & 1) && noHammer.m_LeaderUnsafe == settings.m_Ticks);
+		assert(!Companion::Find(rescue.m_World, 0, 0, previous, settings).m_Valid);
+		assert(!Companion::Find(rescue.m_World, 0, 12, previous, settings).m_Valid);
+		rescue.m_World.GetCharacterById(0)->m_FreezeTime = 100;
+		assert(!Companion::Find(rescue.m_World, 0, 1, previous, settings).m_Valid);
+		std::printf("companion_follow=passed companion_rescue_ticks=%d companion_no_hammer_ticks=%d\n", saved.m_LeaderUnsafe, noHammer.m_LeaderUnsafe);
+		std::puts("companion_physics=passed");
+	}
 	std::array<int, Duel::MaxThreats> threats;
 	threats.fill(-1);
 	CFixture single(vec2(1220, 945), vec2(920, 945));

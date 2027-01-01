@@ -97,7 +97,7 @@ namespace
 
 void CControls::UpdateDuelArena()
 {
-	if(!g_Config.m_ClAutoPvpMap)
+	if(!g_Config.m_ClAutoPvpMap && !(g_Config.m_ClCompanion && g_Config.m_ClCompanionTargetMode))
 	{
 		if(m_DuelArena.Stage() != Duel::CArena::EStage::EMPTY)
 			m_DuelArena.Reset();

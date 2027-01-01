@@ -3618,3 +3618,81 @@ Waiting for weapon reload.
 
 Auto laser
 == Авто-лазер
+
+Companion
+== Помощник
+
+Companion bot
+== Бот-помощник
+
+Follow, hook and help your active tee
+== Следование, хук и помощь активному персонажу
+
+Formation distance
+== Дистанция следования
+
+Connect your dummy before enabling.
+== Сначала подключи дамми.
+
+The inactive tee follows the active tee.
+== Неактивный персонаж следует за активным.
+
+Companion: dummy not connected.
+== Помощник: дамми не подключён.
+
+Companion: following.
+== Помощник: следование.
+
+Companion: waiting for a safe plan.
+== Помощник: ожидание безопасного действия.
+
+Companion: ready.
+== Помощник: готов.
+
+COOPERATIVE ACTIONS
+== СОВМЕСТНЫЕ ДЕЙСТВИЯ
+
+Companion hook
+== Хук помощника
+
+Companion jump
+== Прыжки помощника
+
+Hammer unfreeze
+== Разморозка молотком
+
+Airborne hammer boost
+== Подброс молотком в воздухе
+
+Both tees are checked for freeze risk.
+== Прогноз риска фриза для обоих персонажей.
+
+Switching tees changes the leader.
+== При смене персонажа меняется ведущий.
+
+Disable to release dummy controls.
+== Выключи, чтобы вернуть управление дамми.
+
+Send your dummy to a marked point
+== Отправка дамми к отмеченной точке
+
+Aim at a point and press GO.
+== Наведи прицел на точку и нажми GO.
+
+GO sets a new target and starts the bot.
+== GO задаёт новую цель и запускает бота.
+
+Companion: mark a target with GO.
+== Помощник: отметь цель кнопкой GO.
+
+Companion: target reached.
+== Помощник: цель достигнута.
+
+Companion: scanning a route.
+== Помощник: поиск маршрута.
+
+Companion: moving.
+== Помощник: движение.
+
+Travel to marked point
+== Движение к отмеченной точке

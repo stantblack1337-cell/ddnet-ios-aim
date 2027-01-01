@@ -288,6 +288,11 @@ void CTouchControls::CTouchButton::Render(std::optional<bool> Selected, std::opt
 
 	if(str_comp(m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0)
 	{
+		if(str_comp(static_cast<const CBindTouchButtonBehavior *>(m_pBehavior.get())->GetCommand(), "+companion_target") == 0)
+		{
+			m_pTouchControls->RenderAssistBind(ScreenRect, m_pBehavior->GetLabel(), g_Config.m_ClCompanion != 0, g_Config.m_ClAssistQuickAlpha / 100.0f);
+			return;
+		}
 		const int Id = AssistBindings::Find(static_cast<const CBindTouchButtonBehavior *>(m_pBehavior.get())->GetCommand());
 		if(Id >= 0)
 		{
@@ -754,7 +759,7 @@ void CTouchControls::CBindTouchButtonBehavior::OnDeactivate(bool ByFinger)
 
 void CTouchControls::CBindTouchButtonBehavior::OnUpdate()
 {
-	if(AssistBindings::Find(m_Command) >= 0)
+	if(AssistBindings::Find(m_Command) >= 0 || m_Command == "+companion_target")
 		return;
 	const auto Now = time_get_nanoseconds();
 	if(m_Repeating)
@@ -871,6 +876,25 @@ void CTouchControls::OnInit()
 		}
 		if(!Changed || SaveConfigurationToFile())
 			g_Config.m_ClAssistTouchVersion = 3;
+	}
+	if(!g_Config.m_ClCompanionTouchVersion)
+	{
+		bool Found = false;
+		for(auto &Button : m_vTouchButtons)
+			if(str_comp(Button.m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0 &&
+				str_comp(static_cast<const CBindTouchButtonBehavior *>(Button.m_pBehavior.get())->GetCommand(), "+companion_target") == 0)
+				Found = true;
+		if(!Found)
+		{
+			auto *pButton = NewButton();
+			pButton->m_UnitRect = {934000, 85000, 58000, 60000};
+			pButton->m_pBehavior = std::make_unique<CBindTouchButtonBehavior>("GO", CButtonLabel::EType::PLAIN, "+companion_target");
+			pButton->UpdatePointers();
+			pButton->UpdateScreenFromUnitRect();
+			pButton->UpdateBackgroundCorners();
+		}
+		if(Found || SaveConfigurationToFile())
+			g_Config.m_ClCompanionTouchVersion = 1;
 	}
 }
 

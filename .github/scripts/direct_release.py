@@ -13,7 +13,7 @@ repo = os.environ['GH_REPO']
 source = os.environ.get('SILT_DELIVERY_SOURCE', os.environ['GITHUB_SHA'])
 checks_required = ('slider_mouse_input', 'independent_switch_mouse_input', 'compact_bind_mouse_input',
                    'material_mouse_input', 'reset_preserves_function_states', 'independent_function_commands',
-                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian', 'profile_settings_persisted', 'profile_mouse_input', 'auto_duel_mouse_input', 'full_control_mouse_input', 'containment_mouse_input', 'map_analysis_mouse_input', 'transfer_mouse_input', 'laser_rescue_mouse_input')
+                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian', 'profile_settings_persisted', 'profile_mouse_input', 'auto_duel_mouse_input', 'full_control_mouse_input', 'containment_mouse_input', 'map_analysis_mouse_input', 'transfer_mouse_input', 'laser_rescue_mouse_input', 'companion_mouse_input')
 
 def gh(*args, optional=False):
     for attempt in range(3):
@@ -38,8 +38,9 @@ def download(name, directory):
 def validate_pair(package, menu, assets):
     assert package['source_commit'] == menu['source_commit'] == source
     assert package['architecture'] == 'arm64' and package['platform'] == 'iOS device'
-    assert package['russian_menu_verified'] is True and package['touch_buttons'] == 28
+    assert package['russian_menu_verified'] is True and package['touch_buttons'] == 29
     assert package.get('laser_rescue_physics_verified') is True
+    assert package.get('companion_physics_verified') is True
     assert package.get('duel_physics_verified') is True and package.get('duel_physics_source') == source
     assert any(asset['name'] == 'physics-checks.txt' for asset in assets)
     assert all(menu.get(key) is True for key in checks_required)
@@ -72,15 +73,17 @@ def main():
         (folder / 'menu-checks.json').write_text(json.dumps(menu, indent=2) + '\n')
         shutil.copyfile('native-menu-review/russian-page-0.png', folder / 'menu-preview.png')
         shutil.copyfile('native-menu-review/hook-style-5.png', folder / 'hook-preview.png')
+        shutil.copyfile('native-menu-review/companion-settings.png', folder / 'companion-preview.png')
     elif mode == 'package':
         env = dict(os.environ, BUILD_COMMIT=source, BUILD_RUN=os.environ.get('SILT_BUILD_RUN', os.environ['GITHUB_RUN_ID']))
         subprocess.run([sys.executable, '.github/scripts/validate_device_package.py', 'artifacts/DDNet.ipa',
                         str(folder / 'validation.json'), 'data/touch_controls.json'], env=env, check=True)
         package = json.loads((folder / 'validation.json').read_text())
         physics = Path('build-duel-physics-results.txt').read_text()
-        assert 'source_commit=' + source in physics and 'physics_result=passed' in physics and 'laser_rescue=passed' in physics
+        assert 'source_commit=' + source in physics and 'physics_result=passed' in physics and 'laser_rescue=passed' in physics and 'companion_physics=passed' in physics
         package['duel_physics_verified'] = True
         package['laser_rescue_physics_verified'] = True
+        package['companion_physics_verified'] = True
         package['duel_physics_source'] = source
         (folder / 'validation.json').write_text(json.dumps(package, indent=2) + '\n')
         (folder / 'physics-checks.txt').write_text(physics)

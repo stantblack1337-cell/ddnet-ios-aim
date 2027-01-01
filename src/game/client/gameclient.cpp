@@ -533,6 +533,14 @@ int CGameClient::OnSnapInput(int *pData, bool Dummy, bool Force)
 		return 0;
 	}
 
+	if(m_Controls.CompanionInput(m_DummyInput))
+	{
+		m_DummyFire = 0;
+		m_HammerInput.m_Fire = m_DummyInput.m_Fire;
+		mem_copy(pData, &m_DummyInput, sizeof(m_DummyInput));
+		return sizeof(m_DummyInput);
+	}
+
 	if(!g_Config.m_ClDummyHammer)
 	{
 		if(m_DummyFire != 0)

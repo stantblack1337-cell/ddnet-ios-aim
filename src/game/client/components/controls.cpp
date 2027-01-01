@@ -32,6 +32,12 @@ CControls::CControls()
 
 void CControls::OnReset()
 {
+	m_CompanionOwned = false;
+	m_CompanionHasTarget = false;
+	m_CompanionRoute = {};
+	m_CompanionRouteTick = -1;
+	m_CompanionTick = -1;
+	m_CompanionStatus = 0;
 	m_DuelArena.Reset();
 	m_ArenaScanTick = -1;
 	ResetInput(0);
@@ -151,6 +157,8 @@ void CControls::ConKeyInputNextPrevWeapon(IConsole::IResult *pResult, void *pUse
 
 void CControls::OnConsoleInit()
 {
+	Console()->Register("+companion_target", "", CFGFLAG_CLIENT, [](IConsole::IResult *pResult, void *pUserData) {
+		if(pResult->GetInteger(0)) static_cast<CControls *>(pUserData)->SetCompanionTarget(); }, this, "Send companion to the world point under your crosshair");
 	// game commands
 	{
 		static CInputState s_State = {this, {&m_aInputDirectionLeft[0], &m_aInputDirectionLeft[1]}};
@@ -351,7 +359,7 @@ int CControls::SnapInput(int *pData)
 		}
 
 		// dummy copy moves
-		if(g_Config.m_ClDummyCopyMoves)
+		if(g_Config.m_ClDummyCopyMoves && !g_Config.m_ClCompanion)
 		{
 			CNetObj_PlayerInput *pDummyInput = &GameClient()->m_DummyInput;
 
@@ -376,7 +384,7 @@ int CControls::SnapInput(int *pData)
 			m_aInputData[!g_Config.m_ClDummy] = *pDummyInput;
 		}
 
-		if(g_Config.m_ClDummyControl)
+		if(g_Config.m_ClDummyControl && !g_Config.m_ClCompanion)
 		{
 			CNetObj_PlayerInput *pDummyInput = &GameClient()->m_DummyInput;
 			pDummyInput->m_Jump = g_Config.m_ClDummyJump;

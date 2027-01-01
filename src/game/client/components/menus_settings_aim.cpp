@@ -409,10 +409,10 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	}
 	else if(m_AssistTab == 1)
 	{
-		static CButtonContainer s_aMovementPages[2];
-		const char *apMovementPages[] = {Localize("AVOID FREEZE"), Localize("Auto PvP")};
+		static CButtonContainer s_aMovementPages[3];
+		const char *apMovementPages[] = {Localize("AVOID FREEZE"), Localize("Auto PvP"), Localize("Companion")};
 		CUIRect Sections = MainView;
-		Choices(Sections, &g_Config.m_ClAssistMovementPage, apMovementPages, 2, s_aMovementPages);
+		Choices(Sections, &g_Config.m_ClAssistMovementPage, apMovementPages, 3, s_aMovementPages);
 		Left.y += 42;
 		Right.y += 42;
 		if(g_Config.m_ClAssistMovementPage == 0)
@@ -443,7 +443,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 				Slider(B, &g_Config.m_ClAvoidFreezeRescueTime, Localize("Hook hold (ms)", "SILT"), 400, 2500, " ms");
 			Hint(B, Localize("Each profile keeps its own settings."));
 		}
-		else
+		else if(g_Config.m_ClAssistMovementPage == 1)
 		{
 			auto A = Card(Left, Localize("AUTO DUEL"), 312.0f);
 			Function(A, &g_Config.m_ClAutoPvp, Localize("Auto PvP"), Localize("Move, hook and attack automatically"));
@@ -477,6 +477,33 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 				Slider(B, &g_Config.m_ClAutoPvpManualPause, Localize("Manual pause (ms)"), 200, 2000, " ms");
 			Hint(B, g_Config.m_ClAutoPvpFullControl ? Localize("PVP returns control to you.") : Localize("Manual actions pause the bot."));
 			Hint(B, Localize("PVP button toggles the bot."));
+		}
+		else
+		{
+			auto A = Card(Left, Localize("Companion"), 312.0f);
+			Function(A, &g_Config.m_ClCompanion, Localize("Companion bot"), Localize("Send your dummy to a marked point"));
+			Slider(A, &g_Config.m_ClCompanionDistance, Localize("Formation distance"), 32, 160);
+			Slider(A, &g_Config.m_ClCompanionPrediction, Localize("Prediction (ms)", "SILT"), 80, 400, " ms");
+			Hint(A, Localize("Connect your dummy before enabling."));
+			Hint(A, Localize("Aim at a point and press GO."));
+			Hint(A, Localize("GO sets a new target and starts the bot."));
+			const int Status = GameClient()->m_Controls.CompanionStatus();
+			Hint(A, !Client()->DummyConnected() ? Localize("Companion: dummy not connected.") :
+				Status == 5 ? Localize("Companion: mark a target with GO.") :
+				Status == 4 ? Localize("Companion: target reached.") :
+				Status == 3 ? Localize("Companion: scanning a route.") :
+				Status == 1 ? Localize("Companion: moving.") :
+				Status == 2 ? Localize("Companion: waiting for a safe plan.") : Localize("Companion: ready."));
+			NextColumn();
+			auto B = Card(Right, Localize("COOPERATIVE ACTIONS"), 312.0f);
+			Toggle(B, &g_Config.m_ClCompanionTargetMode, Localize("Travel to marked point"));
+			Toggle(B, &g_Config.m_ClCompanionHook, Localize("Companion hook"));
+			Toggle(B, &g_Config.m_ClCompanionJump, Localize("Companion jump"));
+			Toggle(B, &g_Config.m_ClCompanionHammer, Localize("Hammer unfreeze"));
+			Toggle(B, &g_Config.m_ClCompanionBoost, Localize("Airborne hammer boost"));
+			Hint(B, Localize("Both tees are checked for freeze risk."));
+			Hint(B, Localize("Switching tees changes the leader."));
+			Hint(B, Localize("Disable to release dummy controls."));
 		}
 	}
 	else if(m_AssistTab == 2)

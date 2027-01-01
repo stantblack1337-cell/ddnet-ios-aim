@@ -188,6 +188,23 @@ try:
     assert query_int('cl_auto_pvp_transfer') == 1
     capture('auto-duel-enabled', [])
     command('cl_auto_pvp 0')
+    capture('companion-settings', ['cl_companion 0', 'cl_companion_target_mode 1', 'cl_assist_movement_page 2'])
+    click(850, 294)
+    assert query_int('cl_companion') == 1
+    assert query_int('cl_auto_pvp') == 0
+    assert query_int('cl_companion_target_mode') == 1
+    click(1285, 284)
+    assert query_int('cl_companion_target_mode') == 0
+    capture('companion-follow-mode', [])
+    click(1285, 284)
+    assert query_int('cl_companion_target_mode') == 1
+    for name,y in [('cl_companion_hook',318),('cl_companion_jump',353),('cl_companion_hammer',388),('cl_companion_boost',422)]:
+        previous=query_int(name)
+        click(1285,y)
+        assert query_int(name) == 1-previous
+        click(1285,y)
+        assert query_int(name) == previous
+    command('cl_companion 0')
     command('cl_assist_movement_page 0')
     for material in range(3):
         capture(f'material-{material}', [f'cl_assist_material {material}', 'assist_menu 0'])
@@ -234,7 +251,7 @@ try:
     assert query_int('cl_avoid_freeze_profile') == 1
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'auto_duel_mouse_input': True, 'full_control_mouse_input': True, 'containment_mouse_input': True, 'map_analysis_mouse_input': True, 'transfer_mouse_input': True, 'laser_rescue_mouse_input': True, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'auto_duel_mouse_input': True, 'full_control_mouse_input': True, 'containment_mouse_input': True, 'map_analysis_mouse_input': True, 'transfer_mouse_input': True, 'laser_rescue_mouse_input': True, 'companion_mouse_input': True, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()

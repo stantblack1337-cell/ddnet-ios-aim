@@ -4,6 +4,7 @@
 #define GAME_CLIENT_COMPONENTS_CONTROLS_H
 
 #include "avoid_helpers.h"
+#include "companion.h"
 #include "duel_arena.h"
 #include "duel_containment.h"
 #include "duel_helpers.h"
@@ -58,6 +59,9 @@ public:
 	virtual void OnPlayerDeath();
 
 	int SnapInput(int *pData);
+	bool CompanionInput(CNetObj_PlayerInput &Input);
+	void SetCompanionTarget();
+	int CompanionStatus() const { return m_CompanionStatus; }
 	void ClampMousePos();
 	void ResetInput(int Dummy);
 	void RenderAssistVisuals();
@@ -67,6 +71,14 @@ public:
 	bool DuelMapTooLarge() const { return m_DuelArena.Stage() == Duel::CArena::EStage::TOO_LARGE; }
 
 private:
+	Companion::CPlan m_CompanionPlan;
+	vec2 m_CompanionTarget{};
+	bool m_CompanionHasTarget = false;
+	Duel::CArena::CRoute m_CompanionRoute;
+	int m_CompanionRouteTick = -1;
+	int m_CompanionTick = -1, m_CompanionHelper = -1, m_CompanionLeader = -1, m_CompanionStatus = 0;
+	unsigned m_CompanionSettings = 0;
+	bool m_CompanionOwned = false;
 	bool ApplyAutoDuel();
 	void UpdateDuelArena();
 	vec2 DuelWaypoint(vec2 Origin, vec2 Goal, int Dummy, int Tick, int HookReach);

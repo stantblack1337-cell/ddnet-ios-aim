@@ -2658,6 +2658,9 @@ if(CLIENT)
     components/controls_aim.cpp
     components/controls_hammer.cpp
     components/controls_laser.cpp
+    components/controls_companion.cpp
+    components/companion.cpp
+    components/companion.h
     components/controls_duel.cpp
     components/duel_simulation.cpp
     components/duel_simulation.h

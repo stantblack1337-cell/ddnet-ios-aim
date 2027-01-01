@@ -48,6 +48,14 @@ void CControls::RenderAssistVisuals()
 	const vec2 Origin = pGame->m_LocalCharacterPos;
 	Graphics()->TextureClear();
 	Graphics()->LinesBegin();
+	if(g_Config.m_ClCompanion && g_Config.m_ClCompanionTargetMode && m_CompanionHasTarget)
+	{
+		Graphics()->SetColor(ColorRGBA(1.0f, 0.75f, 0.35f, 0.9f));
+		Circle(Graphics(), m_CompanionTarget, 16.0f);
+		const IGraphics::CLineItem Cross[] = {{m_CompanionTarget - vec2(24, 0), m_CompanionTarget + vec2(24, 0)}, {m_CompanionTarget - vec2(0, 24), m_CompanionTarget + vec2(0, 24)}};
+		Graphics()->LinesDraw(Cross, 2);
+	}
+
 	if(g_Config.m_ClAimShowFov && (g_Config.m_ClAimFire || g_Config.m_ClAimHook || g_Config.m_ClLaserAim))
 	{
 		Graphics()->SetColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClAimColor, true)));

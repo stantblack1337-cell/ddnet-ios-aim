@@ -883,7 +883,7 @@ MACRO_CONFIG_INT(ClAutoPvpJump, cl_auto_pvp_jump, 1, 0, 1, CFGFLAG_CLIENT | CFGF
 MACRO_CONFIG_INT(ClAutoPvpHook, cl_auto_pvp_hook, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow bot opponent hooks")
 MACRO_CONFIG_INT(ClAutoPvpManualPause, cl_auto_pvp_manual_pause, 700, 200, 2000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Pause bot after manual input in milliseconds")
 MACRO_CONFIG_INT(ClHookFxImpactMode, cl_hook_fx_impact_mode, 0, 0, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Wall impact: 0 theme, 1 shockwave, 2 shards, 3 rune, 4 vortex, 5 lightning")
-MACRO_CONFIG_INT(ClAssistMovementPage, cl_assist_movement_page, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Movement section: freeze protection or auto duel")
+MACRO_CONFIG_INT(ClAssistMovementPage, cl_assist_movement_page, 0, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Movement section: freeze protection or auto duel")
 
 MACRO_CONFIG_INT(ClAutoPvpFullControl, cl_auto_pvp_full_control, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Bot owns movement, hook and attack until PVP is toggled off")
 
@@ -896,3 +896,14 @@ MACRO_CONFIG_INT(ClAutoPvpTransfer, cl_auto_pvp_transfer, 1, 0, 1, CFGFLAG_CLIEN
 MACRO_CONFIG_INT(ClLaserRescue, cl_laser_rescue, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Laser self-unfreeze with a predicted return shot; requires laser module")
 MACRO_CONFIG_INT(ClLaserRescueLookahead, cl_laser_rescue_lookahead, 600, 160, 960, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Self-unfreeze forecast in milliseconds")
 MACRO_CONFIG_INT(ClLaserRescueJump, cl_laser_rescue_jump, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Queue an escape jump when a returning own laser can unfreeze you")
+
+MACRO_CONFIG_INT(ClCompanion, cl_companion, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Control inactive connected dummy as cooperative companion")
+MACRO_CONFIG_INT(ClCompanionDistance, cl_companion_distance, 56, 32, 160, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Companion formation distance")
+MACRO_CONFIG_INT(ClCompanionPrediction, cl_companion_prediction, 320, 80, 400, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Companion physics horizon in milliseconds")
+MACRO_CONFIG_INT(ClCompanionHook, cl_companion_hook, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow companion player and terrain hooks")
+MACRO_CONFIG_INT(ClCompanionJump, cl_companion_jump, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow companion jump edges")
+MACRO_CONFIG_INT(ClCompanionHammer, cl_companion_hammer, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow companion to hammer-unfreeze its leader")
+MACRO_CONFIG_INT(ClCompanionBoost, cl_companion_boost, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow predicted airborne hammer boosts")
+
+MACRO_CONFIG_INT(ClCompanionTargetMode, cl_companion_target_mode, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Companion travels to a marked point instead of following")
+MACRO_CONFIG_INT(ClCompanionTouchVersion, cl_companion_touch_version, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Companion target button migration")
