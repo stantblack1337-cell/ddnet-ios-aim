@@ -28,26 +28,22 @@ namespace
 		const int Number = pCollision->GetSwitchNumber(Index);
 		return Number == 0 || (Number > 0 && static_cast<size_t>(Number) < World.Switchers().size() && Team >= 0 && Team < NUM_DDRACE_TEAMS && World.Switchers()[Number].m_aStatus[Team]);
 	}
-	vec2 TileCentre(vec2 Point)
-	{
-		return vec2((std::floor(Point.x / Duel::TileSize) + 0.5f) * Duel::TileSize, (std::floor(Point.y / Duel::TileSize) + 0.5f) * Duel::TileSize);
-	}
 	bool FreezeAlong(CGameWorld &World, vec2 From, vec2 To, int Team, vec2 &Found)
 	{
 		if(Hazard(World, World.Collision()->GetPureMapIndex(From), Team, false))
 		{
-			Found = TileCentre(From);
+			Found = World.Collision()->GetPos(World.Collision()->GetPureMapIndex(From));
 			return true;
 		}
 		for(int Index : World.Collision()->GetMapIndices(From, To, 16))
 			if(Hazard(World, Index, Team, false))
 			{
-				Found = vec2((Index % World.Collision()->GetWidth() + 0.5f) * Duel::TileSize, (Index / World.Collision()->GetWidth() + 0.5f) * Duel::TileSize);
+				Found = World.Collision()->GetPos(Index);
 				return true;
 			}
 		if(Hazard(World, World.Collision()->GetPureMapIndex(To), Team, false))
 		{
-			Found = TileCentre(To);
+			Found = World.Collision()->GetPos(World.Collision()->GetPureMapIndex(To));
 			return true;
 		}
 		return false;
@@ -237,7 +233,7 @@ bool CControls::ApplyAutoDuel()
 				!pGame->Collision()->IntersectLine(EnemyPos, Point, nullptr, nullptr))
 			{
 				HazardDistance = Distance;
-				Trap = Point;
+				Trap = pGame->Collision()->GetPos(pGame->Collision()->GetPureMapIndex(Point));
 				HasTrap = true;
 			}
 		}
