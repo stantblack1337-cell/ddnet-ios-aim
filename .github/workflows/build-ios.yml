@@ -90,6 +90,8 @@ jobs:
           build-aim-test/hook-effects-test
           c++ -std=c++20 -O2 -Wall -Wextra -Werror -Isrc tests/silt_surfaces.cpp -o build-aim-test/silt-surfaces-test
           build-aim-test/silt-surfaces-test
+          c++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/duel.cpp -o build-aim-test/duel-test
+          build-aim-test/duel-test
           python3 tests/touch_config.py
 
       - name: Cache Rust dependencies
@@ -181,7 +183,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: python3 .github/scripts/direct_release.py package ios-cosmos-01
+        run: python3 .github/scripts/direct_release.py package ios-duel-01
 
       - name: Upload IPA and Simulator Artifacts
         continue-on-error: ${{ steps.direct_delivery.outputs.uploaded == 'true' }}

@@ -19,6 +19,8 @@ int main()
 	Config.m_ClHookFxStyle = 3;
 	assert(AssistBindings::Toggle(AssistBindings::CHAIN, Config) && Config.m_ClHookFxStyle == 0);
 	assert(AssistBindings::Toggle(AssistBindings::CHAIN, Config) && Config.m_ClHookFxStyle == 3);
+	assert(AssistBindings::Toggle(AssistBindings::PVP, Config) && Config.m_ClAutoPvp == 1);
+	assert(Config.m_ClAvoidFreeze == 0);
 	assert(!AssistBindings::Toggle(AssistBindings::MENU, Config));
 	for(int Id = 0; Id < AssistBindings::COUNT; ++Id)
 	{

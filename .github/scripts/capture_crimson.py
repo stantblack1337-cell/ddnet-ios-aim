@@ -125,24 +125,38 @@ try:
     assert query_int('cl_hook_fx_style') == 3
     for page in range(4):
         capture(f'russian-page-{page}', ['cl_languagefile languages/russian.txt', f'assist_menu {page}'])
-    for style in range(1, 9):
+    for style in range(1, 13):
         capture(f'hook-style-{style}', [f'cl_hook_fx_style {style}', 'cl_assist_visual_page 0', 'assist_menu 2'])
+    for mode in range(6):
+        capture(f'impact-mode-{mode}', [f'cl_hook_fx_impact_mode {mode}'])
+    command('cl_hook_fx_impact_mode 0')
     capture('indicators', ['cl_assist_visual_page 1'])
     command('cl_assist_visual_page 0')
     capture('kog-settings', ['assist_menu 1', 'cl_avoid_freeze_profile 0'])
     command('cl_avoid_kog_margin 4')
     command('cl_avoid_freeze_margin 12')
-    click(790, 266)
+    click(790, 318)
     assert query_int('cl_avoid_freeze_profile') == 1
-    click(610, 266)
+    click(610, 318)
     assert query_int('cl_avoid_freeze_profile') == 0
-    click(1180, 278)
+    click(1180, 330)
     assert query_int('cl_avoid_kog_margin') != 4
     assert query_int('cl_avoid_freeze_margin') == 12
     command('cl_avoid_kog_margin 4')
     capture('defense-settings', ['cl_avoid_freeze_profile 1', 'cl_avoid_freeze_pvp 1', 'cl_avoid_freeze_rescue_hook 1'])
     assert query_int('cl_avoid_kog_margin') == 4
     assert query_int('cl_avoid_freeze_margin') == 12
+    command('cl_auto_pvp 0')
+    capture('auto-duel-settings', ['assist_menu 1', 'cl_assist_movement_page 1'])
+    click(850, 294)
+    assert query_int('cl_auto_pvp') == 1
+    command('+assist_pvp')
+    assert query_int('cl_auto_pvp') == 0
+    command('+assist_pvp')
+    assert query_int('cl_auto_pvp') == 1
+    capture('auto-duel-enabled', [])
+    command('cl_auto_pvp 0')
+    command('cl_assist_movement_page 0')
     for material in range(3):
         capture(f'material-{material}', [f'cl_assist_material {material}', 'assist_menu 0'])
     command('cl_assist_material 1')
@@ -188,7 +202,7 @@ try:
     assert query_int('cl_avoid_freeze_profile') == 1
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 8, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'auto_duel_mouse_input': True, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()

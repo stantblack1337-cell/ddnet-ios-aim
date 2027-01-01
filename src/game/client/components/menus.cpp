@@ -828,9 +828,9 @@ void CMenus::OnInit()
 	}
 	if(!g_Config.m_ClHookFxVersion)
 	{
-		const int aStyles[] = {0, 1, 1, 5, 1, 2, 6, 7, 8};
-		g_Config.m_ClHookFxStyle = aStyles[std::clamp(g_Config.m_ClHookFxStyle, 0, 8)];
-		g_Config.m_ClAssistLastHookStyle = aStyles[std::clamp(g_Config.m_ClAssistLastHookStyle, 1, 8)];
+		const int aStyles[] = {0, 1, 1, 5, 1, 2, 6, 7, 8, 9, 10, 11, 12};
+		g_Config.m_ClHookFxStyle = aStyles[std::clamp(g_Config.m_ClHookFxStyle, 0, 12)];
+		g_Config.m_ClAssistLastHookStyle = aStyles[std::clamp(g_Config.m_ClAssistLastHookStyle, 1, 12)];
 		g_Config.m_ClHookFxVersion = 1;
 	}
 	if(!g_Config.m_ClAvoidFreezeVersion)

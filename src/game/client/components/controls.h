@@ -59,6 +59,19 @@ public:
 	void RenderAssistVisuals();
 
 private:
+	bool ApplyAutoDuel();
+	int m_aDuelTarget[NUM_DUMMIES] = {-1, -1};
+	int m_aDuelCachedTarget[NUM_DUMMIES] = {-1, -1};
+	int m_aDuelTick[NUM_DUMMIES] = {-1, -1};
+	int m_aDuelFireTick[NUM_DUMMIES] = {-1, -1};
+	int m_aDuelResume[NUM_DUMMIES]{};
+	vec2 m_aDuelOrigin[NUM_DUMMIES]{};
+	vec2 m_aDuelEnemyPos[NUM_DUMMIES]{};
+	vec2 m_aDuelVelocity[NUM_DUMMIES]{};
+	vec2 m_aDuelEnemyVelocity[NUM_DUMMIES]{};
+	unsigned m_aDuelSettings[NUM_DUMMIES]{};
+	int m_aDuelSafe[NUM_DUMMIES]{};
+	CNetObj_PlayerInput m_aDuelPlan[NUM_DUMMIES]{};
 	void ApplyAim();
 	bool ApplyAutoHammer();
 	bool ApplyLaserAim();

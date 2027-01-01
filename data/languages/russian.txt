@@ -3485,3 +3485,73 @@ Laser with shared FOV
 
 Strike inside the selected zone
 == Удар внутри выбранной зоны
+
+Auto PvP
+== Авто-PvP
+
+AUTO DUEL
+== АВТОМАТИЧЕСКАЯ ДУЭЛЬ
+
+Move, hook and attack automatically
+== Движение, хук и атака автоматически
+
+Frozen opponents are not hammered.
+== Не размораживает соперника молотком.
+
+Opponent distance
+== Поиск соперника
+
+Local combat planning; no map navigation.
+== Ближний бой, без навигации по карте.
+
+CONTROL & OVERRIDE
+== УПРАВЛЕНИЕ И ПЕРЕХВАТ
+
+Bot hook
+== Хук бота
+
+Bot jump
+== Прыжки бота
+
+Manual pause (ms)
+== Пауза вручную, мс
+
+Manual actions pause the bot.
+== Ручные действия приостанавливают бота.
+
+PVP button toggles the bot.
+== Кнопка PVP включает и выключает бота.
+
+Ion storm
+== Ионная буря
+
+Astral web
+== Астральная сеть
+
+Solar wind
+== Солнечный ветер
+
+Wormhole
+== Червоточина
+
+Theme effect
+== По теме
+
+Shockwave
+== Ударная волна
+
+Shards
+== Осколки
+
+Rune
+== Руна
+
+Vortex
+== Вихрь
+
+Lightning
+== Молния
+
+[SILT bind]
+PVP
+== PVP

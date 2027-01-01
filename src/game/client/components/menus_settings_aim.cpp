@@ -400,30 +400,56 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	}
 	else if(m_AssistTab == 1)
 	{
-		auto A = Card(Left, Localize("AVOID FREEZE"), 312.0f);
-		Toggle(A, &g_Config.m_ClAvoidFreeze, Localize("Avoid freeze"), "AF");
-		static CButtonContainer s_aProfiles[2];
-		const char *apProfiles[] = {"KoG", "PvP 1×1"};
-		Choices(A, &g_Config.m_ClAvoidFreezeProfile, apProfiles, 2, s_aProfiles);
-		const bool Kog = g_Config.m_ClAvoidFreezeProfile == 0;
-		Hint(A, Kog ? Localize("Soft braking. Manual hook and jump.") : Localize("Duel protection with adaptive braking."));
-		Toggle(A, &g_Config.m_ClAvoidFreezePath, Localize("Path comparison"));
-		Toggle(A, &g_Config.m_ClAvoidFreezeHook, Localize("While hooking"));
-		if(!Kog)
+		static CButtonContainer s_aMovementPages[2];
+		const char *apMovementPages[] = {Localize("AVOID FREEZE"), Localize("Auto PvP")};
+		CUIRect Sections = MainView;
+		Choices(Sections, &g_Config.m_ClAssistMovementPage, apMovementPages, 2, s_aMovementPages);
+		Left.y += 42;
+		Right.y += 42;
+		if(g_Config.m_ClAssistMovementPage == 0)
 		{
-			Toggle(A, &g_Config.m_ClAvoidFreezeMode, Localize("Counter-steering"));
-			Toggle(A, &g_Config.m_ClAvoidFreezePvp, Localize("PvP braking", "Compact menu"));
-			Toggle(A, &g_Config.m_ClAvoidFreezeJump, Localize("Automatic jump"));
-			Toggle(A, &g_Config.m_ClAvoidFreezeReleaseHook, Localize("Emergency hook release"));
-			Toggle(A, &g_Config.m_ClAvoidFreezeRescueHook, Localize("Rescue hook", "Compact menu"));
+			auto A = Card(Left, Localize("AVOID FREEZE"), 312.0f);
+			Toggle(A, &g_Config.m_ClAvoidFreeze, Localize("Avoid freeze"), "AF");
+			static CButtonContainer s_aProfiles[2];
+			const char *apProfiles[] = {"KoG", "PvP 1×1"};
+			Choices(A, &g_Config.m_ClAvoidFreezeProfile, apProfiles, 2, s_aProfiles);
+			const bool Kog = g_Config.m_ClAvoidFreezeProfile == 0;
+			Hint(A, Kog ? Localize("Soft braking. Manual hook and jump.") : Localize("Duel protection with adaptive braking."));
+			Toggle(A, &g_Config.m_ClAvoidFreezePath, Localize("Path comparison"));
+			Toggle(A, &g_Config.m_ClAvoidFreezeHook, Localize("While hooking"));
+			if(!Kog)
+			{
+				Toggle(A, &g_Config.m_ClAvoidFreezeMode, Localize("Counter-steering"));
+				Toggle(A, &g_Config.m_ClAvoidFreezePvp, Localize("PvP braking", "Compact menu"));
+				Toggle(A, &g_Config.m_ClAvoidFreezeJump, Localize("Automatic jump"));
+				Toggle(A, &g_Config.m_ClAvoidFreezeReleaseHook, Localize("Emergency hook release"));
+				Toggle(A, &g_Config.m_ClAvoidFreezeRescueHook, Localize("Rescue hook", "Compact menu"));
+			}
+			NextColumn();
+			auto B = Card(Right, Localize("FINE TUNING"), 312.0f);
+			Slider(B, Kog ? &g_Config.m_ClAvoidKogLookahead : &g_Config.m_ClAvoidFreezeLookahead, Localize("Prediction (ms)", "SILT"), 80, Kog ? 320 : 800, " ms");
+			Slider(B, Kog ? &g_Config.m_ClAvoidKogMargin : &g_Config.m_ClAvoidFreezeMargin, Localize("Safety margin"), 0, Kog ? 10 : 24);
+			Slider(B, Kog ? &g_Config.m_ClAvoidKogGain : &g_Config.m_ClAvoidFreezeMinGain, Localize("Gain (ticks)", "SILT"), 1, 6, " t");
+			if(!Kog)
+				Slider(B, &g_Config.m_ClAvoidFreezeRescueTime, Localize("Hook hold (ms)", "SILT"), 400, 2500, " ms");
+			Hint(B, Localize("Each profile keeps its own settings."));
 		}
-		NextColumn();
-		auto B = Card(Right, Localize("FINE TUNING"), 312.0f);
-		Slider(B, Kog ? &g_Config.m_ClAvoidKogLookahead : &g_Config.m_ClAvoidFreezeLookahead, Localize("Prediction (ms)", "SILT"), 80, Kog ? 320 : 800, " ms");
-		Slider(B, Kog ? &g_Config.m_ClAvoidKogMargin : &g_Config.m_ClAvoidFreezeMargin, Localize("Safety margin"), 0, Kog ? 10 : 24);
-		Slider(B, Kog ? &g_Config.m_ClAvoidKogGain : &g_Config.m_ClAvoidFreezeMinGain, Localize("Gain (ticks)", "SILT"), 1, 6, " t");
-		if(!Kog) Slider(B, &g_Config.m_ClAvoidFreezeRescueTime, Localize("Hook hold (ms)", "SILT"), 400, 2500, " ms");
-		Hint(B, Localize("Each profile keeps its own settings."));
+		else
+		{
+			auto A = Card(Left, Localize("AUTO DUEL"), 312.0f);
+			Function(A, &g_Config.m_ClAutoPvp, Localize("Auto PvP"), Localize("Move, hook and attack automatically"));
+			Hint(A, Localize("Frozen opponents are not hammered."));
+			Slider(A, &g_Config.m_ClAutoPvpRange, Localize("Opponent distance"), 200, 1400);
+			Slider(A, &g_Config.m_ClAutoPvpPrediction, Localize("Prediction (ms)", "SILT"), 80, 400, " ms");
+			Hint(A, Localize("Local combat planning; no map navigation."));
+			NextColumn();
+			auto B = Card(Right, Localize("CONTROL & OVERRIDE"), 312.0f);
+			Toggle(B, &g_Config.m_ClAutoPvpHook, Localize("Bot hook"));
+			Toggle(B, &g_Config.m_ClAutoPvpJump, Localize("Bot jump"));
+			Slider(B, &g_Config.m_ClAutoPvpManualPause, Localize("Manual pause (ms)"), 200, 2000, " ms");
+			Hint(B, Localize("Manual actions pause the bot."));
+			Hint(B, Localize("PVP button toggles the bot."));
+		}
 	}
 	else if(m_AssistTab == 2)
 	{
@@ -435,15 +461,17 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		Right.y += 42.0f;
 		if(g_Config.m_ClAssistVisualPage == 0)
 		{
-			auto A = Card(Left, Localize("HOOK STYLE", "Compact menu"), 248.0f);
-			static CButtonContainer s_aStyles[9];
-			const char *apStyles[] = {Localize("Original"), Localize("Nebula", "Compact menu"), Localize("Orbit", "Compact menu"), Localize("Comet"), Localize("Aurora"), Localize("Pulsar"), Localize("Galaxy"), Localize("Stardust"), Localize("Black hole")};
-			for(int Row = 0; Row < 3; ++Row)
+			auto A = Card(Left, Localize("HOOK STYLE", "Compact menu"), 320.0f);
+			static CButtonContainer s_aStyles[13];
+			const char *apStyles[] = {Localize("Original"), Localize("Nebula", "Compact menu"), Localize("Orbit", "Compact menu"), Localize("Comet"), Localize("Aurora"), Localize("Pulsar"), Localize("Galaxy"), Localize("Stardust"), Localize("Black hole"), Localize("Ion storm"), Localize("Astral web"), Localize("Solar wind"), Localize("Wormhole")};
+			for(int Row = -1; Row < 4; ++Row)
 			{
-				int Selection = g_Config.m_ClHookFxStyle / 3 == Row ? g_Config.m_ClHookFxStyle % 3 : -1;
-				if(Choices(A, &Selection, apStyles + Row * 3, 3, s_aStyles + Row * 3))
+				const int Base = Row < 0 ? 0 : Row * 3 + 1;
+				const int Count = Row < 0 ? 1 : 3;
+				int Selection = g_Config.m_ClHookFxStyle >= Base && g_Config.m_ClHookFxStyle < Base + Count ? g_Config.m_ClHookFxStyle - Base : -1;
+				if(Choices(A, &Selection, apStyles + Base, Count, s_aStyles + Base))
 				{
-					g_Config.m_ClHookFxStyle = Row * 3 + Selection;
+					g_Config.m_ClHookFxStyle = Base + Selection;
 					if(g_Config.m_ClHookFxStyle > 0) g_Config.m_ClAssistLastHookStyle = g_Config.m_ClHookFxStyle;
 				}
 			}
@@ -455,17 +483,25 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 				const auto Tint = HookEffects::ChainColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClHookFxColor, true)), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxSpeed);
 				HookEffects::Render(Graphics(), vec2(Preview.x + 14, Preview.y + 26), vec2(Preview.x + Preview.w - 14, Preview.y + 12), Tint.WithMultipliedAlpha(g_Config.m_ClHookFxAlpha / 100.0f), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxWidth, g_Config.m_ClHookFxSpeed);
 				if(g_Config.m_ClHookFxImpact)
-					HookEffects::RenderImpact(Graphics(), vec2(Preview.x + Preview.w - 24, Preview.y + 26), Tint, std::fmod(Client()->LocalTime(), 1.8f), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxImpactSize * 0.6f, g_Config.m_ClHookFxImpactTime / 1000.0f);
+					HookEffects::RenderImpact(Graphics(), vec2(Preview.x + Preview.w - 24, Preview.y + 26), Tint, std::fmod(Client()->LocalTime(), 1.8f), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxImpactSize * 0.6f, g_Config.m_ClHookFxImpactTime / 1000.0f, g_Config.m_ClHookFxImpactMode);
 			}
 			Toggle(A, &g_Config.m_ClHookFxOthers, Localize("Other players"));
 			static CButtonContainer s_HookColor;
 			Color(A, &s_HookColor, Localize("Chain color"), &g_Config.m_ClHookFxColor, DefaultConfig::ClHookFxColor);
 			NextColumn();
-			auto B = Card(Right, Localize("ENERGY & MOTION"), 248.0f);
+			auto B = Card(Right, Localize("ENERGY & MOTION"), 320.0f);
 			Slider(B, &g_Config.m_ClHookFxWidth, Localize("Ribbon width"), 1, 10);
 			Slider(B, &g_Config.m_ClHookFxSpeed, Localize("Animation speed"), 0, 200);
 			Slider(B, &g_Config.m_ClHookFxAlpha, Localize("Effect opacity"), 0, 100, "%");
 			Toggle(B, &g_Config.m_ClHookFxImpact, Localize("Wall impact"));
+			static CButtonContainer s_aImpactModes[6];
+			const char *apImpactModes[] = {Localize("Theme effect"), Localize("Shockwave"), Localize("Shards"), Localize("Rune"), Localize("Vortex"), Localize("Lightning")};
+			for(int Row = 0; Row < 2; ++Row)
+			{
+				int Selection = g_Config.m_ClHookFxImpactMode / 3 == Row ? g_Config.m_ClHookFxImpactMode % 3 : -1;
+				if(Choices(B, &Selection, apImpactModes + Row * 3, 3, s_aImpactModes + Row * 3))
+					g_Config.m_ClHookFxImpactMode = Row * 3 + Selection;
+			}
 			Slider(B, &g_Config.m_ClHookFxImpactSize, Localize("Impact radius"), 8, 64);
 			Slider(B, &g_Config.m_ClHookFxImpactTime, Localize("Impact duration"), 200, 1400, " ms");
 		}

@@ -409,6 +409,20 @@
         "label-type": "plain",
         "command": "+assist_chain"
       }
+    },
+    {
+      "x": 934000,
+      "y": 15000,
+      "w": 58000,
+      "h": 60000,
+      "shape": "rect",
+      "visibilities": [],
+      "behavior": {
+        "type": "bind",
+        "label": "PVP",
+        "label-type": "plain",
+        "command": "+assist_pvp"
+      }
     }
   ]
 }

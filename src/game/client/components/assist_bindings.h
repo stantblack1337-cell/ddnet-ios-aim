@@ -7,9 +7,20 @@
 
 namespace AssistBindings
 {
-enum EId { MENU, FIRE, HOOK, LASER, HAMMER, FREEZE, CHAIN, COUNT };
+	enum EId
+	{
+		MENU,
+		FIRE,
+		HOOK,
+		LASER,
+		HAMMER,
+		FREEZE,
+		CHAIN,
+		PVP,
+		COUNT
+	};
 struct SBinding { const char *m_pLabel; const char *m_pCommand; };
-inline constexpr std::array<SBinding, COUNT> Buttons = {{{"MENU", "+assist_menu"}, {"FIRE", "+assist_fire"}, {"HOOK", "+assist_hook"}, {"LSR", "+assist_laser"}, {"HMR", "+assist_hammer"}, {"AF", "+assist_freeze"}, {"CHN", "+assist_chain"}}};
+inline constexpr std::array<SBinding, COUNT> Buttons = {{{"MENU", "+assist_menu"}, {"FIRE", "+assist_fire"}, {"HOOK", "+assist_hook"}, {"LSR", "+assist_laser"}, {"HMR", "+assist_hammer"}, {"AF", "+assist_freeze"}, {"CHN", "+assist_chain"}, {"PVP", "+assist_pvp"}}};
 struct SRect { int m_X, m_Y, m_W, m_H; };
 constexpr SRect DefaultRect(int Id) { return {500000 + Id * 62000, 15000, 58000, 60000}; }
 inline int Find(std::string_view Command)
@@ -28,6 +39,7 @@ inline int *Value(int Id, CConfig &Config)
 	case LASER: return &Config.m_ClLaserAim;
 	case HAMMER: return &Config.m_ClAutoHammer;
 	case FREEZE: return &Config.m_ClAvoidFreeze;
+	case PVP: return &Config.m_ClAutoPvp;
 	case CHAIN: return &Config.m_ClHookFxStyle;
 	default: return nullptr;
 	}

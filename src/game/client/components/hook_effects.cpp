@@ -9,8 +9,8 @@ ColorRGBA HookEffects::ChainColor(ColorRGBA Base, float Time, int Style, float S
 {
 	if(std::isfinite(Time) && Style > 0)
 	{
-		const float Hues[] = {0.0f, 0.75f, 0.58f, 0.10f, 0.46f, 0.87f, 0.68f, 0.15f, 0.78f};
-		const float Hue = Hues[std::clamp(Style, 1, 8)] + 0.025f * std::sin(Time * Speed * 0.005f);
+		const float Hues[] = {0.0f, 0.75f, 0.58f, 0.10f, 0.46f, 0.87f, 0.68f, 0.15f, 0.78f, 0.53f, 0.91f, 0.04f, 0.64f};
+		const float Hue = Hues[std::clamp(Style, 1, 12)] + 0.025f * std::sin(Time * Speed * 0.005f);
 		const auto Palette = color_cast<ColorRGBA>(ColorHSLA(Hue, 0.72f, 0.67f));
 		return ColorRGBA(mix(Base.r, Palette.r, 0.65f), mix(Base.g, Palette.g, 0.65f), mix(Base.b, Palette.b, 0.65f), Base.a);
 	}
@@ -100,9 +100,15 @@ void HookEffects::Render(IGraphics *pGraphics, vec2 From, vec2 To, ColorRGBA Col
 	pGraphics->SetColor(ColorRGBA(1, 1, 1, 1));
 }
 
-void HookEffects::RenderImpact(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, float Age, int Style, float Size, float Duration)
+void HookEffects::RenderImpact(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, float Age, int Style, float Size, float Duration, int Mode)
 {
-	if(!std::isfinite(Age) || !std::isfinite(Size) || Duration <= 0 || Age < 0 || Age >= Duration || Style < 1 || Style > 8) return;
+	if(!std::isfinite(Age) || !std::isfinite(Size) || Duration <= 0 || Age < 0 || Age >= Duration || Style < 1 || Style > 12)
+		return;
+	const int Animation = Mode > 0 ? (Mode == 1 ? 5 : Mode == 2 ? 7 :
+						  Mode == 3         ? 10 :
+						  Mode == 4         ? 8 :
+								      9) :
+					 Style;
 	const float T = Age / Duration;
 	const float Fade = (1.0f - T) * (1.0f - T);
 	const float Radius = std::clamp(Size, 8.0f, 64.0f);
@@ -116,7 +122,7 @@ void HookEffects::RenderImpact(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, 
 		float Angle = Seed * 2.0f * pi;
 		float R = Radius * std::sqrt(T) * (0.45f + 0.55f * std::sin(Index * 17.0f) * std::sin(Index * 17.0f));
 		vec2 Scale(1, 1);
-		switch(Style)
+		switch(Animation)
 		{
 		case 1: Angle += T * 1.4f; Scale = vec2(1.0f, 0.7f); break;
 		case 2: Angle += T * 5.0f; R = Radius * (0.35f + T * 0.5f); Scale = vec2(1, 0.4f); break;
@@ -125,10 +131,27 @@ void HookEffects::RenderImpact(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, 
 		case 5: R = Radius * T; break;
 		case 6: Angle += T * 7.0f + Seed * 5.0f; R *= Seed; break;
 		case 7: R *= Index % 2 ? 1.25f : 0.55f; break;
+		case 9:
+			Angle += std::sin(Seed * 37.0f + T * 15.0f) * 0.25f;
+			R = Radius * (0.3f + Seed * 0.7f) * std::sqrt(T);
+			break;
+		case 10:
+			Angle += T * 2.0f;
+			R = Radius * (Index % 3 == 0 ? 1.0f : 0.55f) * (0.4f + T * 0.6f);
+			break;
+		case 11:
+			Angle = -pi * 0.5f + Seed * pi;
+			R *= 1.6f;
+			Scale = vec2(0.7f, 1);
+			break;
+		case 12:
+			Angle += T * 9.0f;
+			R = Radius * (0.25f + Seed * 0.75f) * std::sin(T * pi);
+			break;
 		case 8: Angle += T * 8.0f; R = Radius * (1.0f - T) * (0.3f + Seed * 0.7f); Scale = vec2(1, 0.55f); break;
 		}
 		const vec2 P = Pos + vec2(std::cos(Angle) * Scale.x, std::sin(Angle) * Scale.y) * R;
-		const float Dot = (Style == 1 || Style == 4 ? 3.2f : 1.6f) * (1.0f - T) + 0.3f;
+		const float Dot = (Animation == 1 || Animation == 4 ? 3.2f : 1.6f) * (1.0f - T) + 0.3f;
 		pGraphics->SetColor(Color.WithMultipliedAlpha(Fade * 0.16f));
 		pGraphics->DrawCircle(P.x, P.y, Dot * 2.8f, 8);
 		pGraphics->SetColor(Color.WithMultipliedAlpha(Fade));
@@ -142,8 +165,21 @@ void HookEffects::RenderImpact(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, 
 	{
 		const float A = Index * 2.0f * pi / RingSegments;
 		const float B = (Index + 1) * 2.0f * pi / RingSegments;
-		const float R = Radius * (Style == 8 ? 1.0f - T : T);
-		const float Y = Style == 2 || Style == 8 ? 0.4f : 1.0f;
+		const float R = Radius * (Animation == 8 ? 1.0f - T : T);
+		const float Y = Animation == 2 || Animation == 8 ? 0.4f : 1.0f;
+		if(Animation == 9)
+		{
+			const float Jitter = 0.65f + 0.35f * std::sin(Index * 13.0f + T * 25.0f);
+			aLines[Index] = IGraphics::CLineItem(Pos + vec2(std::cos(A), std::sin(A)) * R * Jitter, Pos + vec2(std::cos(B), std::sin(B)) * R);
+			continue;
+		}
+		if(Animation == 10)
+		{
+			const float Step = 2.0f * pi / 6.0f;
+			const float Start = std::floor(Index / (RingSegments / 6.0f)) * Step + T;
+			aLines[Index] = IGraphics::CLineItem(Pos + vec2(std::cos(Start), std::sin(Start)) * R, Pos + vec2(std::cos(Start + Step * 2), std::sin(Start + Step * 2)) * R);
+			continue;
+		}
 		aLines[Index] = IGraphics::CLineItem(Pos + vec2(std::cos(A), std::sin(A) * Y) * R, Pos + vec2(std::cos(B), std::sin(B) * Y) * R);
 	}
 	pGraphics->LinesDraw(aLines, RingSegments);

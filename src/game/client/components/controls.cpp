@@ -52,6 +52,8 @@ void CControls::ResetInput(int Dummy)
 	m_aInputData[Dummy] = m_aLastData[Dummy];
 	m_aHammerFire[Dummy].Reset(m_aInputData[Dummy].m_Fire);
 	m_aNextHammerTime[Dummy] = 0;
+	m_aDuelTick[Dummy] = m_aDuelFireTick[Dummy] = m_aDuelTarget[Dummy] = -1;
+	m_aDuelResume[Dummy] = 0;
 	m_aAvoidEvalTick[Dummy] = -1;
 	m_aRescueActive[Dummy] = false;
 	m_aAvoidBaselineCount[Dummy] = 0;
@@ -65,6 +67,11 @@ void CControls::ResetInput(int Dummy)
 
 void CControls::OnPlayerDeath()
 {
+	for(int Dummy = 0; Dummy < NUM_DUMMIES; ++Dummy)
+	{
+		m_aDuelTick[Dummy] = m_aDuelFireTick[Dummy] = m_aDuelTarget[Dummy] = -1;
+		m_aDuelResume[Dummy] = 0;
+	}
 	std::fill(std::begin(m_aNextHammerTime), std::end(m_aNextHammerTime), 0);
 	for(int &AmmoCount : m_aAmmoCount)
 		AmmoCount = 0;
@@ -202,12 +209,23 @@ int CControls::SnapInput(int *pData)
 		int &m_Fire;
 		int &m_Jump;
 		int &m_Hook;
+		int &m_Weapon;
+		int m_ManualWeapon;
 		int m_Manual;
 		int m_ManualJump;
 		int m_ManualHook;
 		bool m_Active = false;
-		~CManualFireRestore() { if(m_Active) { m_Fire = m_Manual; m_Jump = m_ManualJump; m_Hook = m_ManualHook; } }
-	} Restore{m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Jump, m_aInputData[Dummy].m_Hook, m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Jump, m_aInputData[Dummy].m_Hook};
+		~CManualFireRestore()
+		{
+			if(m_Active)
+			{
+				m_Fire = m_Manual;
+				m_Jump = m_ManualJump;
+				m_Hook = m_ManualHook;
+				m_Weapon = m_ManualWeapon;
+			}
+		}
+	} Restore{m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Jump, m_aInputData[Dummy].m_Hook, m_aInputData[Dummy].m_WantedWeapon, m_aInputData[Dummy].m_WantedWeapon, m_aInputData[Dummy].m_Fire, m_aInputData[Dummy].m_Jump, m_aInputData[Dummy].m_Hook};
 	auto ComposeFire = [&]() {
 		m_aHammerFire[Dummy].Begin(Restore.m_Manual, INPUT_STATE_MASK);
 		m_aInputData[Dummy].m_Fire = m_aHammerFire[Dummy].Counter();
@@ -293,7 +311,7 @@ int CControls::SnapInput(int *pData)
 		if(!g_Config.m_DbgStress)
 		{
 			ComposeFire();
-			if(!ApplyAutoHammer() && !ApplyLaserAim())
+			if(!ApplyAutoDuel() && !ApplyAutoHammer() && !ApplyLaserAim())
 				ApplyAim();
 			ApplyAvoidFreeze();
 		}

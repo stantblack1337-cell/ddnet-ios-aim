@@ -31,6 +31,14 @@ inline vec2 StrandPoint(vec2 From, vec2 To, float T, float Time, int Style, floa
 	if(Style == 6) Wave *= std::sin(T * pi);
 	if(Style == 8) Wave *= (1.0f - T) * std::cos(Phase * 0.5f);
 
+	if(Style == 9)
+		Wave = std::sin(T * 18.0f * pi - Phase * 1.8f + Offset) * 0.6f;
+	if(Style == 10)
+		Wave = std::sin(T * 4.0f * pi + Phase + Offset) * std::cos(T * 11.0f * pi - Phase * 0.4f);
+	if(Style == 11)
+		Wave = std::sin(T * 10.0f * pi - Phase + Offset) * (0.25f + 0.75f * T);
+	if(Style == 12)
+		Wave = (std::sin(T * 2.0f * pi + Phase + Offset) + std::sin(T * 7.0f * pi - Phase * 0.7f)) * 0.45f;
 	return From + Delta * T + Normal * (Envelope * Wave * (3.0f + std::clamp(Width, 1.0f, 10.0f) * 1.6f));
 }
 struct CWallImpact
@@ -38,18 +46,26 @@ struct CWallImpact
 	bool m_Initialized = false;
 	bool m_Attached = false;
 	int m_LastTick = -1;
+	int m_LastHookTick = -1;
 	float m_Start = -100.0f;
 	vec2 m_Pos{};
-	void Observe(bool Active, bool Wall, int Tick, vec2 Pos, float Time)
+	void Observe(bool Active, bool Wall, int Tick, vec2 Pos, float Time, int HookTick = -1)
 	{
 		if(!Active || Tick < m_LastTick) { *this = {}; return; }
-		if(m_Initialized && Wall && !m_Attached) { m_Start = Time; m_Pos = Pos; }
+		if(!m_Initialized)
+			m_Pos = Pos;
+		if(m_Initialized && Wall && (!m_Attached || (HookTick >= 0 && m_LastHookTick >= 0 && HookTick < m_LastHookTick) || distance(Pos, m_Pos) > 8.0f))
+		{
+			m_Start = Time;
+			m_Pos = Pos;
+		}
 		m_Initialized = true;
 		m_Attached = Wall;
 		m_LastTick = Tick;
+		m_LastHookTick = HookTick;
 	}
 };
-void RenderImpact(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, float Age, int Style, float Size, float Duration);
+void RenderImpact(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, float Age, int Style, float Size, float Duration, int Mode = 0);
 ColorRGBA ChainColor(ColorRGBA Base, float Time, int Style, float Speed);
 void Render(IGraphics *pGraphics, vec2 From, vec2 To, ColorRGBA Color, float Time, int Style, float Width, float Speed);
 }

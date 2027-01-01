@@ -5,7 +5,7 @@
 int main()
 {
 	const vec2 From(10, 20), To(450, 55);
-	for(int Style = 1; Style <= 8; ++Style)
+	for(int Style = 1; Style <= 12; ++Style)
 		for(int Strand : {0, 1})
 		{
 			assert(distance(HookEffects::StrandPoint(From, To, 0, 1, Style, 3, 70, Strand), From) < 0.001f);
@@ -32,6 +32,12 @@ int main()
 	Impact.Observe(true, false, 15, To, 1.5f);
 	Impact.Observe(true, true, 14, To, 1.6f);
 	assert(!Impact.m_Initialized);
+	Impact.Observe(true, false, 20, To, 2.0f, 0);
+	Impact.Observe(true, true, 21, To, 2.1f, 1);
+	Impact.Observe(true, true, 22, To, 2.2f, 15);
+	assert(Impact.m_Start == 2.1f);
+	Impact.Observe(true, true, 23, To, 2.3f, 1);
+	assert(Impact.m_Start == 2.3f);
 	assert(HookEffects::StrandPoint(From, From, 0.5f, 1, 4, 3, 70, 0) == From);
 	assert(HookEffects::StrandPoint(From, To, 0.5f, std::numeric_limits<float>::quiet_NaN(), 4, 3, 70, 0) == From);
 }

@@ -838,7 +838,7 @@ void CTouchControls::OnInit()
 		Client()->AddWarning(SWarning(Localize("Error loading touch controls"), Localize("Could not load touch controls from file. See local console for details.")));
 		return;
 	}
-	if(g_Config.m_ClAssistTouchVersion < 2)
+	if(g_Config.m_ClAssistTouchVersion < 3)
 	{
 		bool Changed = false;
 		for(int Id = 0; Id < AssistBindings::COUNT; ++Id)
@@ -870,7 +870,7 @@ void CTouchControls::OnInit()
 			Changed = true;
 		}
 		if(!Changed || SaveConfigurationToFile())
-			g_Config.m_ClAssistTouchVersion = 2;
+			g_Config.m_ClAssistTouchVersion = 3;
 	}
 }
 

@@ -13,7 +13,7 @@ repo = os.environ['GH_REPO']
 source = os.environ.get('SILT_DELIVERY_SOURCE', os.environ['GITHUB_SHA'])
 checks_required = ('slider_mouse_input', 'independent_switch_mouse_input', 'compact_bind_mouse_input',
                    'material_mouse_input', 'reset_preserves_function_states', 'independent_function_commands',
-                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian', 'profile_settings_persisted', 'profile_mouse_input')
+                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian', 'profile_settings_persisted', 'profile_mouse_input', 'auto_duel_mouse_input')
 
 def gh(*args, optional=False):
     for attempt in range(3):
@@ -38,7 +38,7 @@ def download(name, directory):
 def validate_pair(package, menu, assets):
     assert package['source_commit'] == menu['source_commit'] == source
     assert package['architecture'] == 'arm64' and package['platform'] == 'iOS device'
-    assert package['russian_menu_verified'] is True and package['touch_buttons'] == 27
+    assert package['russian_menu_verified'] is True and package['touch_buttons'] == 28
     assert all(menu.get(key) is True for key in checks_required)
     ipa = next(asset for asset in assets if asset['name'] == 'DDNet.ipa')
     assert ipa['size'] == package['size_bytes'] and ipa['digest'] == 'sha256:' + package['sha256']

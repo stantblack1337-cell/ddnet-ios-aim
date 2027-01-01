@@ -23,7 +23,7 @@ jobs:
           cmake -S . -B build-native-menu -G Ninja -DCMAKE_BUILD_TYPE=Release -DSERVER=OFF -DTOOLS=OFF -DVULKAN=OFF -DVIDEORECORDER=OFF -DDOWNLOAD_GTEST=OFF -DPREFER_BUNDLED_LIBS=OFF
           cmake --build build-native-menu --target game-client -j 4
       - name: Capture native interface and effect previews
-        timeout-minutes: 5
+        timeout-minutes: 7
         run: |
           Xvfb :99 -screen 0 1600x740x24 -nolisten tcp > xvfb.log 2>&1 &
           XVFB_PID=$!
@@ -37,7 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: python3 .github/scripts/direct_release.py menu ios-cosmos-01
+        run: python3 .github/scripts/direct_release.py menu ios-duel-01
       - uses: actions/upload-artifact@v4
         continue-on-error: ${{ steps.direct_menu_delivery.outputs.uploaded == 'true' }}
         if: always()
