@@ -279,7 +279,7 @@ int CControls::SnapInput(int *pData)
 	// we freeze the input if chat or menu is activated
 	if(!(m_aInputData[g_Config.m_ClDummy].m_PlayerFlags & PLAYERFLAG_PLAYING))
 	{
-		if(!GameClient()->m_GameInfo.m_BugDDRaceInput)
+		if(!GameClient()->m_GameInfo.m_BugDDRaceInput || FullAuto)
 			ResetInput(g_Config.m_ClDummy);
 		else
 			ComposeFire();
