@@ -11,11 +11,62 @@ namespace Duel
 {
 	constexpr int MaxEntities = 192;
 	constexpr int MaxTicks = 20;
+	constexpr int TransferTicks = 32;
 	struct CPattern
 	{
 		int m_BrakeAfter, m_TurnAfter, m_ReleaseAfter;
 	};
 	constexpr std::array<CPattern, 4> Patterns = {CPattern{0, 0, 0}, {3, 0, 0}, {0, 5, 0}, {0, 0, 3}};
+	constexpr int SequenceTicks = 6;
+	constexpr float SequenceGoalTolerance = 128.0f;
+	constexpr float PullSetupSpacing = 96.0f;
+	constexpr float PullSetupClearance = 64.0f;
+	struct CSequence
+	{
+		int m_Start = -1, m_Target = -1;
+		int m_Direction = 0, m_Jump = 0, m_Hook = 0;
+		bool m_Frozen = false, m_Pressure = false, m_Wall = false;
+		vec2 m_Goal{};
+		CPattern m_Pattern{};
+		bool Usable(int Tick, int Target, bool Frozen, bool Pressure, vec2 Goal) const
+		{
+			return m_Start >= 0 && Tick >= m_Start && Tick - m_Start < SequenceTicks && Target == m_Target &&
+			       Frozen == m_Frozen && Pressure == m_Pressure && distance(Goal, m_Goal) <= SequenceGoalTolerance;
+		}
+		int Direction(int Tick, int BrakeDirection) const
+		{
+			const int Elapsed = Tick - m_Start;
+			if(m_Pattern.m_BrakeAfter && Elapsed >= m_Pattern.m_BrakeAfter)
+				return BrakeDirection;
+			return m_Pattern.m_TurnAfter && Elapsed >= m_Pattern.m_TurnAfter ? -m_Direction : m_Direction;
+		}
+		int Hook(int Tick) const { return m_Pattern.m_ReleaseAfter && Tick - m_Start >= m_Pattern.m_ReleaseAfter ? 0 : m_Hook; }
+		int Jump(int Tick) const { return Tick == m_Start ? m_Jump : 0; }
+		CPattern Remaining(int Tick) const
+		{
+			const int Elapsed = Tick - m_Start;
+			return {m_Pattern.m_BrakeAfter ? std::max(1, m_Pattern.m_BrakeAfter - Elapsed) : 0,
+				m_Pattern.m_TurnAfter > Elapsed ? m_Pattern.m_TurnAfter - Elapsed : 0,
+				m_Pattern.m_ReleaseAfter > Elapsed ? m_Pattern.m_ReleaseAfter - Elapsed : 0};
+		}
+	};
+	inline bool PullAligned(vec2 Origin, vec2 Enemy, vec2 Trap)
+	{
+		const vec2 Pull = Origin - Enemy, Delta = Trap - Enemy;
+		const float Span = length(Delta);
+		if(Span < 1 || length(Pull) < 1)
+			return false;
+		return dot(Pull, Delta / Span) >= std::min(PullSetupClearance, Span * 0.5f) && dot(normalize(Pull), Delta / Span) >= 0.5f;
+	}
+	inline bool PullSetup(vec2 Enemy, vec2 Trap, vec2 &Result)
+	{
+		const vec2 Delta = Trap - Enemy;
+		const float Span = length(Delta);
+		if(!std::isfinite(Span) || Span <= PullSetupSpacing + PullSetupClearance)
+			return false;
+		Result = Enemy + Delta / Span * PullSetupSpacing;
+		return true;
+	}
 	constexpr int MaxCandidates = 96;
 	constexpr int MaxThreats = 4;
 	constexpr float ThreatRange = 480.0f;
@@ -89,8 +140,8 @@ namespace Duel
 	}
 	inline float TargetScore(float Distance, bool Frozen, bool Locked, bool Pressure, bool HookingHero)
 	{
-		return Distance * (Frozen ? (Pressure ? 2.5f : 0.65f) : (Pressure ? 0.55f : 1.0f)) *
-		       (Locked && !Pressure ? TargetLockBias : 1.0f) * (HookingHero ? 0.25f : 1.0f);
+		return (Frozen && Pressure ? PressureRange : 0.0f) + Distance * (Frozen ? (Pressure ? 2.5f : 0.65f) : (Pressure ? 0.55f : 1.0f)) *
+									     (Locked && !Pressure ? TargetLockBias : 1.0f) * (HookingHero ? 0.25f : 1.0f);
 	}
 	inline bool HookCommand(bool Allowed, bool Retracted, bool WrongAttachment)
 	{

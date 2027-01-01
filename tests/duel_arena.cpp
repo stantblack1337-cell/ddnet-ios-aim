@@ -35,6 +35,9 @@ int main()
 	auto Trap = Map.BestTrap(vec2(18 * 32, 3 * 32), vec2(16 * 32, 3 * 32), 1000, [](int) { return true; });
 	assert(Trap.m_Found && Trap.m_Interior.y > Trap.m_Entry.y && Trap.m_Interior.x > 500);
 	assert(Map.TrapCount() == 3);
+	const auto Reachable = Map.BestTrap(vec2(18 * 32, 3 * 32), vec2(16 * 32, 3 * 32), 1000, [](int) { return true; }, [](vec2 Mouth) { return Mouth.x < 500; });
+	assert(Reachable.m_Found && Reachable.m_Interior.x < 500);
+	assert(!Map.BestTrap(vec2(0, 0), vec2(0, 0), 1000, [](int) { return true; }, [](vec2) { return false; }).m_Found);
 	vec2 Deep;
 	assert(Map.Interior(Map.Point(4 * W + 20), Deep));
 	assert(Deep.y > Map.Point(4 * W + 20).y);

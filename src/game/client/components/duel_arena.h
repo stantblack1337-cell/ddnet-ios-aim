@@ -315,6 +315,11 @@ namespace Duel
 		template<class TActive>
 		CTrap BestTrap(vec2 Enemy, vec2 Hero, float Range, TActive Active) const
 		{
+			return BestTrap(Enemy, Hero, Range, Active, [](vec2) { return true; });
+		}
+		template<class TActive, class TReachable>
+		CTrap BestTrap(vec2 Enemy, vec2 Hero, float Range, TActive Active, TReachable Reachable) const
+		{
 			CTrap Best;
 			if(!Ready())
 				return Best;
@@ -329,7 +334,7 @@ namespace Duel
 						continue;
 					const vec2 Mouth = Point(Entry.m_Safe);
 					const float Distance = distance(Enemy, Mouth);
-					if(Distance > Range)
+					if(Distance > Range || !Reachable(Mouth))
 						continue;
 					const float Score = R.m_Quality - Distance * 0.08f - distance(Hero, Mouth) * 0.015f;
 					if(Score > Best.m_Score)

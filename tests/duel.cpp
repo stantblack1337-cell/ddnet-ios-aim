@@ -62,4 +62,31 @@ int main()
 	// the old captive target lock. Hooking attackers receive urgency too.
 	assert(Duel::TargetScore(90, false, false, true, false) < Duel::TargetScore(30, true, true, true, false));
 	assert(Duel::TargetScore(220, false, false, true, true) < Duel::TargetScore(90, false, false, true, false));
+	// Replaying real ticks must execute the release instead of moving it into
+	// the future whenever the planner runs again.
+	Duel::CSequence Release{100, 7, 1, 1, 1, true, false, false, vec2(200, 0), {0, 0, 3}};
+	for(int Tick = 100; Tick < 106; ++Tick)
+	{
+		assert(Release.Usable(Tick, 7, true, false, vec2(210, 0)));
+		assert(Release.Hook(Tick) == (Tick < 103 ? 1 : 0));
+		assert(Release.Jump(Tick) == (Tick == 100 ? 1 : 0));
+	}
+	assert(!Release.Usable(106, 7, true, false, vec2(200, 0)));
+	assert(!Release.Usable(101, 8, true, false, vec2(200, 0)));
+	assert(!Release.Usable(101, 7, false, false, vec2(200, 0)));
+	assert(!Release.Usable(101, 7, true, true, vec2(200, 0)));
+	assert(!Release.Usable(99, 7, true, false, vec2(200, 0)));
+	assert(Release.Remaining(102).m_ReleaseAfter == 1);
+	assert(Release.Remaining(103).m_ReleaseAfter == 0);
+	Duel::CSequence Turn{100, 7, 1, 0, 0, false, false, false, {}, {0, 5, 0}};
+	assert(Turn.Direction(104, 0) == 1 && Turn.Direction(105, 0) == -1);
+	assert(Turn.Remaining(105).m_TurnAfter == 0);
+	vec2 Setup;
+	assert(Duel::PullSetup(vec2(0, 0), vec2(300, 0), Setup));
+	assert(Setup.x > 0 && Setup.x < 300 - Duel::PullSetupClearance);
+	assert(!Duel::PullSetup(vec2(0, 0), vec2(100, 0), Setup));
+	assert(Duel::TargetScore(230, false, false, true, false) < Duel::TargetScore(0, true, true, true, false));
+	assert(!Duel::PullAligned(vec2(1, -70), vec2(0, 0), vec2(300, 0)));
+	assert(Duel::PullAligned(vec2(96, 0), vec2(0, 0), vec2(300, 0)));
+	assert(Duel::PullAligned(vec2(160, 0), vec2(0, 0), vec2(64, 0)));
 }

@@ -6,6 +6,7 @@
 #include "avoid_helpers.h"
 #include "duel_arena.h"
 #include "duel_containment.h"
+#include "duel_helpers.h"
 #include "hammer_helpers.h"
 
 #include <base/vmath.h>
@@ -76,6 +77,7 @@ private:
 		vec2 m_Previous{};
 	};
 	CDuelRoute m_aDuelRoute[NUM_DUMMIES];
+	Duel::CSequence m_aDuelSequence[NUM_DUMMIES];
 	bool m_aDuelTerrainPlan[NUM_DUMMIES]{};
 	Duel::CContainment m_aDuelContainment[NUM_DUMMIES];
 	bool m_aDuelProtect[NUM_DUMMIES]{};

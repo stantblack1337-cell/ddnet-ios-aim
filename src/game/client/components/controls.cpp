@@ -60,6 +60,7 @@ void CControls::ResetInput(int Dummy)
 	m_aDuelManualWeapon[Dummy] = -1;
 	m_aDuelContainment[Dummy].Reset();
 	m_aDuelRoute[Dummy] = {};
+	m_aDuelSequence[Dummy] = {};
 	m_aDuelProtect[Dummy] = false;
 	m_aAvoidEvalTick[Dummy] = -1;
 	m_aRescueActive[Dummy] = false;
@@ -82,6 +83,7 @@ void CControls::OnPlayerDeath()
 		m_aDuelManualWeapon[Dummy] = -1;
 		m_aDuelContainment[Dummy].Reset();
 		m_aDuelRoute[Dummy] = {};
+		m_aDuelSequence[Dummy] = {};
 		m_aDuelProtect[Dummy] = false;
 	}
 	std::fill(std::begin(m_aNextHammerTime), std::end(m_aNextHammerTime), 0);
