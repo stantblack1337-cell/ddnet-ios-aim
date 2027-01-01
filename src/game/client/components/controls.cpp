@@ -32,6 +32,8 @@ CControls::CControls()
 
 void CControls::OnReset()
 {
+	m_DuelArena.Reset();
+	m_ArenaScanTick = -1;
 	ResetInput(0);
 	ResetInput(1);
 
@@ -57,6 +59,7 @@ void CControls::ResetInput(int Dummy)
 	m_aDuelOwnsInput[Dummy] = false;
 	m_aDuelManualWeapon[Dummy] = -1;
 	m_aDuelContainment[Dummy].Reset();
+	m_aDuelRoute[Dummy] = {};
 	m_aDuelProtect[Dummy] = false;
 	m_aAvoidEvalTick[Dummy] = -1;
 	m_aRescueActive[Dummy] = false;
@@ -78,6 +81,7 @@ void CControls::OnPlayerDeath()
 		m_aDuelOwnsInput[Dummy] = false;
 		m_aDuelManualWeapon[Dummy] = -1;
 		m_aDuelContainment[Dummy].Reset();
+		m_aDuelRoute[Dummy] = {};
 		m_aDuelProtect[Dummy] = false;
 	}
 	std::fill(std::begin(m_aNextHammerTime), std::end(m_aNextHammerTime), 0);
@@ -417,6 +421,7 @@ int CControls::SnapInput(int *pData)
 
 void CControls::OnRender()
 {
+	UpdateDuelArena();
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 

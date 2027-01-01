@@ -888,3 +888,5 @@ MACRO_CONFIG_INT(ClAssistMovementPage, cl_assist_movement_page, 0, 0, 1, CFGFLAG
 MACRO_CONFIG_INT(ClAutoPvpFullControl, cl_auto_pvp_full_control, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Bot owns movement, hook and attack until PVP is toggled off")
 
 MACRO_CONFIG_INT(ClAutoPvpContain, cl_auto_pvp_contain, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Keep the captured opponent in freeze and guard its exit")
+
+MACRO_CONFIG_INT(ClAutoPvpMap, cl_auto_pvp_map, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Analyze the loaded map for trap pockets and movement routes")

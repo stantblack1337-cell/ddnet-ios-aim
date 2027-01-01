@@ -3564,3 +3564,18 @@ PVP returns control to you.
 
 Keep opponent frozen
 == Удерживать во фризе
+
+Map exceeds analysis limit.
+== Карта слишком велика для полного анализа.
+
+Map analysis ready.
+== Карта проанализирована.
+
+Scanning map: %d%%
+== Анализ карты: %d%%
+
+Connect to analyze the map.
+== Подключись для анализа карты.
+
+Automatic map analysis
+== Автоматический анализ карты

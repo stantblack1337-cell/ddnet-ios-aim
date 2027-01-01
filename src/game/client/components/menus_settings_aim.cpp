@@ -441,13 +441,28 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Hint(A, Localize("Frozen opponents are not hammered."));
 			Slider(A, &g_Config.m_ClAutoPvpRange, Localize("Opponent distance"), 200, 1400);
 			Slider(A, &g_Config.m_ClAutoPvpPrediction, Localize("Prediction (ms)", "SILT"), 80, 400, " ms");
-			Hint(A, Localize("Local combat planning; no map navigation."));
+			if(g_Config.m_ClAutoPvpMap)
+			{
+				if(GameClient()->m_Controls.DuelMapTooLarge())
+					Hint(A, Localize("Map exceeds analysis limit."));
+				else if(GameClient()->m_Controls.DuelMapReady())
+					Hint(A, Localize("Map analysis ready."));
+				else if(Client()->State() == IClient::STATE_ONLINE)
+				{
+					char Status[96];
+					str_format(Status, sizeof(Status), Localize("Scanning map: %d%%"), GameClient()->m_Controls.DuelMapProgress());
+					Hint(A, Status);
+				}
+				else
+					Hint(A, Localize("Connect to analyze the map."));
+			}
 			NextColumn();
 			auto B = Card(Right, Localize("CONTROL & OVERRIDE"), 312.0f);
 			Toggle(B, &g_Config.m_ClAutoPvpFullControl, Localize("Full bot control"));
 			Toggle(B, &g_Config.m_ClAutoPvpHook, Localize("Bot hook"));
 			Toggle(B, &g_Config.m_ClAutoPvpJump, Localize("Bot jump"));
 			Toggle(B, &g_Config.m_ClAutoPvpContain, Localize("Keep opponent frozen"));
+			Toggle(B, &g_Config.m_ClAutoPvpMap, Localize("Automatic map analysis"));
 			if(!g_Config.m_ClAutoPvpFullControl)
 				Slider(B, &g_Config.m_ClAutoPvpManualPause, Localize("Manual pause (ms)"), 200, 2000, " ms");
 			Hint(B, g_Config.m_ClAutoPvpFullControl ? Localize("PVP returns control to you.") : Localize("Manual actions pause the bot."));

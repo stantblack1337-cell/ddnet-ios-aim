@@ -14,6 +14,7 @@ namespace Duel
 	constexpr float HazardSearch = 384.0f;
 	constexpr float StandOff = 48.0f;
 	constexpr float FrozenStandOff = 60.0f;
+	constexpr float FrozenPushSpacing = 24.0f;
 	constexpr int TrapGridRadius = 12;
 	constexpr float TileSize = 32.0f;
 	constexpr float SafetyPadding = 8.0f;

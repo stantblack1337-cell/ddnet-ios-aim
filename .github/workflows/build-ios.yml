@@ -94,6 +94,8 @@ jobs:
           build-aim-test/duel-test
           c++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/duel_containment.cpp -o build-aim-test/duel-containment-test
           build-aim-test/duel-containment-test
+          c++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/duel_arena.cpp -o build-aim-test/duel-arena-test
+          build-aim-test/duel-arena-test
           python3 tests/touch_config.py
 
       - name: Cache Rust dependencies
@@ -185,7 +187,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: python3 .github/scripts/direct_release.py package ios-duel-03
+        run: python3 .github/scripts/direct_release.py package ios-duel-04
 
       - name: Upload IPA and Simulator Artifacts
         continue-on-error: ${{ steps.direct_delivery.outputs.uploaded == 'true' }}

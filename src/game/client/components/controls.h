@@ -4,6 +4,7 @@
 #define GAME_CLIENT_COMPONENTS_CONTROLS_H
 
 #include "avoid_helpers.h"
+#include "duel_arena.h"
 #include "duel_containment.h"
 #include "hammer_helpers.h"
 
@@ -58,9 +59,24 @@ public:
 	void ClampMousePos();
 	void ResetInput(int Dummy);
 	void RenderAssistVisuals();
+	int DuelMapProgress() const { return m_DuelArena.Progress(); }
+	bool DuelMapReady() const { return m_DuelArena.Ready(); }
+	bool DuelMapTooLarge() const { return m_DuelArena.Stage() == Duel::CArena::EStage::TOO_LARGE; }
 
 private:
 	bool ApplyAutoDuel();
+	void UpdateDuelArena();
+	vec2 DuelWaypoint(vec2 Origin, vec2 Goal, int Dummy, int Tick, int HookReach);
+	Duel::CArena m_DuelArena;
+	int m_ArenaScanTick = -1;
+	struct CDuelRoute
+	{
+		Duel::CArena::CRoute m_Path;
+		int m_Goal = -1, m_LastPlan = -1, m_Stuck = 0, m_Tick = -1;
+		vec2 m_Previous{};
+	};
+	CDuelRoute m_aDuelRoute[NUM_DUMMIES];
+	bool m_aDuelTerrainPlan[NUM_DUMMIES]{};
 	Duel::CContainment m_aDuelContainment[NUM_DUMMIES];
 	bool m_aDuelProtect[NUM_DUMMIES]{};
 	vec2 m_aDuelGoal[NUM_DUMMIES]{};
