@@ -41,6 +41,13 @@ inline vec2 StrandPoint(vec2 From, vec2 To, float T, float Time, int Style, floa
 		Wave = (std::sin(T * 2.0f * pi + Phase + Offset) + std::sin(T * 7.0f * pi - Phase * 0.7f)) * 0.45f;
 	return From + Delta * T + Normal * (Envelope * Wave * (3.0f + std::clamp(Width, 1.0f, 10.0f) * 1.6f));
 }
+// Coordinates are bounded to the effect volume before perspective division.
+inline vec2 ImpactProjection(vec2 Center, vec3 Point, float Radius, float Progress)
+{
+ if(!std::isfinite(Point.x) || !std::isfinite(Point.y) || !std::isfinite(Point.z) || !std::isfinite(Radius) || !std::isfinite(Progress)) return Center;
+ const float Scale = std::clamp(Radius, 8.0f, 64.0f) * (0.18f + 0.95f * std::sqrt(std::clamp(Progress, 0.0f, 1.0f))) / (1.0f + std::clamp(Point.z, -1.0f, 1.0f) * 0.28f);
+ return Center + vec2(std::clamp(Point.x, -1.5f, 1.5f), std::clamp(Point.y, -1.5f, 1.5f)) * Scale;
+}
 struct CWallImpact
 {
 	bool m_Initialized = false;

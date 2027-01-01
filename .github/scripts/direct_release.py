@@ -13,7 +13,7 @@ repo = os.environ['GH_REPO']
 source = os.environ.get('SILT_DELIVERY_SOURCE', os.environ['GITHUB_SHA'])
 checks_required = ('slider_mouse_input', 'independent_switch_mouse_input', 'compact_bind_mouse_input',
                    'material_mouse_input', 'reset_preserves_function_states', 'independent_function_commands',
-                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian', 'profile_settings_persisted', 'profile_mouse_input', 'auto_duel_mouse_input', 'full_control_mouse_input', 'containment_mouse_input', 'map_analysis_mouse_input', 'transfer_mouse_input', 'laser_rescue_mouse_input', 'companion_mouse_input', 'pair_flight_mouse_input', 'hover_tuning_mouse_input', 'freeze_crossing_mouse_input', 'fast_pair_route_mouse_input')
+                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian', 'profile_settings_persisted', 'profile_mouse_input', 'auto_duel_mouse_input', 'full_control_mouse_input', 'containment_mouse_input', 'map_analysis_mouse_input', 'transfer_mouse_input', 'laser_rescue_mouse_input', 'companion_mouse_input', 'pair_flight_mouse_input', 'hover_tuning_mouse_input', 'freeze_crossing_mouse_input', 'fast_pair_route_mouse_input', 'volumetric_impact_mouse_input')
 
 def gh(*args, optional=False):
     for attempt in range(3):
@@ -77,6 +77,8 @@ def main():
         shutil.copyfile('native-menu-review/russian-page-0.png', folder / 'menu-preview.png')
         shutil.copyfile('native-menu-review/hook-style-5.png', folder / 'hook-preview.png')
         shutil.copyfile('native-menu-review/companion-settings.png', folder / 'companion-preview.png')
+        for impact in range(6, 10):
+            shutil.copyfile(f'native-menu-review/impact-mode-{impact}.png', folder / f'wall-impact-{impact}.png')
     elif mode == 'package':
         env = dict(os.environ, BUILD_COMMIT=source, BUILD_RUN=os.environ.get('SILT_BUILD_RUN', os.environ['GITHUB_RUN_ID']))
         subprocess.run([sys.executable, '.github/scripts/validate_device_package.py', 'artifacts/DDNet.ipa',

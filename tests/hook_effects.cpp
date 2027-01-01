@@ -1,4 +1,5 @@
 #include <game/client/components/hook_effects.h>
+
 #include <cassert>
 #include <limits>
 
@@ -19,6 +20,15 @@ int main()
 				assert(distance(A, B) < 0.1f);
 			}
 		}
+	for(int Step = 0; Step <= 100; ++Step)
+		for(int Z = -1; Z <= 1; ++Z)
+		{
+			const vec2 P = HookEffects::ImpactProjection(From, vec3(1.5f, -1.5f, Z), 64, Step / 100.0f);
+			assert(std::isfinite(P.x) && std::isfinite(P.y));
+			assert(distance(P, From) < 214);
+		}
+	assert(length(HookEffects::ImpactProjection({}, vec3(1, 0, -1), 30, 0.5f)) > length(HookEffects::ImpactProjection({}, vec3(1, 0, 1), 30, 0.5f)));
+	assert(HookEffects::ImpactProjection(From, vec3(1, 0, 0), std::numeric_limits<float>::quiet_NaN(), 0.5f) == From);
 	HookEffects::CWallImpact Impact;
 	Impact.Observe(true, true, 10, To, 1);
 	assert(Impact.m_Start < 0); // Attaching mid-session must not manufacture a burst.

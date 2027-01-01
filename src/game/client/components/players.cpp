@@ -1070,8 +1070,9 @@ void CPlayers::OnRender()
 		const auto &Cur = GameClient()->m_aClients[Id].m_RenderCur;
 		Impact.Observe(Active, Active && Cur.m_HookState == HOOK_GRABBED && Cur.m_HookedPlayer < 0,
 			Client()->GameTick(g_Config.m_ClDummy), vec2(Cur.m_HookX, Cur.m_HookY), Client()->LocalTime(), Cur.m_HookTick);
-		if(!Active || !g_Config.m_ClHookFxImpact || !g_Config.m_ClHookFxStyle ||
-			(Id != LocalClientId && !g_Config.m_ClHookFxOthers) || !ScreenRect.Inside(Impact.m_Pos)) continue;
+		if(!Active || !g_Config.m_ClHookFxImpact ||
+			(Id != LocalClientId && !g_Config.m_ClHookFxOthers) || !ScreenRect.Inside(Impact.m_Pos))
+			continue;
 		const float Alpha = (GameClient()->IsOtherTeam(Id) ? g_Config.m_ClShowOthersAlpha / 100.0f : 1.0f) * g_Config.m_ClHookFxAlpha / 100.0f;
 		const auto Tint = HookEffects::ChainColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClHookFxColor, true)), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxSpeed);
 		HookEffects::RenderImpact(Graphics(), Impact.m_Pos, Tint.WithMultipliedAlpha(Alpha), Client()->LocalTime() - Impact.m_Start,

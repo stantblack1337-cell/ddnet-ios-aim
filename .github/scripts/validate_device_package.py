@@ -47,7 +47,7 @@ with zipfile.ZipFile(ipa) as archive:
     for command in ['+assist_fire', '+assist_hook', '+assist_laser', '+assist_hammer', '+assist_freeze', '+assist_chain', '+assist_pvp']:
         assert command.encode() in executable, 'Missing button command: ' + command
     assert b'Nebula' in executable and b'Orbit' in executable and b'Rescue hook' in executable, 'New hook styles or defense UI missing'
-    for label in ('Comet', 'Aurora', 'Pulsar', 'Galaxy', 'Stardust', 'Black hole', 'Wall impact', 'Ion storm', 'Astral web', 'Solar wind', 'Wormhole', 'Auto PvP', 'Full bot control', 'Keep opponent frozen', 'Automatic map analysis', 'Hammer transfer to freeze', 'Laser self-unfreeze', 'Auto laser'):
+    for label in ('Plasma sphere', 'Crystal burst', 'Orbital gate', 'Energy bloom', 'Comet', 'Aurora', 'Pulsar', 'Galaxy', 'Stardust', 'Black hole', 'Wall impact', 'Ion storm', 'Astral web', 'Solar wind', 'Wormhole', 'Auto PvP', 'Full bot control', 'Keep opponent frozen', 'Automatic map analysis', 'Hammer transfer to freeze', 'Laser self-unfreeze', 'Auto laser'):
         assert label.encode() in executable, 'Missing cosmic effect: ' + label
     touch = json.loads(archive.read(root + 'data/touch_controls.json'))
     expected_touch = json.loads(Path(sys.argv[3]).read_text())

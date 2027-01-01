@@ -3745,3 +3745,15 @@ Companion: waiting for thaw.
 
 Crossings require a verified unfrozen exit.
 == Проход — только с подтверждённой разморозкой.
+
+Plasma sphere
+== Плазменная сфера
+
+Crystal burst
+== Взрыв кристаллов
+
+Orbital gate
+== Орбитальные врата
+
+Energy bloom
+== Вспышка энергии

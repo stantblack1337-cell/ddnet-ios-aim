@@ -24,12 +24,12 @@ void HookEffects::Render(IGraphics *pGraphics, vec2 From, vec2 To, ColorRGBA Col
 	if(!std::isfinite(Length) || !std::isfinite(Time) || Length < 0.01f || Color.a <= 0.0f)
 		return;
 
-
 	const float HalfWidth = std::clamp(Width, 1.0f, 10.0f) * 0.5f;
 	auto Ribbon = [&](vec2 Start, vec2 End, float Half, ColorRGBA Tint) {
 		const vec2 Segment = End - Start;
 		const float Span = length(Segment);
-		if(Span < 0.0001f) return;
+		if(Span < 0.0001f)
+			return;
 		const vec2 Normal(-Segment.y / Span, Segment.x / Span);
 		const vec2 A = Start - Normal * Half, B = Start + Normal * Half;
 		const vec2 C = End - Normal * Half, D = End + Normal * Half;
@@ -100,10 +100,96 @@ void HookEffects::Render(IGraphics *pGraphics, vec2 From, vec2 To, ColorRGBA Col
 	pGraphics->SetColor(ColorRGBA(1, 1, 1, 1));
 }
 
+namespace
+{
+	// Perspective projection keeps the rear half dimmer and smaller than the foreground.
+	void RenderVolume(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, float T, float Radius, int Mode)
+	{
+		const float Fade = (1.0f - T) * (1.0f - T);
+		auto Project = [&](float X, float Y, float Z) {
+			return HookEffects::ImpactProjection(Pos, vec3(X, Y, Z), Radius, T);
+		};
+		auto Glow = [&](vec2 P, float R, float Alpha, bool White) {
+			for(int Layer = 3; Layer > 0; --Layer)
+			{
+				pGraphics->SetColor(Color.WithMultipliedAlpha(Alpha * 0.09f));
+				pGraphics->DrawCircle(P.x, P.y, R * (Layer + 1), 16);
+			}
+			pGraphics->SetColor(White ? ColorRGBA(0.94f, 0.98f, 1.0f, Color.a * Alpha) : Color.WithMultipliedAlpha(Alpha));
+			pGraphics->DrawCircle(P.x, P.y, R, 12);
+		};
+		pGraphics->TextureClear();
+		pGraphics->QuadsSetRotation(0);
+		pGraphics->QuadsBegin();
+		Glow(Pos, Radius * (0.08f + 0.13f * (1.0f - T)), Fade, true);
+		// Draw rear particles before front particles for depth-correct translucent layering.
+		for(int Half = 0; Half < 2; ++Half)
+			for(int Index = 0; Index < 48; ++Index)
+			{
+				const float Seed = (Index + 0.5f) / 48.0f;
+				const float Latitude = 1.0f - 2.0f * Seed;
+				const float Angle = Index * 2.39996323f + T * (Mode == 8 ? 7.0f : 2.0f);
+				const float Span = std::sqrt(std::max(0.0f, 1.0f - Latitude * Latitude));
+				float X = std::cos(Angle) * Span, Y = Latitude, Z = std::sin(Angle) * Span;
+				if(Mode == 8)
+				{
+					Y *= 0.36f;
+					X *= 1.25f;
+				}
+				if(Mode == 9)
+				{
+					X *= 0.55f + 0.65f * std::abs(std::sin(Angle * 3));
+					Y *= 1.2f;
+				}
+				if((Z < 0.0f) != (Half == 1))
+					continue;
+				const vec2 P = Project(X, Y, Z);
+				const float Light = Fade * (0.55f - 0.35f * Z);
+				const float Dot = (1.2f + Radius * 0.027f) * (1.0f - 0.3f * Z);
+				Glow(P, Dot, Light, Mode != 7);
+				if(Mode == 7)
+				{
+					const vec2 Axis = vec2(std::cos(Angle), std::sin(Angle)) * Dot * 3.5f;
+					const vec2 Side(-Axis.y * 0.35f, Axis.x * 0.35f);
+					const vec2 A = P - Axis, B = P + Side, C = P + Axis, D = P - Side;
+					IGraphics::CFreeformItem Face(A.x, A.y, B.x, B.y, C.x, C.y, C.x, C.y);
+					pGraphics->SetColor(Color.WithMultipliedAlpha(Light));
+					pGraphics->QuadsDrawFreeform(&Face, 1);
+					Face = IGraphics::CFreeformItem(A.x, A.y, C.x, C.y, D.x, D.y, D.x, D.y);
+					pGraphics->SetColor(ColorRGBA(0.9f, 0.96f, 1.0f, Color.a * Light));
+					pGraphics->QuadsDrawFreeform(&Face, 1);
+				}
+			}
+		pGraphics->QuadsEnd();
+		pGraphics->LinesBegin();
+		for(int Orbit = 0; Orbit < 3; ++Orbit)
+			for(int Index = 0; Index < 64; ++Index)
+			{
+				auto Point = [&](int I) {
+					const float A = I * 2.0f * pi / 64.0f + T * 2.0f;
+					const float Tilt = Orbit * pi / 3.0f + 0.35f;
+					const float X = std::cos(A), Y = std::sin(A) * std::cos(Tilt), Z = std::sin(A) * std::sin(Tilt);
+					return Project(X, Y, Z);
+				};
+				pGraphics->SetColor(Color.WithMultipliedAlpha(Fade * (Mode == 8 ? 0.95f : 0.48f)));
+				const IGraphics::CLineItem Line(Point(Index), Point(Index + 1));
+				pGraphics->LinesDraw(&Line, 1);
+			}
+		pGraphics->LinesEnd();
+		pGraphics->SetColor(ColorRGBA(1, 1, 1, 1));
+	}
+}
+
 void HookEffects::RenderImpact(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, float Age, int Style, float Size, float Duration, int Mode)
 {
-	if(!std::isfinite(Age) || !std::isfinite(Size) || Duration <= 0 || Age < 0 || Age >= Duration || Style < 1 || Style > 12)
+	if(!std::isfinite(Age) || !std::isfinite(Size) || !std::isfinite(Duration) || Duration <= 0 || Age < 0 || Age >= Duration || Style < 0 || Style > 12 || Mode < 0 || Mode > 9)
 		return;
+	if(Mode >= 6)
+	{
+		RenderVolume(pGraphics, Pos, Color, Age / Duration, std::clamp(Size, 8.0f, 64.0f), Mode);
+		return;
+	}
+	Style = std::max(Style, 1);
 	const int Animation = Mode > 0 ? (Mode == 1 ? 5 : Mode == 2 ? 7 :
 						  Mode == 3         ? 10 :
 						  Mode == 4         ? 8 :
@@ -124,12 +210,28 @@ void HookEffects::RenderImpact(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, 
 		vec2 Scale(1, 1);
 		switch(Animation)
 		{
-		case 1: Angle += T * 1.4f; Scale = vec2(1.0f, 0.7f); break;
-		case 2: Angle += T * 5.0f; R = Radius * (0.35f + T * 0.5f); Scale = vec2(1, 0.4f); break;
-		case 3: Angle = -pi * 0.5f + (Seed - 0.5f) * 1.2f; R *= 1.8f; break;
-		case 4: Scale = vec2(1, 0.3f + 0.6f * std::sin(Seed * pi)); Angle += std::sin(T * 5.0f + Seed * 6.0f); break;
+		case 1:
+			Angle += T * 1.4f;
+			Scale = vec2(1.0f, 0.7f);
+			break;
+		case 2:
+			Angle += T * 5.0f;
+			R = Radius * (0.35f + T * 0.5f);
+			Scale = vec2(1, 0.4f);
+			break;
+		case 3:
+			Angle = -pi * 0.5f + (Seed - 0.5f) * 1.2f;
+			R *= 1.8f;
+			break;
+		case 4:
+			Scale = vec2(1, 0.3f + 0.6f * std::sin(Seed * pi));
+			Angle += std::sin(T * 5.0f + Seed * 6.0f);
+			break;
 		case 5: R = Radius * T; break;
-		case 6: Angle += T * 7.0f + Seed * 5.0f; R *= Seed; break;
+		case 6:
+			Angle += T * 7.0f + Seed * 5.0f;
+			R *= Seed;
+			break;
 		case 7: R *= Index % 2 ? 1.25f : 0.55f; break;
 		case 9:
 			Angle += std::sin(Seed * 37.0f + T * 15.0f) * 0.25f;
@@ -148,7 +250,11 @@ void HookEffects::RenderImpact(IGraphics *pGraphics, vec2 Pos, ColorRGBA Color, 
 			Angle += T * 9.0f;
 			R = Radius * (0.25f + Seed * 0.75f) * std::sin(T * pi);
 			break;
-		case 8: Angle += T * 8.0f; R = Radius * (1.0f - T) * (0.3f + Seed * 0.7f); Scale = vec2(1, 0.55f); break;
+		case 8:
+			Angle += T * 8.0f;
+			R = Radius * (1.0f - T) * (0.3f + Seed * 0.7f);
+			Scale = vec2(1, 0.55f);
+			break;
 		}
 		const vec2 P = Pos + vec2(std::cos(Angle) * Scale.x, std::sin(Angle) * Scale.y) * R;
 		const float Dot = (Animation == 1 || Animation == 4 ? 3.2f : 1.6f) * (1.0f - T) + 0.3f;

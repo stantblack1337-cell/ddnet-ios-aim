@@ -530,7 +530,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		Right.y += 42.0f;
 		if(g_Config.m_ClAssistVisualPage == 0)
 		{
-			auto A = Card(Left, Localize("HOOK STYLE", "Compact menu"), 320.0f);
+			auto A = Card(Left, Localize("HOOK STYLE", "Compact menu"), 390.0f);
 			static CButtonContainer s_aStyles[13];
 			const char *apStyles[] = {Localize("Original"), Localize("Nebula", "Compact menu"), Localize("Orbit", "Compact menu"), Localize("Comet"), Localize("Aurora"), Localize("Pulsar"), Localize("Galaxy"), Localize("Stardust"), Localize("Black hole"), Localize("Ion storm"), Localize("Astral web"), Localize("Solar wind"), Localize("Wormhole")};
 			for(int Row = -1; Row < 4; ++Row)
@@ -545,30 +545,29 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 				}
 			}
 			CUIRect Preview;
-			A.HSplitTop(58.0f, &Preview, &A);
+			A.HSplitTop(120.0f, &Preview, &A);
 			Preview.Draw(Background, IGraphics::CORNER_ALL, 3.0f);
-			if(g_Config.m_ClHookFxStyle)
-			{
-				const auto Tint = HookEffects::ChainColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClHookFxColor, true)), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxSpeed);
-				HookEffects::Render(Graphics(), vec2(Preview.x + 14, Preview.y + 26), vec2(Preview.x + Preview.w - 14, Preview.y + 12), Tint.WithMultipliedAlpha(g_Config.m_ClHookFxAlpha / 100.0f), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxWidth, g_Config.m_ClHookFxSpeed);
-				if(g_Config.m_ClHookFxImpact)
-					HookEffects::RenderImpact(Graphics(), vec2(Preview.x + Preview.w - 24, Preview.y + 26), Tint, std::fmod(Client()->LocalTime(), 1.8f), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxImpactSize * 0.6f, g_Config.m_ClHookFxImpactTime / 1000.0f, g_Config.m_ClHookFxImpactMode);
-			}
+			const auto Tint = HookEffects::ChainColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClHookFxColor, true)), Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxSpeed).WithMultipliedAlpha(g_Config.m_ClHookFxAlpha / 100.0f);
+			const vec2 End(Preview.x + Preview.w * 0.72f, Preview.y + 60);
+			HookEffects::Render(Graphics(), vec2(Preview.x + 14, Preview.y + 82), End, Tint, Client()->LocalTime(), g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxWidth, g_Config.m_ClHookFxSpeed);
+			if(g_Config.m_ClHookFxImpact)
+				HookEffects::RenderImpact(Graphics(), End, Tint, (0.15f + 0.55f * std::fmod(Client()->LocalTime(), 1.0f)) * g_Config.m_ClHookFxImpactTime / 1000.0f, g_Config.m_ClHookFxStyle, g_Config.m_ClHookFxImpactSize, g_Config.m_ClHookFxImpactTime / 1000.0f, g_Config.m_ClHookFxImpactMode);
 			Toggle(A, &g_Config.m_ClHookFxOthers, Localize("Other players"));
 			static CButtonContainer s_HookColor;
 			Color(A, &s_HookColor, Localize("Chain color"), &g_Config.m_ClHookFxColor, DefaultConfig::ClHookFxColor);
 			NextColumn();
-			auto B = Card(Right, Localize("ENERGY & MOTION"), 320.0f);
+			auto B = Card(Right, Localize("ENERGY & MOTION"), 390.0f);
 			Slider(B, &g_Config.m_ClHookFxWidth, Localize("Ribbon width"), 1, 10);
 			Slider(B, &g_Config.m_ClHookFxSpeed, Localize("Animation speed"), 0, 200);
 			Slider(B, &g_Config.m_ClHookFxAlpha, Localize("Effect opacity"), 0, 100, "%");
 			Toggle(B, &g_Config.m_ClHookFxImpact, Localize("Wall impact"));
-			static CButtonContainer s_aImpactModes[6];
-			const char *apImpactModes[] = {Localize("Theme effect"), Localize("Shockwave"), Localize("Shards"), Localize("Rune"), Localize("Vortex"), Localize("Lightning")};
-			for(int Row = 0; Row < 2; ++Row)
+			static CButtonContainer s_aImpactModes[10];
+			const char *apImpactModes[] = {Localize("Theme effect"), Localize("Shockwave"), Localize("Shards"), Localize("Rune"), Localize("Vortex"), Localize("Lightning"), Localize("Plasma sphere"), Localize("Crystal burst"), Localize("Orbital gate"), Localize("Energy bloom")};
+			for(int Row = 0; Row < 4; ++Row)
 			{
+				const int Count = std::min(3, 10 - Row * 3);
 				int Selection = g_Config.m_ClHookFxImpactMode / 3 == Row ? g_Config.m_ClHookFxImpactMode % 3 : -1;
-				if(Choices(B, &Selection, apImpactModes + Row * 3, 3, s_aImpactModes + Row * 3))
+				if(Choices(B, &Selection, apImpactModes + Row * 3, Count, s_aImpactModes + Row * 3))
 					g_Config.m_ClHookFxImpactMode = Row * 3 + Selection;
 			}
 			Slider(B, &g_Config.m_ClHookFxImpactSize, Localize("Impact radius"), 8, 64);

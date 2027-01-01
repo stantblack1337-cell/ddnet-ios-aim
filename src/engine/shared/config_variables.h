@@ -882,7 +882,7 @@ MACRO_CONFIG_INT(ClAutoPvpPrediction, cl_auto_pvp_prediction, 280, 80, 400, CFGF
 MACRO_CONFIG_INT(ClAutoPvpJump, cl_auto_pvp_jump, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow bot jumps")
 MACRO_CONFIG_INT(ClAutoPvpHook, cl_auto_pvp_hook, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow bot opponent hooks")
 MACRO_CONFIG_INT(ClAutoPvpManualPause, cl_auto_pvp_manual_pause, 700, 200, 2000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Pause bot after manual input in milliseconds")
-MACRO_CONFIG_INT(ClHookFxImpactMode, cl_hook_fx_impact_mode, 0, 0, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Wall impact: 0 theme, 1 shockwave, 2 shards, 3 rune, 4 vortex, 5 lightning")
+MACRO_CONFIG_INT(ClHookFxImpactMode, cl_hook_fx_impact_mode, 6, 0, 9, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Wall impact: 0 theme, 1 shockwave, 2 shards, 3 rune, 4 vortex, 5 lightning, 6 plasma sphere, 7 crystal burst, 8 orbital gate, 9 energy bloom")
 MACRO_CONFIG_INT(ClAssistMovementPage, cl_assist_movement_page, 0, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Movement section: freeze protection or auto duel")
 
 MACRO_CONFIG_INT(ClAutoPvpFullControl, cl_auto_pvp_full_control, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Bot owns movement, hook and attack until PVP is toggled off")
