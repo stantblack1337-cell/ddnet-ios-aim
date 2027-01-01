@@ -29,4 +29,11 @@ int main()
 	assert(Duel::Better({20, -1000, 1}, {20, 1000, 0}));
 	assert(!Duel::Better({19, 1000, 3}, {20, -1000, 0}));
 	assert(Duel::Better({20, -1000, 0, true}, {20, 1000, 3, false}));
+	assert(distance(Duel::HookAim(Origin, vec2(200, 0), vec2(30, 0), 80), vec2(320, 0)) < 0.01f);
+	for(vec2 Velocity : {vec2(30, 0), vec2(-20, 5), vec2(0, 30), vec2(10, -20)})
+	{
+		const vec2 Intercept = Duel::HookAim(Origin, vec2(200, 0), Velocity, 80);
+		const float Time = length(Intercept) / 80;
+		assert(distance(Intercept, vec2(200, 0) + Velocity * Time) < 0.02f);
+	}
 }

@@ -1,5 +1,7 @@
 #ifndef GAME_CLIENT_COMPONENTS_DUEL_HELPERS_H
 #define GAME_CLIENT_COMPONENTS_DUEL_HELPERS_H
+#include "aim_math.h"
+
 #include <base/vmath.h>
 
 #include <algorithm>
@@ -51,8 +53,11 @@ namespace Duel
 	}
 	inline vec2 HookAim(vec2 Origin, vec2 Enemy, vec2 EnemyVelocity, float FireSpeed)
 	{
-		const float Ticks = std::clamp(distance(Origin, Enemy) / std::max(FireSpeed, 1.0f), 1.0f, 12.0f);
-		return Enemy + EnemyVelocity * Ticks - Origin;
+		vec2 Direction;
+		float Flight = 0;
+		if(Aim::Intercept(Enemy - Origin, EnemyVelocity, FireSpeed, 0.0f, 12.0f, 0.0f, Direction, Flight))
+			return Direction * FireSpeed * Flight;
+		return Enemy - Origin;
 	}
 	inline bool MayStrike(bool Frozen, bool HasHazard, vec2 Origin, vec2 Enemy, vec2 Hazard)
 	{
