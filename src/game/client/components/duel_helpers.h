@@ -46,7 +46,7 @@ namespace Duel
 		// A hook from the safe side would rescue a frozen opponent.
 		return HasHazard && dot(Origin - Enemy, Hazard - Enemy) > 32.0f;
 	}
-	inline vec2 Stance(vec2 Origin, vec2 Enemy, bool HasHazard, vec2 Hazard)
+	inline vec2 Stance(vec2 Origin, vec2 Enemy, bool HasHazard, vec2 Hazard, float Spacing = StandOff)
 	{
 		vec2 Delta = HasHazard ? Enemy - Hazard : Origin - Enemy;
 		if(length(Delta) < 0.01f)
