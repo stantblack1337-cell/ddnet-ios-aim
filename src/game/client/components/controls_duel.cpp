@@ -168,7 +168,7 @@ bool CControls::ApplyAutoDuel()
 				HasTrap = true;
 			}
 		}
-	const vec2 Goal = Duel::Stance(Origin, EnemyPos, HasTrap, Trap);
+	const vec2 Goal = Duel::Stance(Origin, EnemyPos, HasTrap, Trap, Frozen ? Duel::FrozenStandOff : Duel::StandOff);
 	const vec2 Aim = EnemyPos + pEnemy->Core()->m_Vel - (Origin + pLocal->Core()->m_Vel);
 	if(length(Aim) < 0.01f)
 		return false;

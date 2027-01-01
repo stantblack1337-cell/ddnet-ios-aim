@@ -10,7 +10,8 @@ namespace Duel
 	constexpr int MaxTicks = 20;
 	constexpr int MaxCandidates = 12;
 	constexpr float HazardSearch = 192.0f;
-	constexpr float StandOff = 72.0f;
+	constexpr float StandOff = 48.0f;
+	constexpr float FrozenStandOff = 84.0f;
 	constexpr int TrapGridRadius = 6;
 	constexpr float TileSize = 32.0f;
 	constexpr float SafetyPadding = 8.0f;
@@ -50,7 +51,7 @@ namespace Duel
 		vec2 Delta = HasHazard ? Enemy - Hazard : Origin - Enemy;
 		if(length(Delta) < 0.01f)
 			Delta = vec2(Origin.x < Enemy.x ? -1.0f : 1.0f, 0);
-		return Enemy + normalize(Delta) * StandOff;
+		return Enemy + normalize(Delta) * Spacing;
 	}
 }
 #endif

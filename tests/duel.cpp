@@ -15,5 +15,7 @@ int main()
 	assert(Duel::Better({20, -10000}, {19, 10000}));
 	assert(!Duel::Better({19, 10000}, {20, -10000}));
 	assert(Duel::Better({20, 10}, {20, 0}));
+	assert(distance(Duel::Stance(Origin, Enemy, true, Trap), Enemy) < Duel::StrikeRange);
+	assert(Duel::FrozenStandOff > Duel::StrikeRange);
 	assert(Duel::MaxCandidates == 3 * 2 * 2);
 }
