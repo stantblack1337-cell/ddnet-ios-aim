@@ -415,24 +415,25 @@ bool CControls::ApplyAutoDuel()
 	const bool Pull = Duel::HookCommand(PullAllowed, pLocal->Core()->m_HookState == HOOK_RETRACTED,
 		pLocal->Core()->m_HookState == HOOK_GRABBED && pLocal->Core()->HookedPlayer() != Enemy);
 	vec2 WallAnchor;
-	const bool Mobility = Routing || (distance(Origin, EnemyPos) > 128 && (EnemyPos.y < Origin.y - 48 || UnderPressure || length(pLocal->Core()->m_Vel) < 3));
+	const bool ActiveMotion = g_Config.m_ClAutoPvpMotion && !Frozen && !Protected && !Guarding;
+	const bool Mobility = (ActiveMotion && distance(Origin, EnemyPos) < Duel::CombatReach) || Routing || (distance(Origin, EnemyPos) > 128 && (EnemyPos.y < Origin.y - 48 || UnderPressure || length(pLocal->Core()->m_Vel) < 3));
 	const bool Terrain = Mobility && !CanStrike && g_Config.m_ClAutoPvpHook &&
-			     TerrainAnchor(pGame->m_PredictedWorld, pLocal, Goal, static_cast<float>(Tuning.m_HookLength), WallAnchor);
+			     TerrainAnchor(pGame->m_PredictedWorld, pLocal, ActiveMotion && !Routing ? Origin + vec2(EnemyPos.x > Origin.x ? 72 : -72, -192) : Goal, static_cast<float>(Tuning.m_HookLength), WallAnchor);
 	const bool Momentum = HasTrap && (length(pLocal->Core()->m_Vel) >= Duel::MomentumSpeed || length(pEnemy->Core()->m_Vel) >= Duel::MomentumSpeed || pLocal->Core()->HookedPlayer() == Enemy);
-	const int Ticks = TransferStrike && CanStrike ? Duel::TransferTicks : Momentum ? Duel::MomentumTicks :
-											 std::clamp(g_Config.m_ClAutoPvpPrediction * SERVER_TICK_SPEED / 1000, 4, Duel::MaxTicks);
-	const unsigned Settings = static_cast<unsigned>(Ticks | (g_Config.m_ClAutoPvpJump << 8) | (Pull << 9) | (Frozen << 10) | (std::clamp(pLocal->Core()->m_HookState + 2, 0, 15) << 12) | (CanStrike << 11) | (g_Config.m_ClAutoPvpFullControl << 24) | (g_Config.m_ClAutoPvpContain << 25) | (Protected << 26) | (Guarding << 27) | (Routing << 28) | (Terrain << 29) | (TransferStrike << 30) | ((pLocal->Core()->HookedPlayer() + 1) << 16));
+	const int BaseTicks = TransferStrike && CanStrike ? Duel::TransferTicks : Momentum ? Duel::MomentumTicks :
+											     std::clamp(g_Config.m_ClAutoPvpPrediction * SERVER_TICK_SPEED / 1000, 4, Duel::MaxTicks);
+	const int Ticks = ActiveMotion ? std::max(BaseTicks, Duel::MotionHorizon) : BaseTicks;
+	const unsigned Settings = static_cast<unsigned>(Ticks | (g_Config.m_ClAutoPvpJump << 8) | (Pull << 9) | (Frozen << 10) | (std::clamp(pLocal->Core()->m_HookState + 2, 0, 15) << 12) | (CanStrike << 11) | (g_Config.m_ClAutoPvpFullControl << 24) | (g_Config.m_ClAutoPvpContain << 25) | (Protected << 26) | (Guarding << 27) | (static_cast<unsigned>(g_Config.m_ClAutoPvpMotion) << 31) | (Routing << 28) | (Terrain << 29) | (TransferStrike << 30) | ((pLocal->Core()->HookedPlayer() + 1) << 16));
 	if(Goal != m_aDuelGoal[Dummy] || Settings != m_aDuelSettings[Dummy] || pLocal->Core()->m_Vel != m_aDuelVelocity[Dummy] || pEnemy->Core()->m_Vel != m_aDuelEnemyVelocity[Dummy] || Tick != m_aDuelTick[Dummy] || m_aDuelCachedTarget[Dummy] != Enemy || m_aDuelOrigin[Dummy] != Origin || m_aDuelEnemyPos[Dummy] != EnemyPos)
 	{
 		Duel::COutcome Best;
 		CNetObj_PlayerInput BestInput = Input;
-		int Count = 0;
 		bool BestStrike = false, BestTerrain = false;
 		auto &Sequence = m_aDuelSequence[Dummy];
 		bool Continuing = false;
 		Duel::CPattern BestPattern{};
 		if(Sequence.Usable(Tick, Enemy, Frozen, UnderPressure, Goal, EnemyPos) && !InsideFreeze && !ImpendingFreeze &&
-			(!Sequence.m_Jump || g_Config.m_ClAutoPvpJump) && (!(Sequence.m_Hook || Sequence.m_Pattern.m_RehookAfter) || g_Config.m_ClAutoPvpHook) && (!Sequence.m_Wall || Terrain))
+			(!(Sequence.m_Jump || Sequence.m_Pattern.m_JumpAfter) || g_Config.m_ClAutoPvpJump) && (!(Sequence.m_Hook || Sequence.m_Pattern.m_RehookAfter) || g_Config.m_ClAutoPvpHook) && (!Sequence.m_Wall || Terrain) && (!Sequence.m_Pattern.m_JumpAfter || g_Config.m_ClAutoPvpMotion))
 		{
 			auto Candidate = Input;
 			Candidate.m_Direction = Sequence.Direction(Tick, Assist::BrakeDirection(pLocal->Core()->m_Vel.x));
@@ -476,71 +477,72 @@ bool CControls::ApplyAutoDuel()
 			bool m_Strike = false, m_Wall = false;
 		};
 		std::array<CElite, Duel::ElitePlans> Elites;
-		if(!Continuing)
-			for(int AimChoice = 0; AimChoice <= (Terrain ? 1 : 0); ++AimChoice)
-				for(int Direction : {-1, 0, 1})
-					for(const auto Pattern : Duel::Patterns)
-						for(int Jump = 0; Jump <= (g_Config.m_ClAutoPvpJump && (pLocal->IsGrounded() || !(pLocal->Core()->m_Jumped & 2)) && !m_aLastData[Dummy].m_Jump ? 1 : 0); ++Jump)
-							for(int Hook = 0; Hook <= ((AimChoice ? Terrain : Pull) ? 1 : 0); ++Hook)
-								for(int Shot = 0; Shot <= (CanStrike ? 1 : 0); ++Shot)
-								{
-									if((Pattern.m_ReleaseAfter && !Hook) || (Pattern.m_TurnAfter && !Direction))
-										continue;
-									if(++Count > Duel::MaxCandidates)
-										break;
-									auto Candidate = Input;
-									Candidate.m_Direction = Direction;
-									Candidate.m_Jump = Jump;
-									Candidate.m_Hook = Hook;
-									if(AimChoice)
-									{
-										const vec2 Delta = normalize(WallAnchor - Origin);
-										Candidate.m_TargetX = static_cast<int>(Delta.x * 1000);
-										Candidate.m_TargetY = static_cast<int>(Delta.y * 1000);
-									}
-									if(Shot)
-										Candidate.m_Fire = (Candidate.m_Fire + ((Candidate.m_Fire & 1) ? 2 : 1)) & INPUT_STATE_MASK;
-									auto Outcome = Simulate(pGame->m_PredictedWorld, Local, Enemy, Candidate, Goal, HasTrap, Trap, Ticks, Pattern, g_Config.m_ClAutoPvpContain || (TransferStrike && Shot), Guarding || Routing || PullAcross, TransferStrike && Shot, Threats);
-									if(TransferStrike && Shot && !Duel::TransferStrikeAccepted(Outcome, Ticks))
-										continue;
-									Outcome.m_ActionPriority = !HasTrap && Shot && GoodStrike ? 2 : 0;
-									Outcome.m_Value += Shot * Duel::AttackReward;
-									Outcome.m_Value -= Jump * Duel::JumpCost + Hook * Duel::HookCost + (Direction != m_aLastData[Dummy].m_Direction ? Duel::SteeringCost : 0.0f);
-									if(!AimChoice)
-									{
-										bool Duplicate = false;
-										for(auto &Elite : Elites)
-											if(Elite.m_Outcome.m_SafeTicks >= 0 && Elite.m_Input.m_Direction == Candidate.m_Direction && Elite.m_Input.m_Jump == Candidate.m_Jump && Elite.m_Input.m_Hook == Candidate.m_Hook && Elite.m_Strike == (Shot != 0))
-											{
-												Duplicate = true;
-												if(Duel::Better(Outcome, Elite.m_Outcome))
-													Elite = {Outcome, Candidate, Pattern, Shot != 0, false};
-												break;
-											}
-										if(Duplicate)
-											std::stable_sort(Elites.begin(), Elites.end(), [](const CElite &A, const CElite &B) { return Duel::Better(A.m_Outcome, B.m_Outcome); });
-										else
-											for(int Slot = 0; Slot < Duel::ElitePlans; ++Slot)
-												if(Duel::Better(Outcome, Elites[Slot].m_Outcome))
-												{
-													for(int Shift = Duel::ElitePlans - 1; Shift > Slot; --Shift)
-														Elites[Shift] = Elites[Shift - 1];
-													Elites[Slot] = {Outcome, Candidate, Pattern, Shot != 0, false};
-													break;
-												}
-									}
-									if(Duel::Better(Outcome, Best))
-									{
-										Best = Outcome;
-										BestInput = Candidate;
-										BestPattern = Pattern;
-										BestStrike = Shot != 0;
-										BestTerrain = AimChoice != 0 && Hook != 0;
-									}
-								}
+
+		const bool Search = !Continuing || Tick % Duel::MotionReviewTicks == 0;
+		const bool JumpAllowed = g_Config.m_ClAutoPvpJump && (pLocal->IsGrounded() || !(pLocal->Core()->m_Jumped & 2)) && !m_aLastData[Dummy].m_Jump;
+		const auto Actions = Duel::CombatActions(Terrain, JumpAllowed, Pull, CanStrike, ActiveMotion);
+		if(Search)
+			for(int ActionIndex = 0; ActionIndex < Actions.m_Count; ++ActionIndex)
+			{
+				const auto &Action = Actions.m_Actions[ActionIndex];
+				const int Direction = Action.m_Direction, Jump = Action.m_Jump, Hook = Action.m_Hook;
+				const bool Shot = Action.m_Strike, AimChoice = Action.m_Wall;
+				const auto Pattern = Action.m_Pattern;
+
+				auto Candidate = Input;
+				Candidate.m_Direction = Direction;
+				Candidate.m_Jump = Jump;
+				Candidate.m_Hook = Hook;
+				if(AimChoice)
+				{
+					const vec2 Delta = normalize(WallAnchor - Origin);
+					Candidate.m_TargetX = static_cast<int>(Delta.x * 1000);
+					Candidate.m_TargetY = static_cast<int>(Delta.y * 1000);
+				}
+				if(Shot)
+					Candidate.m_Fire = (Candidate.m_Fire + ((Candidate.m_Fire & 1) ? 2 : 1)) & INPUT_STATE_MASK;
+				auto Outcome = Simulate(pGame->m_PredictedWorld, Local, Enemy, Candidate, Goal, HasTrap, Trap, Ticks, Pattern, g_Config.m_ClAutoPvpContain || (TransferStrike && Shot), Guarding || Routing || PullAcross, TransferStrike && Shot, Threats);
+				if(TransferStrike && Shot && !Duel::TransferStrikeAccepted(Outcome, Ticks))
+					continue;
+				Outcome.m_ActionPriority = !HasTrap && Shot && GoodStrike ? 2 : 0;
+				Outcome.m_Value += Shot * Duel::AttackReward;
+				Outcome.m_Value -= Jump * Duel::JumpCost + Hook * Duel::HookCost + (Direction != m_aLastData[Dummy].m_Direction ? Duel::SteeringCost : 0.0f);
+				if(!AimChoice)
+				{
+					bool Duplicate = false;
+					for(auto &Elite : Elites)
+						if(Elite.m_Outcome.m_SafeTicks >= 0 && Elite.m_Input.m_Direction == Candidate.m_Direction && Elite.m_Input.m_Jump == Candidate.m_Jump && Elite.m_Input.m_Hook == Candidate.m_Hook && Elite.m_Strike == (Shot != 0))
+						{
+							Duplicate = true;
+							if(Duel::Better(Outcome, Elite.m_Outcome))
+								Elite = {Outcome, Candidate, Pattern, Shot != 0, false};
+							break;
+						}
+					if(Duplicate)
+						std::stable_sort(Elites.begin(), Elites.end(), [](const CElite &A, const CElite &B) { return Duel::Better(A.m_Outcome, B.m_Outcome); });
+					else
+						for(int Slot = 0; Slot < Duel::ElitePlans; ++Slot)
+							if(Duel::Better(Outcome, Elites[Slot].m_Outcome))
+							{
+								for(int Shift = Duel::ElitePlans - 1; Shift > Slot; --Shift)
+									Elites[Shift] = Elites[Shift - 1];
+								Elites[Slot] = {Outcome, Candidate, Pattern, Shot != 0, false};
+								break;
+							}
+				}
+				if(Duel::Better(Outcome, Best))
+				{
+					Best = Outcome;
+					BestInput = Candidate;
+					BestPattern = Pattern;
+					Continuing = false;
+					BestStrike = Shot != 0;
+					BestTerrain = AimChoice != 0 && Hook != 0;
+				}
+			}
 		// Refine timing around the best movement choices rather than spending the
 		// full candidate budget on another Cartesian product of hook delays.
-		if(!Continuing && PullAllowed && g_Config.m_ClAutoPvpHook)
+		if(Search && PullAllowed && g_Config.m_ClAutoPvpHook)
 			for(const auto &Elite : Elites)
 			{
 				if(Elite.m_Outcome.m_SafeTicks < 0)
@@ -569,6 +571,7 @@ bool CControls::ApplyAutoDuel()
 						Best = Outcome;
 						BestInput = Candidate;
 						BestPattern = Pattern;
+						Continuing = false;
 						BestStrike = Elite.m_Strike;
 						BestTerrain = false;
 					}
@@ -597,13 +600,14 @@ bool CControls::ApplyAutoDuel()
 						BestInput = Candidate;
 						BestStrike = BestTerrain = false;
 						BestPattern = {};
+						Continuing = false;
 					}
 				}
 		}
 		if(!Continuing)
 		{
 			Sequence = {};
-			if(Best.m_SafeTicks == Ticks && (BestPattern.m_BrakeAfter || BestPattern.m_TurnAfter || BestPattern.m_ReleaseAfter || BestPattern.m_RehookAfter))
+			if(Best.m_SafeTicks == Ticks && (BestPattern.m_BrakeAfter || BestPattern.m_TurnAfter || BestPattern.m_ReleaseAfter || BestPattern.m_RehookAfter || BestPattern.m_JumpAfter))
 				Sequence = {Tick, Enemy, BestInput.m_Direction, BestInput.m_Jump, BestInput.m_Hook, Frozen, UnderPressure, BestTerrain, Goal, BestPattern, EnemyPos};
 		}
 		m_aDuelTerrainPlan[Dummy] = BestTerrain;

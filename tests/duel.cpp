@@ -106,4 +106,32 @@ int main()
 	assert(Duel::Better(multi, single));
 	multi.m_SafeTicks = 19;
 	assert(!Duel::Better(multi, single));
+	for(bool Terrain : {false, true})
+		for(bool Jump : {false, true})
+			for(bool Pull : {false, true})
+				for(bool Strike : {false, true})
+				{
+					const auto Actions = Duel::CombatActions(Terrain, Jump, Pull, Strike, true);
+					assert(Actions.m_Count > 0 && Actions.m_Count <= Duel::MaxCandidates);
+					bool Left = false, Right = false, WallLeft = false, WallRight = false, Attack = false;
+					for(int Index = 0; Index < Actions.m_Count; ++Index)
+					{
+						const auto &A = Actions.m_Actions[Index];
+						assert(Jump || (!A.m_Jump && !A.m_Pattern.m_JumpAfter));
+						assert(Pull || A.m_Wall || !A.m_Hook);
+						assert(Strike || !A.m_Strike);
+						Left |= !A.m_Wall && A.m_Direction == -1;
+						Right |= !A.m_Wall && A.m_Direction == 1;
+						WallLeft |= A.m_Wall && A.m_Direction == -1;
+						WallRight |= A.m_Wall && A.m_Direction == 1;
+						Attack |= A.m_Strike;
+					}
+					assert(Left && Right && (!Terrain || (WallLeft && WallRight)) && (!Strike || Attack));
+				}
+	Duel::CSequence DoubleJump{100, 7, 1, 1, 0, false, false, false, {}, {0, 0, 0, 0, true, 7}};
+	for(int Tick = 100; Tick <= 109; ++Tick)
+		assert(DoubleJump.Jump(Tick) == (Tick == 100 || Tick == 107));
+	assert(DoubleJump.Remaining(106).m_JumpAfter == 1 && DoubleJump.Remaining(107).m_JumpAfter == 0);
+	assert(Duel::CombatValue({0, -48}, {}, {0, 0}) > Duel::CombatValue({0, 0}, {}, {0, 0}));
+	assert(Duel::CombatValue({0, -200}, {}, {0, 0}) < Duel::CombatValue({0, -48}, {}, {0, 0}));
 }

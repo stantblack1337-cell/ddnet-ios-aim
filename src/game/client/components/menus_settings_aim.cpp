@@ -473,6 +473,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Toggle(B, &g_Config.m_ClAutoPvpContain, Localize("Keep opponent frozen"));
 			Toggle(B, &g_Config.m_ClAutoPvpMap, Localize("Automatic map analysis"));
 			Toggle(B, &g_Config.m_ClAutoPvpTransfer, Localize("Hammer transfer to freeze"));
+			Toggle(B, &g_Config.m_ClAutoPvpMotion, Localize("Active combat movement"));
 			if(!g_Config.m_ClAutoPvpFullControl)
 				Slider(B, &g_Config.m_ClAutoPvpManualPause, Localize("Manual pause (ms)"), 200, 2000, " ms");
 			Hint(B, g_Config.m_ClAutoPvpFullControl ? Localize("PVP returns control to you.") : Localize("Manual actions pause the bot."));

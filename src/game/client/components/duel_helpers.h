@@ -17,6 +17,7 @@ namespace Duel
 		int m_BrakeAfter = 0, m_TurnAfter = 0, m_ReleaseAfter = 0;
 		int m_RehookAfter = 0;
 		bool m_TrackTarget = false;
+		int m_JumpAfter = 0;
 	};
 	constexpr std::array<CPattern, 4> Patterns = {CPattern{0, 0, 0}, {3, 0, 0}, {0, 5, 0}, {0, 0, 3}};
 	constexpr int SequenceTicks = 24;
@@ -38,7 +39,7 @@ namespace Duel
 		vec2 m_TargetOrigin{};
 		bool Usable(int Tick, int Target, bool Frozen, bool Pressure, vec2 Goal, vec2 TargetPosition = vec2(0, 0)) const
 		{
-			return m_Start >= 0 && Tick >= m_Start && Tick - m_Start < std::min(SequenceTicks, std::max({m_Pattern.m_BrakeAfter, m_Pattern.m_TurnAfter, m_Pattern.m_ReleaseAfter, m_Pattern.m_RehookAfter}) + 3) && Target == m_Target &&
+			return m_Start >= 0 && Tick >= m_Start && Tick - m_Start < std::min(SequenceTicks, std::max({m_Pattern.m_BrakeAfter, m_Pattern.m_TurnAfter, m_Pattern.m_ReleaseAfter, m_Pattern.m_RehookAfter, m_Pattern.m_JumpAfter}) + 3) && Target == m_Target &&
 			       Frozen == m_Frozen && Pressure == m_Pressure && (distance(Goal, m_Goal) <= SequenceGoalTolerance || distance(Goal - TargetPosition, m_Goal - m_TargetOrigin) <= SequenceGoalTolerance);
 		}
 		int Direction(int Tick, int BrakeDirection) const
@@ -55,14 +56,14 @@ namespace Duel
 				return 1;
 			return m_Pattern.m_ReleaseAfter && Elapsed >= m_Pattern.m_ReleaseAfter ? 0 : m_Hook;
 		}
-		int Jump(int Tick) const { return Tick == m_Start ? m_Jump : 0; }
+		int Jump(int Tick) const { return Tick == m_Start ? m_Jump : (m_Pattern.m_JumpAfter > 0 && Tick - m_Start == m_Pattern.m_JumpAfter ? 1 : 0); }
 		CPattern Remaining(int Tick) const
 		{
 			const int Elapsed = Tick - m_Start;
 			return {m_Pattern.m_BrakeAfter ? std::max(1, m_Pattern.m_BrakeAfter - Elapsed) : 0,
 				m_Pattern.m_TurnAfter > Elapsed ? m_Pattern.m_TurnAfter - Elapsed : 0,
 				m_Pattern.m_ReleaseAfter > Elapsed ? m_Pattern.m_ReleaseAfter - Elapsed : 0,
-				m_Pattern.m_RehookAfter > Elapsed ? m_Pattern.m_RehookAfter - Elapsed : 0, m_Pattern.m_TrackTarget};
+				m_Pattern.m_RehookAfter > Elapsed ? m_Pattern.m_RehookAfter - Elapsed : 0, m_Pattern.m_TrackTarget, m_Pattern.m_JumpAfter > Elapsed ? m_Pattern.m_JumpAfter - Elapsed : 0};
 		}
 	};
 	inline bool PullAligned(vec2 Origin, vec2 Enemy, vec2 Trap)
@@ -83,6 +84,63 @@ namespace Duel
 		return true;
 	}
 	constexpr int MaxCandidates = 96;
+
+	constexpr int MotionReviewTicks = 4;
+	constexpr int MotionHorizon = 24;
+	constexpr float CombatReach = 360.0f;
+	constexpr float CombatHeight = 48.0f;
+	constexpr float CombatHeightWeight = 0.65f;
+	struct CAction
+	{
+		int m_Direction = 0, m_Jump = 0, m_Hook = 0;
+		bool m_Strike = false, m_Wall = false;
+		CPattern m_Pattern{};
+	};
+	struct CActionBatch
+	{
+		std::array<CAction, MaxCandidates> m_Actions{};
+		int m_Count = 0;
+	};
+	inline CActionBatch CombatActions(bool Terrain, bool Jump, bool Pull, bool Strike, bool Active)
+	{
+		CActionBatch Result;
+		const int EnemyBudget = Terrain ? MaxCandidates - 24 : MaxCandidates;
+		// Directions are the innermost loop so budget truncation cannot starve one side.
+		for(const auto Pattern : Patterns)
+			for(int Shot = 0; Shot <= (Strike ? 1 : 0); ++Shot)
+				for(int Hook = 0; Hook <= (Pull ? 1 : 0); ++Hook)
+					for(int Hop = 0; Hop <= (Jump ? 1 : 0); ++Hop)
+						for(int Direction : {-1, 0, 1})
+						{
+							if((Pattern.m_ReleaseAfter && !Hook) || (Pattern.m_TurnAfter && !Direction) || Result.m_Count >= EnemyBudget)
+								continue;
+							auto Plan = Pattern;
+							Plan.m_TrackTarget = Active;
+							if(Active && Hop && (Pattern.m_BrakeAfter || Pattern.m_TurnAfter))
+								Plan.m_JumpAfter = Pattern.m_TurnAfter ? 8 : 5;
+							Result.m_Actions[Result.m_Count++] = {Direction, Hop, Hook, Shot != 0, false, Plan};
+						}
+		if(Terrain)
+			for(const auto Pattern : Patterns)
+				for(int Hop = 0; Hop <= (Jump ? 1 : 0); ++Hop)
+					for(int Direction : {-1, 0, 1})
+					{
+						if(Result.m_Count >= MaxCandidates)
+							continue;
+						auto Plan = Pattern;
+						if(Active && Hop)
+							Plan.m_JumpAfter = 7;
+						Result.m_Actions[Result.m_Count++] = {Direction, Hop, 1, false, true, Plan};
+					}
+		return Result;
+	}
+	inline float CombatValue(vec2 Hero, vec2 Velocity, vec2 Enemy)
+	{
+		if(distance(Hero, Enemy) > CombatReach)
+			return 0;
+		const float Height = std::clamp(Enemy.y - Hero.y, -CombatHeight, CombatHeight * 3);
+		return (CombatHeight - std::abs(Height - CombatHeight)) * CombatHeightWeight - std::max(0.0f, std::abs(Velocity.y) - 12.0f);
+	}
 	constexpr int MaxThreats = 4;
 	constexpr float ThreatRange = 480.0f;
 	constexpr float PressureRange = 240.0f;
@@ -124,6 +182,7 @@ namespace Duel
 		bool m_EndsInsideFreeze = false;
 		vec2 m_EnemyPosition{}, m_EnemyVelocity{};
 		int m_OtherCaptures = 0;
+		vec2 m_LocalPosition{}, m_LocalVelocity{};
 	};
 	inline bool Better(COutcome Candidate, COutcome Best)
 	{

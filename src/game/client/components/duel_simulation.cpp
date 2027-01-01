@@ -53,7 +53,7 @@ namespace Duel
 			// Releasing after the first tick predicts the real jump edge rather than a held auto-jump.
 			if(Step > 0)
 			{
-				Input.m_Jump = 0;
+				Input.m_Jump = Pattern.m_JumpAfter > 0 && Step == Pattern.m_JumpAfter ? 1 : 0;
 				Input.m_Fire = (Input.m_Fire + (Input.m_Fire & 1)) & INPUT_STATE_MASK;
 			}
 			if(Pattern.m_TurnAfter > 0 && Step >= Pattern.m_TurnAfter)
@@ -151,6 +151,8 @@ namespace Duel
 						return Result;
 			}
 			++Result.m_SafeTicks;
+			Result.m_LocalPosition = Position;
+			Result.m_LocalVelocity = pLocal->Core()->m_Vel;
 			Result.m_OtherCaptures = 0;
 			for(int Slot = 0; Slot < Duel::MaxThreats; ++Slot)
 				if(CaptureEligible[Slot])
@@ -163,6 +165,8 @@ namespace Duel
 				if(!Guarding)
 					Result.m_Value += Duel::PositionWeight * (distance(Position, Goal) - distance(Position, Goal + pEnemy->Core()->m_Pos - InitialEnemy));
 
+				if(g_Config.m_ClAutoPvpMotion && !Guarding && !pEnemy->m_FreezeTime && !pEnemy->Core()->m_DeepFrozen && !pEnemy->Core()->m_LiveFrozen)
+					Result.m_Value += Duel::CombatValue(Position, pLocal->Core()->m_Vel, pEnemy->Core()->m_Pos);
 				Result.m_EnemyPosition = pEnemy->Core()->m_Pos;
 				Result.m_EnemyVelocity = pEnemy->Core()->m_Vel;
 				const bool InsideFreeze = Hazard(World, World.Collision()->GetPureMapIndex(pEnemy->Core()->m_Pos), pLocal->Team(), false);

@@ -3757,3 +3757,6 @@ Orbital gate
 
 Energy bloom
 == Вспышка энергии
+
+Active combat movement
+== Активное движение в бою

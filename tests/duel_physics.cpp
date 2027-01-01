@@ -466,6 +466,66 @@ int main()
 	}
 	std::array<int, Duel::MaxThreats> threats;
 	threats.fill(-1);
+
+	{
+		CFixture arena(vec2(700, 945), vec2(840, 945));
+		CNetObj_PlayerInput jump{};
+		jump.m_TargetX = 1000;
+		jump.m_Jump = 1;
+		const auto Single = Duel::Simulate(arena.m_World, 0, 1, jump, {780, 945}, false, {}, 24, {}, false, false, false, threats);
+		Duel::CPattern DoublePattern{};
+		DoublePattern.m_JumpAfter = 7;
+		const auto Double = Duel::Simulate(arena.m_World, 0, 1, jump, {780, 945}, false, {}, 24, DoublePattern, false, false, false, threats);
+		std::printf("combat_jump single_y=%.1f double_y=%.1f safe=%d/%d\n", Single.m_LocalPosition.y, Double.m_LocalPosition.y, Single.m_SafeTicks, Double.m_SafeTicks);
+		assert(Single.m_SafeTicks == 24 && Double.m_SafeTicks == 24 && Double.m_LocalPosition.y < Single.m_LocalPosition.y - 20);
+		for(int X = 16; X <= 28; ++X)
+			arena.m_Map.m_Tiles[20 * CFixtureMap::W + X].m_Index = TILE_SOLID;
+		CNetObj_PlayerInput wall{};
+		wall.m_TargetY = -1000;
+		wall.m_Hook = 1;
+		const auto Lift = Duel::Simulate(arena.m_World, 0, 1, wall, {700, 800}, false, {}, 24, {}, false, false, false, threats);
+		std::printf("combat_wall y=%.1f safe=%d\n", Lift.m_LocalPosition.y, Lift.m_SafeTicks);
+		assert(Lift.m_SafeTicks == 24 && Lift.m_LocalPosition.y < 900);
+		// The actual bounded production action set must find movement on either side.
+		for(int Direction : {-1, 1})
+		{
+			const auto Actions = Duel::CombatActions(true, true, true, false, true);
+			Duel::COutcome Best;
+			Duel::CAction Chosen;
+			const vec2 Goal(700 + Direction * 100, 820);
+			for(int I = 0; I < Actions.m_Count; ++I)
+			{
+				const auto &A = Actions.m_Actions[I];
+				auto Input = wall;
+				Input.m_Direction = A.m_Direction;
+				Input.m_Jump = A.m_Jump;
+				Input.m_Hook = A.m_Hook;
+				if(!A.m_Wall)
+				{
+					Input.m_TargetX = 1000;
+					Input.m_TargetY = 0;
+				}
+				auto Out = Duel::Simulate(arena.m_World, 0, 1, Input, Goal, false, {}, 24, A.m_Pattern, false, true, false, threats);
+				if(Duel::Better(Out, Best))
+				{
+					Best = Out;
+					Chosen = A;
+				}
+			}
+			std::printf("combat_plan requested=%d actual=%d x=%.1f y=%.1f safe=%d\n", Direction, Chosen.m_Direction, Best.m_LocalPosition.x, Best.m_LocalPosition.y, Best.m_SafeTicks);
+			assert(Best.m_SafeTicks == 24 && (Best.m_LocalPosition.x - 700) * Direction > 24);
+		}
+
+		for(int X = 16; X <= 28; ++X)
+			arena.m_Map.m_Tiles[24 * CFixtureMap::W + X].m_Index = TILE_FREEZE;
+		const auto UnsafeLift = Duel::Simulate(arena.m_World, 0, 1, wall, {700, 800}, false, {}, 24, {}, false, false, false, threats);
+		auto WaitInput = wall;
+		WaitInput.m_Hook = 0;
+		const auto Ground = Duel::Simulate(arena.m_World, 0, 1, WaitInput, {700, 800}, false, {}, 24, {}, false, false, false, threats);
+		assert(UnsafeLift.m_SafeTicks < 24 && Ground.m_SafeTicks == 24 && Duel::Better(Ground, UnsafeLift));
+		assert(arena.m_World.GetCharacterById(0)->Core()->m_Pos == vec2(700, 945));
+		std::puts("combat_mobility_physics=passed");
+	}
 	CFixture single(vec2(1220, 945), vec2(920, 945));
 	CNetObj_PlayerInput one{};
 	one.m_TargetX = -1000;

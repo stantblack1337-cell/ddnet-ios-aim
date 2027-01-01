@@ -879,6 +879,7 @@ MACRO_CONFIG_INT(ClHookFxVersion, cl_hook_fx_version, 0, 0, 1, CFGFLAG_CLIENT | 
 MACRO_CONFIG_INT(ClAutoPvp, cl_auto_pvp, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Autonomous local duel controller")
 MACRO_CONFIG_INT(ClAutoPvpRange, cl_auto_pvp_range, 800, 200, 1400, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Opponent acquisition distance")
 MACRO_CONFIG_INT(ClAutoPvpPrediction, cl_auto_pvp_prediction, 280, 80, 400, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Duel planning horizon in milliseconds")
+MACRO_CONFIG_INT(ClAutoPvpMotion, cl_auto_pvp_motion, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Active aerial combat, timed double jumps and wall-hook movement")
 MACRO_CONFIG_INT(ClAutoPvpJump, cl_auto_pvp_jump, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow bot jumps")
 MACRO_CONFIG_INT(ClAutoPvpHook, cl_auto_pvp_hook, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow bot opponent hooks")
 MACRO_CONFIG_INT(ClAutoPvpManualPause, cl_auto_pvp_manual_pause, 700, 200, 2000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Pause bot after manual input in milliseconds")
