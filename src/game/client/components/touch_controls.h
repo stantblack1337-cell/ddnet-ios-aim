@@ -45,6 +45,7 @@ public:
 
 	int Sizeof() const override { return sizeof(*this); }
 	void OnInit() override;
+	void OnConsoleInit() override;
 	void OnReset() override;
 	void OnWindowResize() override;
 	bool OnTouchState(std::vector<IInput::CTouchFingerState> &vTouchFingerStates) override;
@@ -590,6 +591,10 @@ private:
 	 */
 	bool m_EditingChanges = false;
 
+	static int AssistButtonId(const CTouchButton &Button);
+	bool EnsureAssistButtons();
+	std::optional<CUnitRect> m_aAssistLayout[9];
+	bool m_AssistRepaired = false;
 	void InitVisibilityFunctions();
 	int NextActiveAction(int Action) const;
 	int NextDirectTouchAction() const;

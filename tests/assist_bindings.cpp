@@ -30,6 +30,20 @@ int main()
 		if(Id > 0) assert(AssistBindings::DefaultRect(Id - 1).m_X + R.m_W < R.m_X);
 	}
 	assert(AssistBindings::Find("+fire") == -1);
+	Config.m_ClTouchControls = 0;
+	Config.m_ClAssistQuickBinds = 1;
+	Config.m_ClAssistBindMask = 511;
+	assert(AssistBindings::Display(AssistBindings::MENU, Config));
+	assert(AssistBindings::Display(AssistBindings::FIRE, Config));
+	assert(!AssistBindings::Display(-1, Config));
+	Config.m_ClAssistQuickBinds = 0;
+	Config.m_ClAssistBindMask = 0;
+	assert(AssistBindings::Display(AssistBindings::MENU, Config));
+	assert(!AssistBindings::Display(AssistBindings::FIRE, Config));
+	Config.m_ClTouchControls = 1;
+	assert(AssistBindings::Display(-1, Config));
+	assert(AssistBindings::Priority(AssistBindings::MENU) > AssistBindings::Priority(AssistBindings::FIRE));
+	assert(AssistBindings::Priority(AssistBindings::FIRE) > AssistBindings::Priority(-1));
 	CConfig Legacy{};
 	Legacy.m_ClAssistVisuals = 1;
 	Legacy.m_ClLaserAim = 1;

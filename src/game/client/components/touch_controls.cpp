@@ -250,12 +250,8 @@ void CTouchControls::CTouchButton::UpdateVisibilityGame()
 	m_VisibilityCached = std::all_of(m_vVisibilities.begin(), m_vVisibilities.end(), [&](CButtonVisibility Visibility) {
 		return m_pTouchControls->m_aVisibilityFunctions[(int)Visibility.m_Type].m_Function() == Visibility.m_Parity;
 	});
-	if(str_comp(m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0)
-	{
-		const int Id = AssistBindings::TouchId(static_cast<const CBindTouchButtonBehavior *>(m_pBehavior.get())->GetCommand());
-		if(Id >= 0 && (!AssistBindings::Visible(Id, g_Config) || (Id > 0 && !g_Config.m_ClAssistQuickBinds)))
-			m_VisibilityCached = false;
-	}
+	const int Id = CTouchControls::AssistButtonId(*this);
+	m_VisibilityCached = Id >= 0 ? AssistBindings::Display(Id, g_Config) : m_VisibilityCached && AssistBindings::Display(Id, g_Config);
 	if(m_VisibilityCached && !PrevVisibility)
 	{
 		m_VisibilityStartTime = time_get_nanoseconds();
@@ -882,66 +878,94 @@ void CTouchControls::CBindToggleTouchButtonBehavior::WriteToConfiguration(CJsonW
 	pWriter->EndArray();
 }
 
+int CTouchControls::AssistButtonId(const CTouchButton &Button)
+{
+	return str_comp(Button.m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0 ?
+		       AssistBindings::TouchId(static_cast<const CBindTouchButtonBehavior *>(Button.m_pBehavior.get())->GetCommand()) :
+		       -1;
+}
+
+bool CTouchControls::EnsureAssistButtons()
+{
+	static_assert(sizeof(m_aAssistLayout) / sizeof(m_aAssistLayout[0]) == AssistBindings::COUNT + 1);
+	bool Changed = false;
+	bool aSeen[AssistBindings::COUNT + 1]{};
+	std::erase_if(m_vTouchButtons, [&](const CTouchButton &Button) {
+		const int Id = AssistButtonId(Button);
+		if(Id < 0)
+			return false;
+		if(aSeen[Id])
+		{
+			Changed = true;
+			return true;
+		}
+		aSeen[Id] = true;
+		return false;
+	});
+	for(int Id = 0; Id <= AssistBindings::COUNT; ++Id)
+	{
+		CTouchButton *pFound = nullptr;
+		for(auto &Button : m_vTouchButtons)
+			if(AssistButtonId(Button) == Id)
+				pFound = &Button;
+		if(!pFound)
+		{
+			pFound = NewButton();
+			const auto Default = Id == AssistBindings::COUNT ? AssistBindings::SRect{934000, 85000, 58000, 60000} : AssistBindings::DefaultRect(Id);
+			pFound->m_UnitRect = m_aAssistLayout[Id].value_or(CUnitRect{Default.m_X, Default.m_Y, Default.m_W, Default.m_H});
+			pFound->m_pBehavior = std::make_unique<CBindTouchButtonBehavior>(Id == AssistBindings::COUNT ? "GO" : AssistBindings::Buttons[Id].m_pLabel,
+				CButtonLabel::EType::PLAIN, Id == AssistBindings::COUNT ? "+companion_target" : AssistBindings::Buttons[Id].m_pCommand);
+			Changed = true;
+		}
+		auto &Rect = pFound->m_UnitRect;
+		const auto Previous = Rect;
+		if(Id == AssistBindings::MENU && Rect == ASSIST_MENU_BUTTON_RECT)
+		{
+			const auto Default = AssistBindings::DefaultRect(Id);
+			Rect = {Default.m_X, Default.m_Y, Default.m_W, Default.m_H};
+		}
+		Rect.m_W = std::clamp(Rect.m_W, 29000, 116000);
+		Rect.m_H = std::clamp(Rect.m_H, 30000, 120000);
+		Rect.m_X = std::clamp(Rect.m_X, 0, BUTTON_SIZE_SCALE - Rect.m_W);
+		Rect.m_Y = std::clamp(Rect.m_Y, 0, BUTTON_SIZE_SCALE - Rect.m_H);
+		Changed |= !(Previous == Rect) || !pFound->m_vVisibilities.empty() || pFound->m_Shape != EButtonShape::RECT;
+		pFound->m_vVisibilities.clear();
+		pFound->m_Shape = EButtonShape::RECT;
+		pFound->UpdatePointers();
+		pFound->UpdateScreenFromUnitRect();
+		m_aAssistLayout[Id] = Rect;
+	}
+	g_Config.m_ClAssistTouchVersion = 3;
+	g_Config.m_ClCompanionTouchVersion = 1;
+	return Changed;
+}
+
+void CTouchControls::OnConsoleInit()
+{
+	Console()->Register("assist_touch_reload", "", CFGFLAG_CLIENT | CFGFLAG_STORE, [](IConsole::IResult *, void *pUserData) {
+		auto *pSelf = static_cast<CTouchControls *>(pUserData);
+		const bool Loaded = pSelf->LoadConfigurationFromFile(IStorage::TYPE_ALL);
+		log_info("assist-touch", "reload=%d", Loaded); }, this, "Reload touch layout and restore missing SILT buttons");
+	Console()->Register("assist_touch_status", "", CFGFLAG_CLIENT | CFGFLAG_STORE, [](IConsole::IResult *, void *pUserData) {
+		auto *pSelf = static_cast<CTouchControls *>(pUserData);
+		int Present=0, Visible=0, Menu=0, Ordinary=0;
+		for(auto &Button : pSelf->m_vTouchButtons)
+		{
+			Button.UpdateVisibilityGame();
+			const int Id=AssistButtonId(Button);
+			if(Id>=0) {++Present; Visible += Button.IsVisible(); if(Id==AssistBindings::MENU) Menu+=Button.IsVisible();}
+			else Ordinary+=Button.IsVisible();
+		}
+		log_info("assist-touch", "present=%d visible=%d menu=%d ordinary=%d total=%d touch=%d",Present,Visible,Menu,Ordinary,static_cast<int>(pSelf->m_vTouchButtons.size()),g_Config.m_ClTouchControls); }, this, "Report SILT button availability");
+}
+
 void CTouchControls::OnInit()
 {
 	InitVisibilityFunctions();
 	if(!LoadConfigurationFromFile(IStorage::TYPE_ALL))
 	{
+		EnsureAssistButtons();
 		Client()->AddWarning(SWarning(Localize("Error loading touch controls"), Localize("Could not load touch controls from file. See local console for details.")));
-		return;
-	}
-	if(g_Config.m_ClAssistTouchVersion < 3)
-	{
-		bool Changed = false;
-		for(int Id = 0; Id < AssistBindings::COUNT; ++Id)
-		{
-			CTouchButton *pFound = nullptr;
-			for(auto &Button : m_vTouchButtons)
-				if(str_comp(Button.m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0 &&
-					str_comp(static_cast<const CBindTouchButtonBehavior *>(Button.m_pBehavior.get())->GetCommand(), AssistBindings::Buttons[Id].m_pCommand) == 0)
-					pFound = &Button;
-			const auto Default = AssistBindings::DefaultRect(Id);
-			if(pFound)
-			{
-				if(Id == AssistBindings::MENU && pFound->m_UnitRect == ASSIST_MENU_BUTTON_RECT)
-				{
-					pFound->m_UnitRect = {Default.m_X, Default.m_Y, Default.m_W, Default.m_H};
-					pFound->m_pBehavior = std::make_unique<CBindTouchButtonBehavior>("MENU", CButtonLabel::EType::PLAIN, "+assist_menu");
-					pFound->UpdatePointers();
-					pFound->UpdateScreenFromUnitRect();
-					Changed = true;
-				}
-				continue;
-			}
-			auto *pButton = NewButton();
-			pButton->m_UnitRect = {Default.m_X, Default.m_Y, Default.m_W, Default.m_H};
-			pButton->m_pBehavior = std::make_unique<CBindTouchButtonBehavior>(AssistBindings::Buttons[Id].m_pLabel, CButtonLabel::EType::PLAIN, AssistBindings::Buttons[Id].m_pCommand);
-			pButton->UpdatePointers();
-			pButton->UpdateScreenFromUnitRect();
-			pButton->UpdateBackgroundCorners();
-			Changed = true;
-		}
-		if(!Changed || SaveConfigurationToFile())
-			g_Config.m_ClAssistTouchVersion = 3;
-	}
-	if(!g_Config.m_ClCompanionTouchVersion)
-	{
-		bool Found = false;
-		for(auto &Button : m_vTouchButtons)
-			if(str_comp(Button.m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0 &&
-				str_comp(static_cast<const CBindTouchButtonBehavior *>(Button.m_pBehavior.get())->GetCommand(), "+companion_target") == 0)
-				Found = true;
-		if(!Found)
-		{
-			auto *pButton = NewButton();
-			pButton->m_UnitRect = {934000, 85000, 58000, 60000};
-			pButton->m_pBehavior = std::make_unique<CBindTouchButtonBehavior>("GO", CButtonLabel::EType::PLAIN, "+companion_target");
-			pButton->UpdatePointers();
-			pButton->UpdateScreenFromUnitRect();
-			pButton->UpdateBackgroundCorners();
-		}
-		if(Found || SaveConfigurationToFile())
-			g_Config.m_ClCompanionTouchVersion = 1;
 	}
 }
 
@@ -962,8 +986,6 @@ void CTouchControls::OnWindowResize()
 
 bool CTouchControls::OnTouchState(std::vector<IInput::CTouchFingerState> &vTouchFingerStates)
 {
-	if(!g_Config.m_ClTouchControls)
-		return false;
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return false;
 	if(GameClient()->m_Chat.IsActive() ||
@@ -977,6 +999,26 @@ bool CTouchControls::OnTouchState(std::vector<IInput::CTouchFingerState> &vTouch
 		return false;
 	}
 
+	if(!g_Config.m_ClTouchControls)
+	{
+		const vec2 ScreenSize = CalculateScreenSize();
+		for(auto &Button : m_vTouchButtons)
+		{
+			Button.UpdateVisibilityGame();
+			Button.UpdateScreenFromUnitRect();
+		}
+		std::vector<IInput::CTouchFingerState> vAssist;
+		std::erase_if(vTouchFingerStates, [&](const IInput::CTouchFingerState &Finger) {
+			const bool Own = std::any_of(m_vTouchButtons.begin(), m_vTouchButtons.end(), [&](const CTouchButton &Button) {
+				return AssistButtonId(Button) >= 0 && ((Button.IsVisible() && Button.IsInside(Finger.m_Position * ScreenSize)) || Button.m_pBehavior->IsActive(Finger.m_Finger));
+			});
+			if(Own)
+				vAssist.push_back(Finger);
+			return Own;
+		});
+		UpdateButtonsGame(vAssist);
+		return !vAssist.empty();
+	}
 	if(m_EditingActive)
 		UpdateButtonsEditor(vTouchFingerStates);
 	else
@@ -987,8 +1029,6 @@ bool CTouchControls::OnTouchState(std::vector<IInput::CTouchFingerState> &vTouch
 
 void CTouchControls::OnRender()
 {
-	if(!g_Config.m_ClTouchControls)
-		return;
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 	if(GameClient()->m_Chat.IsActive() ||
@@ -1001,7 +1041,7 @@ void CTouchControls::OnRender()
 	const vec2 ScreenSize = CalculateScreenSize();
 	Graphics()->MapScreenToSize(ScreenSize.x, ScreenSize.y);
 
-	if(m_EditingActive)
+	if(m_EditingActive && g_Config.m_ClTouchControls)
 	{
 		RenderButtonsEditor();
 		return;
@@ -1025,6 +1065,8 @@ bool CTouchControls::LoadConfigurationFromFile(int StorageType)
 
 	const bool Result = ParseConfiguration(pFileData, FileLength);
 	free(pFileData);
+	if(Result && m_AssistRepaired && !SaveConfigurationToFile())
+		log_error("assist-touch", "Could not persist repaired layout; buttons remain available in memory");
 	return Result;
 }
 
@@ -1173,7 +1215,8 @@ void CTouchControls::UpdateButtonsGame(const std::vector<IInput::CTouchFingerSta
 		TouchButton.UpdateVisibilityGame();
 	}
 
-	const int DirectTouchAction = GameClient()->m_Controls.CompanionFreeCamera() ? ACTION_AIM : NextDirectTouchAction();
+	const int DirectTouchAction = !g_Config.m_ClTouchControls ? NUM_ACTIONS : GameClient()->m_Controls.CompanionFreeCamera() ? ACTION_AIM :
+																   NextDirectTouchAction();
 	const vec2 ScreenSize = CalculateScreenSize();
 
 	std::vector<IInput::CTouchFingerState> vRemainingTouchFingerStates = vTouchFingerStates;
@@ -1249,7 +1292,8 @@ void CTouchControls::UpdateButtonsGame(const std::vector<IInput::CTouchFingerSta
 			continue;
 		}
 		const auto OtherHoveredTouchButton = std::find_if(m_vTouchButtons.begin(), m_vTouchButtons.end(), [&](const CTouchButton &Button) {
-			return &Button != &TouchButton && Button.IsVisible() && Button.IsInside(FingerInsideButton->m_Position * ScreenSize);
+			return &Button != &TouchButton && Button.IsVisible() && Button.IsInside(FingerInsideButton->m_Position * ScreenSize) &&
+			       AssistBindings::Priority(AssistButtonId(Button)) >= AssistBindings::Priority(AssistButtonId(TouchButton));
 		});
 		if(OtherHoveredTouchButton != m_vTouchButtons.end())
 		{
@@ -1373,11 +1417,15 @@ void CTouchControls::ResetButtons()
 {
 	for(CTouchButton &TouchButton : m_vTouchButtons)
 	{
+		TouchButton.m_pBehavior->SetInactive(false);
 		TouchButton.m_pBehavior->Reset();
 	}
-	for(CActionState &ActionState : m_aDirectTouchActionStates)
+	for(int Action = 0; Action < NUM_ACTIONS; ++Action)
 	{
-		ActionState.m_Active = false;
+		auto &State = m_aDirectTouchActionStates[Action];
+		if(State.m_Active && Action != ACTION_AIM)
+			Console()->ExecuteLineStroked(0, ACTION_COMMANDS[Action], IConsole::CLIENT_ID_UNSPECIFIED);
+		State.m_Active = false;
 	}
 }
 
@@ -1477,6 +1525,12 @@ bool CTouchControls::ParseConfiguration(const void *pFileData, unsigned FileLeng
 		vParsedTouchButtons.push_back(std::move(ParsedButton.value()));
 	}
 
+	for(int Id = 0; Id <= AssistBindings::COUNT; ++Id)
+		if(const auto Rect = AssistBindRect(Id))
+			m_aAssistLayout[Id] = *Rect;
+	ResetButtons();
+	m_pSelectedButton = nullptr;
+	m_pSampleButton = nullptr;
 	// Parsing successful. Apply parsed configuration.
 	m_DirectTouchIngame = ParsedDirectTouchIngame.value();
 	m_DirectTouchSpectate = ParsedDirectTouchSpectate.value();
@@ -1484,6 +1538,7 @@ bool CTouchControls::ParseConfiguration(const void *pFileData, unsigned FileLeng
 	m_BackgroundColorActive = ParsedBackgroundColorActive.value();
 
 	m_vTouchButtons = std::move(vParsedTouchButtons);
+	m_AssistRepaired = EnsureAssistButtons();
 	for(CTouchButton &TouchButton : m_vTouchButtons)
 	{
 		TouchButton.UpdatePointers();
@@ -1601,8 +1656,10 @@ std::optional<CTouchControls::CTouchButton> CTouchControls::ParseButton(const js
 		return true;
 	};
 	CUnitRect ParsedUnitRect;
-	if(!ParsePositionSize("w", ParsedUnitRect.m_W, BUTTON_SIZE_MINIMUM, BUTTON_SIZE_MAXIMUM) ||
-		!ParsePositionSize("h", ParsedUnitRect.m_H, BUTTON_SIZE_MINIMUM, BUTTON_SIZE_MAXIMUM))
+	const auto &Command = ButtonObject["behavior"]["command"];
+	const bool Compact = Command.type == json_string && AssistBindings::TouchId(Command.u.string.ptr) >= 0;
+	if(!ParsePositionSize("w", ParsedUnitRect.m_W, Compact ? 29000 : BUTTON_SIZE_MINIMUM, BUTTON_SIZE_MAXIMUM) ||
+		!ParsePositionSize("h", ParsedUnitRect.m_H, Compact ? 30000 : BUTTON_SIZE_MINIMUM, BUTTON_SIZE_MAXIMUM))
 	{
 		return {};
 	}

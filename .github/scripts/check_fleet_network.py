@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import time
 
@@ -46,7 +47,7 @@ def wait_for(test, seconds):
 client = root / 'build-native-menu' / 'DDNet'
 server = root / 'build-native-menu' / 'DDNet-Server'
 base = [str(client), 'loglevel 2', 'cl_menu_map ""', 'snd_enable 0', 'cl_show_welcome 0',
-        'cl_skip_start_menu 1', 'cl_auto_demo_record 1', 'gfx_backend OpenGL', 'gfx_fullscreen 0', 'gfx_screen_width 640',
+        'cl_skip_start_menu 1', 'cl_auto_demo_record 1', 'cl_touch_controls 0', 'cl_assist_quick_binds 1', 'cl_assist_bind_mask 511', 'gfx_backend OpenGL', 'gfx_fullscreen 0', 'gfx_screen_width 640',
         'gfx_screen_height 360', 'cl_refresh_rate 120', 'cl_refresh_rate_inactive 120', 'gfx_refresh_rate 120']
 try:
     launch([str(server), 'bindaddr 127.0.0.1', 'sv_port 18303', 'sv_register 0', 'sv_name FleetFixture',
@@ -86,9 +87,17 @@ try:
     assert re.search(r'fleet-agent: bot=1 .*?independent=1', content)
     assert len({state['client_id'] for state in states.values()}) == 4
     assert all(state['input_tick'] >= state['snapshot_tick'] > 0 for state in states.values())
+    command('assist_touch_status')
+    wait_for(lambda: re.search(r'assist-touch: present=9 visible=9 menu=1 ordinary=0 total=29 touch=0', main_log.read_text(errors='replace')) is not None, 10)
+    before = set((root / 'fleet-main-home').rglob('screenshots/*.png'))
+    command('screenshot')
+    wait_for(lambda: bool(set((root / 'fleet-main-home').rglob('screenshots/*.png')) - before), 15)
+    time.sleep(1)
+    shot = max(set((root / 'fleet-main-home').rglob('screenshots/*.png')) - before, key=lambda p: p.stat().st_mtime_ns)
+    shutil.copyfile(shot, review / 'persistent-controls-ingame.png')
     report = dict(source_commit=os.environ.get('GITHUB_SHA'), dummies=5, owned_connections=6,
                   total_connections_with_opponent=7, protocol='0.6', isolated_loopback_server=True,
-                  fleet_network_verified=True, all_five_pvp_targets_verified=True,
+                  fleet_network_verified=True, assist_layer_visible_with_touch_disabled=True, all_five_pvp_targets_verified=True,
                   extra_bot_authoritative_movement_verified=True, standard_dummy_independent_snapshot_verified=True, peer_states=states)
     (review / 'fleet-network-checks.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)

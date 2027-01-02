@@ -38,6 +38,15 @@ inline bool Visible(int Id, const CConfig &Config)
 {
 	return Id == MENU || (Id >= 0 && Id <= COUNT && (Config.m_ClAssistBindMask & (1 << Id)) != 0);
 }
+inline bool Display(int Id, const CConfig &Config)
+{
+	return Id < 0 ? Config.m_ClTouchControls != 0 : Visible(Id, Config) && (Id == MENU || Config.m_ClAssistQuickBinds);
+}
+inline int Priority(int Id)
+{
+	return Id == MENU ? 2 : Id >= 0 ? 1 :
+					  0;
+}
 inline int *Value(int Id, CConfig &Config)
 {
 	switch(Id)

@@ -13,7 +13,7 @@ repo = os.environ['GH_REPO']
 source = os.environ.get('SILT_DELIVERY_SOURCE', os.environ['GITHUB_SHA'])
 checks_required = ('slider_mouse_input', 'independent_switch_mouse_input', 'compact_bind_mouse_input',
                    'material_mouse_input', 'reset_preserves_function_states', 'independent_function_commands',
-                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian', 'profile_settings_persisted', 'profile_mouse_input', 'auto_duel_mouse_input', 'full_control_mouse_input', 'containment_mouse_input', 'map_analysis_mouse_input', 'transfer_mouse_input', 'laser_rescue_mouse_input', 'companion_mouse_input', 'pair_flight_mouse_input', 'hover_tuning_mouse_input', 'freeze_crossing_mouse_input', 'fast_pair_route_mouse_input', 'volumetric_impact_mouse_input', 'combat_mobility_mouse_input', 'dummy_duel_mouse_input', 'hook_hammer_mouse_input', 'patrol_mouse_input', 'active_transit_mouse_input', 'fleet_count_mouse_input', 'fleet_network_verified', 'cosmetic_controls_mouse_input', 'fov_hide_preserves_functions', 'individual_button_visibility_mouse_input', 'button_layout_saved_verified')
+                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian', 'profile_settings_persisted', 'profile_mouse_input', 'auto_duel_mouse_input', 'full_control_mouse_input', 'containment_mouse_input', 'map_analysis_mouse_input', 'transfer_mouse_input', 'laser_rescue_mouse_input', 'companion_mouse_input', 'pair_flight_mouse_input', 'hover_tuning_mouse_input', 'freeze_crossing_mouse_input', 'fast_pair_route_mouse_input', 'volumetric_impact_mouse_input', 'combat_mobility_mouse_input', 'dummy_duel_mouse_input', 'hook_hammer_mouse_input', 'patrol_mouse_input', 'active_transit_mouse_input', 'fleet_count_mouse_input', 'fleet_network_verified', 'cosmetic_controls_mouse_input', 'fov_hide_preserves_functions', 'individual_button_visibility_mouse_input', 'button_layout_saved_verified', 'foreign_layout_repair_verified', 'persistent_menu_with_touch_disabled_verified', 'layout_reload_idempotent_verified', 'small_bind_reload_verified', 'assist_layer_visible_with_touch_disabled')
 
 def gh(*args, optional=False):
     for attempt in range(3):
@@ -80,8 +80,10 @@ def main():
         assert network['source_commit'] == source and network['dummies'] == 5 and network['owned_connections'] == 6
         assert network['all_five_pvp_targets_verified'] is True and network['extra_bot_authoritative_movement_verified'] is True
         assert network.get('standard_dummy_independent_snapshot_verified') is True
+        assert network.get('assist_layer_visible_with_touch_disabled') is True
+        menu['assist_layer_visible_with_touch_disabled'] = True
         menu['fleet_network_verified'] = network['fleet_network_verified'] is True
-        for name in ('character-effects-enabled', 'button-layout-saved'):
+        for name in ('character-effects-enabled', 'button-layout-saved', 'persistent-controls-restored', 'persistent-controls-ingame'):
             shutil.copyfile(f'native-menu-review/{name}.png', folder / f'{name}.png')
         shutil.copyfile('native-menu-review/fleet-network-checks.json', folder / 'fleet-network-checks.json')
         shutil.copyfile('native-menu-review/fleet-patrol-settings.png', folder / 'fleet-patrol-preview.png')

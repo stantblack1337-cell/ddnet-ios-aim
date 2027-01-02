@@ -353,9 +353,72 @@ try:
     assert saved['x'] + saved['w'] <= 1000000 and saved['y'] + saved['h'] <= 1000000
     assert previous_layout['touch-buttons'][:20] == saved_layout['touch-buttons'][:20]
     capture('button-layout-saved', [])
+    def assist_status():
+        offset = (review / 'client.log').stat().st_size
+        command('assist_touch_status')
+        end = time.monotonic() + 10
+        while time.monotonic() < end:
+            matches = re.findall(r'assist-touch: present=(\d+) visible=(\d+) menu=(\d+) ordinary=(\d+) total=(\d+) touch=(\d+)', (review / 'client.log').read_text(errors='replace')[offset:])
+            if matches:
+                return dict(zip(('present', 'visible', 'menu', 'ordinary', 'total', 'touch'), map(int, matches[-1])))
+            time.sleep(0.1)
+        raise RuntimeError('No SILT touch status returned')
+    own_commands = {b['behavior'].get('command') for b in saved_layout['touch-buttons'][20:]}
+    foreign = dict(saved_layout, **{'touch-buttons': saved_layout['touch-buttons'][:20]})
+    command('cl_assist_touch_version 3')
+    command('cl_companion_touch_version 1')
+    command('cl_touch_controls 0')
+    command('cl_assist_quick_binds 1')
+    command('cl_assist_bind_mask 511')
+    layout_file.write_text(json.dumps(foreign))
+    command('assist_touch_reload')
+    assert assist_status() == dict(present=9, visible=9, menu=1, ordinary=0, total=29, touch=0)
+    restored = json.loads(layout_file.read_text())
+    assert restored['touch-buttons'][:20] == foreign['touch-buttons']
+    assert next(b for b in restored['touch-buttons'] if b['behavior'].get('command') == '+assist_fire') == saved
+    for _ in range(3):
+        command('assist_touch_reload')
+        assert assist_status()['total'] == 29
+    assert all(sum(b['behavior'].get('command') == c for b in restored['touch-buttons']) == 1 for c in own_commands)
+    command('cl_assist_quick_binds 0')
+    command('cl_assist_bind_mask 0')
+    assert assist_status() == dict(present=9, visible=1, menu=1, ordinary=0, total=29, touch=0)
+    command('cl_assist_quick_binds 1')
+    command('cl_assist_bind_mask 511')
+    # A conditional duplicate menu in an imported layout must not hide or block the real menu.
+    duplicate = json.loads(json.dumps(restored))
+    menu = next(b for b in duplicate['touch-buttons'] if b['behavior'].get('command') == '+assist_menu')
+    menu['visibilities'] = ['extra-menu']
+    duplicate['touch-buttons'].append(dict(menu))
+    layout_file.write_text(json.dumps(duplicate))
+    command('assist_touch_reload')
+    assert assist_status()['total'] == 29 and assist_status()['menu'] == 1
+    assert not next(b for b in json.loads(layout_file.read_text())['touch-buttons'] if b['behavior'].get('command') == '+assist_menu')['visibilities']
+    # The half-size editor setting must remain valid when the layout is reloaded.
+    small = json.loads(json.dumps(restored))
+    fire = next(b for b in small['touch-buttons'] if b['behavior'].get('command') == '+assist_fire')
+    fire['w'], fire['h'] = 29000, 30000
+    layout_file.write_text(json.dumps(small))
+    offset = (review / 'client.log').stat().st_size
+    command('assist_touch_reload')
+    assert assist_status()['present'] == 9
+    assert 'assist-touch: reload=1' in (review / 'client.log').read_text(errors='replace')[offset:]
+    layout_file.write_text('{broken')
+    offset = (review / 'client.log').stat().st_size
+    command('assist_touch_reload')
+    assert assist_status()['menu'] == 1
+    assert 'assist-touch: reload=0' in (review / 'client.log').read_text(errors='replace')[offset:]
+    assert layout_file.read_text() == '{broken'
+    # Restart with a foreign layout and already-completed migration flags.
+    layout_file.write_text(json.dumps(foreign))
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'volumetric_impact_mouse_input': True, 'combat_mobility_mouse_input': True, 'dummy_duel_mouse_input': True, 'hook_hammer_mouse_input': True, 'patrol_mouse_input': True, 'active_transit_mouse_input': True, 'fleet_count_mouse_input': True, 'auto_duel_mouse_input': True, 'full_control_mouse_input': True, 'containment_mouse_input': True, 'map_analysis_mouse_input': True, 'transfer_mouse_input': True, 'laser_rescue_mouse_input': True, 'companion_mouse_input': True, 'pair_flight_mouse_input': True, 'hover_tuning_mouse_input': True, 'freeze_crossing_mouse_input': True, 'fast_pair_route_mouse_input': True, 'default_language_russian': True, 'native_exit': 0, 'cosmetic_controls_mouse_input': True, 'fov_hide_preserves_functions': True, 'individual_button_visibility_mouse_input': True, 'button_layout_saved_verified': True}, indent=2) + '\n')
+    start_client()
+    assert assist_status() == dict(present=9, visible=9, menu=1, ordinary=0, total=29, touch=0)
+    capture('persistent-controls-restored', ['cl_assist_interface_page 0', 'assist_menu 3'])
+    command('quit')
+    assert process.wait(timeout=15) == 0
+    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'volumetric_impact_mouse_input': True, 'combat_mobility_mouse_input': True, 'dummy_duel_mouse_input': True, 'hook_hammer_mouse_input': True, 'patrol_mouse_input': True, 'active_transit_mouse_input': True, 'fleet_count_mouse_input': True, 'auto_duel_mouse_input': True, 'full_control_mouse_input': True, 'containment_mouse_input': True, 'map_analysis_mouse_input': True, 'transfer_mouse_input': True, 'laser_rescue_mouse_input': True, 'companion_mouse_input': True, 'pair_flight_mouse_input': True, 'hover_tuning_mouse_input': True, 'freeze_crossing_mouse_input': True, 'fast_pair_route_mouse_input': True, 'default_language_russian': True, 'native_exit': 0, 'cosmetic_controls_mouse_input': True, 'fov_hide_preserves_functions': True, 'individual_button_visibility_mouse_input': True, 'button_layout_saved_verified': True, 'foreign_layout_repair_verified': True, 'persistent_menu_with_touch_disabled_verified': True, 'layout_reload_idempotent_verified': True, 'small_bind_reload_verified': True}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()
