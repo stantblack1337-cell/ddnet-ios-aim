@@ -602,6 +602,21 @@ void CPlayers::RenderPlayer(
 		return;
 
 	CTeeRenderInfo RenderInfo = *pRenderInfo;
+	if(ClientId == GameClient()->m_Snap.m_LocalClientId)
+		GameClient()->m_Effects.MovementTrail(Position, ClientId, GameClient()->IsWorldPaused() || GameClient()->IsDemoPlaybackPaused());
+	if(g_Config.m_ClCosmeticRainbow && ClientId == GameClient()->m_Snap.m_LocalClientId)
+	{
+		const float Hue = std::fmod(Client()->LocalTime() * g_Config.m_ClCosmeticRainbowSpeed / 60.0f, 1.0f);
+		RenderInfo.m_CustomColoredSkin = true;
+		RenderInfo.m_ColorBody = color_cast<ColorRGBA>(ColorHSLA(Hue, g_Config.m_ClCosmeticRainbowSat / 100.0f, 0.62f));
+		RenderInfo.m_ColorFeet = color_cast<ColorRGBA>(ColorHSLA(std::fmod(Hue + 0.16f, 1.0f), g_Config.m_ClCosmeticRainbowSat / 100.0f, 0.5f));
+		for(auto &Info : RenderInfo.m_aSixup)
+			for(int Part = 0; Part < protocol7::NUM_SKINPARTS; ++Part)
+			{
+				Info.m_aUseCustomColors[Part] = true;
+				Info.m_aColors[Part] = Part == protocol7::SKINPART_FEET ? RenderInfo.m_ColorFeet : RenderInfo.m_ColorBody;
+			}
+	}
 
 	const bool Paused = GameClient()->IsWorldPaused() || GameClient()->IsDemoPlaybackPaused();
 	bool Local = GameClient()->m_Snap.m_LocalClientId == ClientId;

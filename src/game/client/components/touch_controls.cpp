@@ -250,9 +250,12 @@ void CTouchControls::CTouchButton::UpdateVisibilityGame()
 	m_VisibilityCached = std::all_of(m_vVisibilities.begin(), m_vVisibilities.end(), [&](CButtonVisibility Visibility) {
 		return m_pTouchControls->m_aVisibilityFunctions[(int)Visibility.m_Type].m_Function() == Visibility.m_Parity;
 	});
-	if(str_comp(m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0 &&
-		AssistBindings::Find(static_cast<const CBindTouchButtonBehavior *>(m_pBehavior.get())->GetCommand()) > 0 && !g_Config.m_ClAssistQuickBinds)
-		m_VisibilityCached = false;
+	if(str_comp(m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0)
+	{
+		const int Id = AssistBindings::TouchId(static_cast<const CBindTouchButtonBehavior *>(m_pBehavior.get())->GetCommand());
+		if(Id >= 0 && (!AssistBindings::Visible(Id, g_Config) || (Id > 0 && !g_Config.m_ClAssistQuickBinds)))
+			m_VisibilityCached = false;
+	}
 	if(m_VisibilityCached && !PrevVisibility)
 	{
 		m_VisibilityStartTime = time_get_nanoseconds();
@@ -376,6 +379,43 @@ void CTouchControls::RenderAssistBind(const CUIRect &Rect, const CButtonLabel &L
 	TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
 	TextRender()->TextColor(Previous);
 	TextRender()->TextOutlineColor(Outline);
+}
+
+std::optional<CTouchControls::CUnitRect> CTouchControls::AssistBindRect(int Id) const
+{
+	if(Id < 0 || Id > AssistBindings::COUNT)
+		return std::nullopt;
+	for(const auto &Button : m_vTouchButtons)
+		if(str_comp(Button.m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0 &&
+			AssistBindings::TouchId(static_cast<const CBindTouchButtonBehavior *>(Button.m_pBehavior.get())->GetCommand()) == Id)
+			return Button.m_UnitRect;
+	return std::nullopt;
+}
+bool CTouchControls::SaveAssistBindRect(int Id, CUnitRect Rect)
+{
+	if(Id < 0 || Id > AssistBindings::COUNT)
+		return false;
+	Rect.m_W = std::clamp(Rect.m_W, 29000, 116000);
+	Rect.m_H = std::clamp(Rect.m_H, 30000, 120000);
+	Rect.m_X = std::clamp(Rect.m_X, 0, BUTTON_SIZE_SCALE - Rect.m_W);
+	Rect.m_Y = std::clamp(Rect.m_Y, 0, BUTTON_SIZE_SCALE - Rect.m_H);
+	for(auto &Button : m_vTouchButtons)
+		if(str_comp(Button.m_pBehavior->GetBehaviorType(), CBindTouchButtonBehavior::BEHAVIOR_TYPE) == 0 &&
+			AssistBindings::TouchId(static_cast<const CBindTouchButtonBehavior *>(Button.m_pBehavior.get())->GetCommand()) == Id)
+		{
+			ResetButtons();
+			const auto Previous = Button.m_UnitRect;
+			Button.m_UnitRect = Rect;
+			if(!SaveConfigurationToFile())
+			{
+				Button.m_UnitRect = Previous;
+				return false;
+			}
+			Button.UpdateScreenFromUnitRect();
+			Button.UpdateBackgroundCorners();
+			return true;
+		}
+	return false;
 }
 
 void CTouchControls::RenderAssistBindPreview(CUIRect Rect, bool Interactive)

@@ -64,12 +64,12 @@ void CControls::RenderAssistVisuals()
 		Graphics()->LinesDraw(Cross, 2);
 	}
 
-	if(g_Config.m_ClAimShowFov && (g_Config.m_ClAimFire || g_Config.m_ClAimHook || g_Config.m_ClLaserAim))
+	if(!g_Config.m_ClAssistHideFov && g_Config.m_ClAimShowFov && (g_Config.m_ClAimFire || g_Config.m_ClAimHook || g_Config.m_ClLaserAim))
 	{
 		Graphics()->SetColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClAimColor, true)));
 		Sector(Graphics(), Origin, static_cast<float>(g_Config.m_ClAimRange), m_aMousePos[Dummy], static_cast<float>(g_Config.m_ClAimFov));
 	}
-	if(g_Config.m_ClAutoHammer && g_Config.m_ClHammerShowRadius)
+	if(!g_Config.m_ClAssistHideFov && g_Config.m_ClAutoHammer && g_Config.m_ClHammerShowRadius)
 	{
 		Graphics()->SetColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClHammerColor, true)));
 		Sector(Graphics(), Origin, static_cast<float>(g_Config.m_ClHammerRadius), m_aMousePos[Dummy], static_cast<float>(g_Config.m_ClHammerFov));

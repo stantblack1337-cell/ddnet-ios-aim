@@ -91,6 +91,9 @@ public:
 		}
 	};
 
+	std::optional<CUnitRect> AssistBindRect(int Id) const;
+	bool SaveAssistBindRect(int Id, CUnitRect Rect);
+
 	enum class EButtonVisibility
 	{
 		INGAME,

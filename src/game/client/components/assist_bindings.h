@@ -30,6 +30,14 @@ inline int Find(std::string_view Command)
 			return Id;
 	return -1;
 }
+inline int TouchId(std::string_view Command)
+{
+	return Command == "+companion_target" ? COUNT : Find(Command);
+}
+inline bool Visible(int Id, const CConfig &Config)
+{
+	return Id == MENU || (Id >= 0 && Id <= COUNT && (Config.m_ClAssistBindMask & (1 << Id)) != 0);
+}
 inline int *Value(int Id, CConfig &Config)
 {
 	switch(Id)

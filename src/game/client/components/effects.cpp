@@ -193,23 +193,54 @@ void CEffects::BulletTrail(vec2 Pos, float Alpha, float TimePassed)
 
 void CEffects::PlayerSpawn(vec2 Pos, float Alpha, float Volume)
 {
-	for(int i = 0; i < 32; i++)
+	if(g_Config.m_ClCosmeticSpawn)
 	{
-		CParticle p;
-		p.SetDefault();
-		p.m_Spr = SPRITE_PART_SHELL;
-		p.m_Pos = Pos;
-		p.m_Vel = random_direction() * (std::pow(random_float(), 3) * 600.0f);
-		p.m_LifeSpan = random_float(0.3f, 0.6f);
-		p.m_StartSize = random_float(64.0f, 96.0f);
-		p.m_EndSize = 0.0f;
-		p.m_Rot = random_angle();
-		p.m_Rotspeed = random_float();
-		p.m_Gravity = random_float(-400.0f);
-		p.m_Friction = 0.7f;
-		p.m_Color = ColorRGBA(0xb5 / 255.0f, 0x50 / 255.0f, 0xcb / 255.0f, Alpha);
-		p.m_StartAlpha = Alpha;
-		GameClient()->m_Particles.Add(CParticles::GROUP_GENERAL, &p);
+		const float Scale = g_Config.m_ClCosmeticSpawnSize / 100.0f;
+		const auto Tint = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClCosmeticColor, true)).WithMultipliedAlpha(Alpha);
+		for(int I = 0; I < 64; ++I)
+		{
+			const float Angle = I * 2.0f * pi / 64;
+			const vec2 Out = direction(Angle);
+			const int Style = g_Config.m_ClCosmeticSpawnStyle;
+			CParticle P;
+			P.SetDefault();
+			P.m_Spr = Style == 0 ? SPRITE_PART_SLICE : SPRITE_PART_BALL;
+			P.m_Pos = Pos + Out * (Style == 1 ? 36.0f : Style == 2 ? 18.0f :
+										 2.0f) *
+						Scale;
+			P.m_Vel = (Style == 2 ? vec2(-Out.y, Out.x) * 90.0f + Out * 45.0f : Out * (Style == 1 ? 24.0f : 180.0f)) * Scale;
+			P.m_LifeSpan = g_Config.m_ClCosmeticSpawnTime / 1000.0f * (0.65f + I % 5 * 0.07f);
+			P.m_StartSize = (Style == 0 ? 13.0f : 7.0f) * Scale;
+			P.m_EndSize = 0;
+			P.m_Rot = Angle;
+			P.m_Rotspeed = Style == 2 ? 3.0f : 0;
+			P.m_Friction = 0.85f;
+			P.m_Gravity = 0;
+			P.m_Color = I % 4 == 0 ? ColorRGBA(1, 1, 1, Tint.a) : Tint;
+			P.m_StartAlpha = Tint.a;
+			GameClient()->m_Particles.Add(CParticles::GROUP_GENERAL, &P);
+		}
+	}
+	else
+	{
+		for(int i = 0; i < 32; i++)
+		{
+			CParticle p;
+			p.SetDefault();
+			p.m_Spr = SPRITE_PART_SHELL;
+			p.m_Pos = Pos;
+			p.m_Vel = random_direction() * (std::pow(random_float(), 3) * 600.0f);
+			p.m_LifeSpan = random_float(0.3f, 0.6f);
+			p.m_StartSize = random_float(64.0f, 96.0f);
+			p.m_EndSize = 0.0f;
+			p.m_Rot = random_angle();
+			p.m_Rotspeed = random_float();
+			p.m_Gravity = random_float(-400.0f);
+			p.m_Friction = 0.7f;
+			p.m_Color = ColorRGBA(0xb5 / 255.0f, 0x50 / 255.0f, 0xcb / 255.0f, Alpha);
+			p.m_StartAlpha = Alpha;
+			GameClient()->m_Particles.Add(CParticles::GROUP_GENERAL, &p);
+		}
 	}
 	if(g_Config.m_SndGame)
 		GameClient()->m_Sounds.PlayAt(CSounds::CHN_WORLD, SOUND_PLAYER_SPAWN, Volume, Pos);

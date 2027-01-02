@@ -3,6 +3,8 @@
 #ifndef GAME_CLIENT_COMPONENTS_EFFECTS_H
 #define GAME_CLIENT_COMPONENTS_EFFECTS_H
 
+#include "cosmetic_math.h"
+
 #include <base/vmath.h>
 
 #include <game/client/component.h>
@@ -10,6 +12,9 @@
 class CEffects : public CComponent
 {
 private:
+	Cosmetics::CTrail m_Trail;
+	int m_TrailOwner = -1;
+	int m_TrailStyle = -1;
 	bool m_Add5hz;
 	int64_t m_LastUpdate5hz = 0;
 
@@ -26,6 +31,12 @@ public:
 	int Sizeof() const override { return sizeof(*this); }
 
 	void OnRender() override;
+	void OnReset() override
+	{
+		m_Trail.Reset();
+		m_TrailOwner = -1;
+	}
+	void MovementTrail(vec2 Pos, int Owner, bool Paused);
 
 	void BulletTrail(vec2 Pos, float Alpha, float TimePassed);
 	void SmokeTrail(vec2 Pos, vec2 Vel, float Alpha, float TimePassed);

@@ -1,11 +1,13 @@
-#include "menus.h"
 #include "assist_bindings.h"
+#include "cosmetic_effects.h"
 #include "hook_effects.h"
+#include "menus.h"
 #include "silt_surfaces.h"
-#include <engine/image.h>
 
 #include <engine/config.h>
+#include <engine/image.h>
 #include <engine/shared/config.h>
+
 #include <game/client/gameclient.h>
 #include <game/client/ui.h>
 #include <game/client/ui_scrollregion.h>
@@ -568,10 +570,10 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 	}
 	else if(m_AssistTab == 2)
 	{
-		static CButtonContainer s_aVisualPages[2];
-		const char *apVisualPages[] = {Localize("Cosmic hook"), Localize("INDICATORS", "Compact menu")};
+		static CButtonContainer s_aVisualPages[3];
+		const char *apVisualPages[] = {Localize("Cosmic hook"), Localize("INDICATORS", "Compact menu"), Localize("Character effects")};
 		CUIRect Sections = MainView;
-		Choices(Sections, &g_Config.m_ClAssistVisualPage, apVisualPages, 2, s_aVisualPages);
+		Choices(Sections, &g_Config.m_ClAssistVisualPage, apVisualPages, 3, s_aVisualPages);
 		Left.y += 42.0f;
 		Right.y += 42.0f;
 		if(g_Config.m_ClAssistVisualPage == 0)
@@ -619,6 +621,50 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Slider(B, &g_Config.m_ClHookFxImpactSize, Localize("Impact radius"), 8, 64);
 			Slider(B, &g_Config.m_ClHookFxImpactTime, Localize("Impact duration"), 200, 1400, " ms");
 		}
+		else if(g_Config.m_ClAssistVisualPage == 2)
+		{
+			auto A = Card(Left, Localize("RESPAWN & TRAIL"), 570.0f);
+			Toggle(A, &g_Config.m_ClCosmeticSpawn, Localize("Respawn animation"));
+			static CButtonContainer s_aSpawnStyles[3];
+			const char *apSpawn[] = {Localize("Nova"), Localize("Portal"), Localize("Spiral")};
+			Choices(A, &g_Config.m_ClCosmeticSpawnStyle, apSpawn, 3, s_aSpawnStyles);
+			Slider(A, &g_Config.m_ClCosmeticSpawnSize, Localize("Spawn size"), 50, 200, "%");
+			Slider(A, &g_Config.m_ClCosmeticSpawnTime, Localize("Spawn duration"), 200, 1600, " ms");
+			Toggle(A, &g_Config.m_ClCosmeticTrail, Localize("Movement trail"));
+			static CButtonContainer s_aTrailStyles[8];
+			const char *apTrails[] = {Localize("Comet"), Localize("Double helix"), Localize("Stardust"), Localize("Sparks"), Localize("Wave"), Localize("Crystals"), Localize("Rainbow"), Localize("Orbit", "Compact menu")};
+			for(int Row = 0; Row < 3; ++Row)
+			{
+				const int Base = Row * 3, Count = std::min(3, 8 - Base);
+				int Choice = g_Config.m_ClCosmeticTrailStyle >= Base && g_Config.m_ClCosmeticTrailStyle < Base + Count ? g_Config.m_ClCosmeticTrailStyle - Base : -1;
+				if(Choices(A, &Choice, apTrails + Base, Count, s_aTrailStyles + Base))
+					g_Config.m_ClCosmeticTrailStyle = Base + Choice;
+			}
+			Slider(A, &g_Config.m_ClCosmeticTrailSize, Localize("Trail width"), 2, 24);
+			Slider(A, &g_Config.m_ClCosmeticTrailTime, Localize("Trail lifetime"), 150, 2000, " ms");
+			Slider(A, &g_Config.m_ClCosmeticTrailAlpha, Localize("Trail opacity"), 10, 100, "%");
+			static CButtonContainer s_CosmeticColor;
+			Color(A, &s_CosmeticColor, Localize("Effect tint"), &g_Config.m_ClCosmeticColor, DefaultConfig::ClCosmeticColor);
+			NextColumn();
+			auto B = Card(Right, Localize("CURSOR & SKIN"), 460.0f);
+			Toggle(B, &g_Config.m_ClCosmeticCursor, Localize("Smooth cursor"));
+			Slider(B, &g_Config.m_ClCosmeticCursorTime, Localize("Cursor response"), 10, 150, " ms");
+			Hint(B, Localize("Visual smoothing; aim inputs stay immediate."));
+			Toggle(B, &g_Config.m_ClAssistHideFov, Localize("Hide all FOV circles"));
+			Hint(B, Localize("Target selection stays enabled."));
+			Toggle(B, &g_Config.m_ClCosmeticRainbow, Localize("Iridescent skin"));
+			Slider(B, &g_Config.m_ClCosmeticRainbowSpeed, Localize("Hue speed"), 5, 150);
+			Slider(B, &g_Config.m_ClCosmeticRainbowSat, Localize("Skin saturation"), 10, 100, "%");
+			Hint(B, Localize("Skin tint is visible only in your client."));
+			CUIRect Preview;
+			B.HSplitTop(80, &Preview, &B);
+			Preview.Draw(Background, IGraphics::CORNER_ALL, 4);
+			Cosmetics::CTrail Trail;
+			const float Now = Client()->LocalTime();
+			for(int I = 0; I < 40; ++I)
+				Trail.Update(vec2(Preview.x + 10 + I * (Preview.w - 20) / 40, Preview.y + 40 + std::sin(I * 0.14f + Now) * 12), Now - (40 - I) * 0.018f, 1.0f);
+			CosmeticEffects::RenderTrail(Graphics(), Trail, Now, 1.0f, g_Config.m_ClCosmeticTrailStyle, g_Config.m_ClCosmeticTrailSize * 0.6f, color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClCosmeticColor, true)).WithMultipliedAlpha(g_Config.m_ClCosmeticTrailAlpha / 100.0f));
+		}
 		else
 		{
 			CUIRect Bottom = Columns ? MainView : Right;
@@ -636,6 +682,73 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Toggle(E, &g_Config.m_ClHammerShowRadius, Localize("Show activation zone"));
 			Toggle(E, &g_Config.m_ClAvoidFreezePath, Localize("Path comparison"));
 		}
+	}
+	else if(g_Config.m_ClAssistInterfacePage == 1)
+	{
+		auto A = Card(Left, Localize("BUTTON EDITOR"), 510.0f);
+		static int s_Selected = 1, s_Loaded = -1, s_X = 0, s_Y = 0, s_Scale = 100, s_Show = 1, s_Result = 0;
+		static CButtonContainer s_aButtons[9], s_Apply, s_Back;
+		const char *apButtons[] = {Localize("MENU", "SILT bind"), Localize("FIRE", "SILT bind"), Localize("HOOK", "SILT bind"), Localize("LSR", "SILT bind"), Localize("HMR", "SILT bind"), Localize("AF", "SILT bind"), Localize("CHN", "SILT bind"), Localize("PVP", "SILT bind"), Localize("GO", "SILT bind")};
+		for(int Row = 0; Row < 3; ++Row)
+		{
+			int Choice = s_Selected / 3 == Row ? s_Selected % 3 : -1;
+			if(Choices(A, &Choice, apButtons + Row * 3, 3, s_aButtons + Row * 3))
+				s_Selected = Row * 3 + Choice;
+		}
+		if(s_Loaded != s_Selected)
+		{
+			if(const auto Rect = GameClient()->m_TouchControls.AssistBindRect(s_Selected))
+			{
+				s_X = Rect->m_X / 1000;
+				s_Y = Rect->m_Y / 1000;
+				s_Scale = Rect->m_W * 100 / 58000;
+			}
+			s_Loaded = s_Selected;
+			s_Result = 0;
+		}
+		s_Show = AssistBindings::Visible(s_Selected, g_Config);
+		if(s_Selected != 0)
+		{
+			Toggle(A, &s_Show, Localize("Show this button"));
+			if(s_Show)
+				g_Config.m_ClAssistBindMask |= 1 << s_Selected;
+			else
+				g_Config.m_ClAssistBindMask &= ~(1 << s_Selected);
+		}
+		else
+			Hint(A, Localize("The menu button remains accessible."));
+		Slider(A, &s_X, Localize("Horizontal position"), 0, 1000);
+		Slider(A, &s_Y, Localize("Vertical position"), 0, 1000);
+		Slider(A, &s_Scale, Localize("Button size"), 50, 200, "%");
+		const char *apApply[] = {Localize("Apply button layout")};
+		int Apply = -1;
+		if(Choices(A, &Apply, apApply, 1, &s_Apply))
+			s_Result = GameClient()->m_TouchControls.SaveAssistBindRect(s_Selected, {s_X * 1000, s_Y * 1000, 58000 * s_Scale / 100, 60000 * s_Scale / 100}) ? 1 : -1;
+		if(s_Result)
+			Hint(A, Localize(s_Result > 0 ? "Button layout saved." : "Could not save button layout."));
+		const char *apBack[] = {Localize("Back to interface")};
+		int Back = -1;
+		if(Choices(A, &Back, apBack, 1, &s_Back))
+		{
+			g_Config.m_ClAssistInterfacePage = 0;
+			s_Loaded = -1;
+		}
+		NextColumn();
+		auto B = Card(Right, Localize("LAYOUT PREVIEW"), 300.0f);
+		Hint(B, Localize("Visibility does not disable the function."));
+		Hint(B, Localize("Positions use 0-1000 screen coordinates."));
+		CUIRect Canvas;
+		B.HSplitTop(180, &Canvas, &B);
+		Canvas.Draw(Background, IGraphics::CORNER_ALL, 4);
+		for(int Id = 0; Id < 9; ++Id)
+			if(const auto Rect = GameClient()->m_TouchControls.AssistBindRect(Id))
+			{
+				const int W = Id == s_Selected ? 58000 * s_Scale / 100 : Rect->m_W, H = Id == s_Selected ? 60000 * s_Scale / 100 : Rect->m_H;
+				const int X = Id == s_Selected ? std::min(s_X * 1000, 1000000 - W) : Rect->m_X, Y = Id == s_Selected ? std::min(s_Y * 1000, 1000000 - H) : Rect->m_Y;
+				CUIRect R{Canvas.x + X * Canvas.w / 1000000, Canvas.y + Y * Canvas.h / 1000000, W * Canvas.w / 1000000, H * Canvas.h / 1000000};
+				R.Draw(Accent.WithAlpha(AssistBindings::Visible(Id, g_Config) ? 0.8f : 0.15f), IGraphics::CORNER_ALL, 2);
+				Text(R, apButtons[Id], 5, White, TEXTALIGN_MC);
+			}
 	}
 	else
 	{
@@ -657,13 +770,17 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 		Choices(B, &g_Config.m_ClAssistOrbit, apMarkers, 2, s_aMarkerStyles);
 		Toggle(B, &g_Config.m_ClAssistParticles, Localize("Background particles", "Compact menu"));
 		NextColumn();
-		auto C = Card(Right, Localize("OVERLAY PALETTE"), 230.0f);
+		auto C = Card(Right, Localize("OVERLAY PALETTE"), 260.0f);
 		Color(C, &s_aColors[2], Localize("Shared aim FOV", "Compact menu"), &g_Config.m_ClAimColor, DefaultConfig::ClAimColor);
 		Color(C, &s_aColors[3], Localize("Hammer zone"), &g_Config.m_ClHammerColor, DefaultConfig::ClHammerColor);
 		Color(C, &s_aColors[4], Localize("Target markers"), &g_Config.m_ClAssistTargetColor, DefaultConfig::ClAssistTargetColor);
 		Color(C, &s_aColors[5], Localize("Safe trajectory"), &g_Config.m_ClAvoidFreezeColor, DefaultConfig::ClAvoidFreezeColor);
 		Color(C, &s_aColors[6], Localize("Hook chain"), &g_Config.m_ClHookFxColor, DefaultConfig::ClHookFxColor);
-		Hint(C, Localize("Move buttons with the touch layout editor.", "Compact menu"));
+		static CButtonContainer s_EditButtons;
+		const char *apEdit[] = {Localize("Customize individual buttons")};
+		int Edit = -1;
+		if(Choices(C, &Edit, apEdit, 1, &s_EditButtons))
+			g_Config.m_ClAssistInterfacePage = 1;
 	}
 	Scroll.End();
 }

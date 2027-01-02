@@ -2,6 +2,8 @@
 /* If you are missing that file, acquire a complete release at teeworlds.com.                */
 #ifndef GAME_CLIENT_COMPONENTS_HUD_H
 #define GAME_CLIENT_COMPONENTS_HUD_H
+#include "cosmetic_math.h"
+
 #include <engine/client.h>
 #include <engine/shared/protocol.h>
 #include <engine/textrender.h>
@@ -65,6 +67,8 @@ class CHud : public CComponent
 	STextContainerIndex m_aPlayerPositionContainers[2];
 	float m_aPlayerPrevPosition[2];
 
+	Cosmetics::CCursor m_VisualCursor;
+	int m_CursorOwner = -1;
 	void RenderCursor();
 
 	void RenderTextInfo();

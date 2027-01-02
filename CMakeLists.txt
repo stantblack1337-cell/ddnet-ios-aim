@@ -2696,6 +2696,9 @@ if(CLIENT)
     components/damageind.h
     components/debughud.cpp
     components/debughud.h
+    components/cosmetic_effects.cpp
+    components/cosmetic_effects.h
+    components/cosmetic_math.h
     components/effects.cpp
     components/effects.h
     components/emoticon.cpp

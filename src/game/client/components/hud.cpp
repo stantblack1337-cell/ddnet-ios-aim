@@ -75,6 +75,8 @@ void CHud::OnWindowResize()
 
 void CHud::OnReset()
 {
+	m_VisualCursor.Reset();
+	m_CursorOwner = -1;
 	m_TimeCpDiff = 0.0f;
 	m_DDRaceTime = 0;
 	m_FinishTimeLastReceivedTick = 0;
@@ -633,9 +635,16 @@ void CHud::RenderCursor()
 		// Render local cursor
 		CurWeapon = std::max(0, GameClient()->m_aClients[GameClient()->m_Snap.m_LocalClientId].m_Predicted.m_ActiveWeapon);
 		TargetPos = GameClient()->m_Controls.m_aTargetPos[g_Config.m_ClDummy];
+		const int Owner = GameClient()->m_Snap.m_LocalClientId;
+		if(Owner != m_CursorOwner || !g_Config.m_ClCosmeticCursor)
+			m_VisualCursor.Reset();
+		m_CursorOwner = Owner;
+		TargetPos = m_VisualCursor.Update(TargetPos, Client()->RenderFrameTime(), g_Config.m_ClCosmeticCursor ? g_Config.m_ClCosmeticCursorTime : 0);
 	}
 	else
 	{
+		m_VisualCursor.Reset();
+		m_CursorOwner = -1;
 		// Render spec cursor
 		if(!g_Config.m_ClSpecCursor || !GameClient()->m_CursorInfo.IsAvailable())
 			return;

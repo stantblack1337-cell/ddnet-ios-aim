@@ -309,9 +309,51 @@ try:
     assert query_int('cl_avoid_kog_margin') == 4
     assert query_int('cl_avoid_freeze_margin') == 12
     assert query_int('cl_avoid_freeze_profile') == 1
+    capture('character-effects', ['cl_assist_visual_page 2', 'assist_menu 2', 'cl_cosmetic_spawn 0', 'cl_cosmetic_trail 0', 'cl_cosmetic_cursor 0', 'cl_cosmetic_rainbow 0', 'cl_assist_hide_fov 0'])
+    unchanged = [query_int(name) for name in names]
+    click(850, 284)
+    assert query_int('cl_cosmetic_spawn') == 1
+    click(1285, 284)
+    assert query_int('cl_cosmetic_cursor') == 1
+    click(850, 454)
+    assert query_int('cl_cosmetic_trail') == 1
+    click(1285, 389)
+    assert query_int('cl_assist_hide_fov') == 1
+    assert [query_int(name) for name in names] == unchanged
+    click(1285, 448)
+    assert query_int('cl_cosmetic_rainbow') == 1
+    capture('character-effects-enabled', [])
+    subprocess.run(['xdotool', 'click', '--repeat', '3', '--delay', '150', '5'], check=True)
+    time.sleep(0.5)
+    for style in range(8):
+        capture(f'movement-trail-{style}', [f'cl_cosmetic_trail_style {style}'])
+    subprocess.run(['xdotool', 'click', '--repeat', '10', '--delay', '100', '4'], check=True)
+    time.sleep(0.5)
+    capture('button-layout-editor', ['cl_assist_interface_page 1', 'assist_menu 3'])
+    click(850, 359)
+    assert query_int('cl_assist_bind_mask') == 509
+    assert [query_int(name) for name in names] == unchanged
+    click(850, 359)
+    assert query_int('cl_assist_bind_mask') == 511
+    configs = list(data_home.rglob('touch_controls.json'))
+    assert configs
+    layout_file = max(configs, key=lambda p: p.stat().st_mtime_ns)
+    previous_layout = json.loads(layout_file.read_text())
+    previous = next(b for b in previous_layout['touch-buttons'] if b['behavior'].get('command') == '+assist_fire')
+    click(796, 400)
+    click(750, 446)
+    click(806, 492)
+    click(700, 532)
+    time.sleep(0.5)
+    saved_layout = json.loads(layout_file.read_text())
+    saved = next(b for b in saved_layout['touch-buttons'] if b['behavior'].get('command') == '+assist_fire')
+    assert saved['x'] != previous['x'] and saved['y'] != previous['y'] and saved['w'] != previous['w']
+    assert saved['x'] + saved['w'] <= 1000000 and saved['y'] + saved['h'] <= 1000000
+    assert previous_layout['touch-buttons'][:20] == saved_layout['touch-buttons'][:20]
+    capture('button-layout-saved', [])
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'volumetric_impact_mouse_input': True, 'combat_mobility_mouse_input': True, 'dummy_duel_mouse_input': True, 'hook_hammer_mouse_input': True, 'patrol_mouse_input': True, 'active_transit_mouse_input': True, 'fleet_count_mouse_input': True, 'auto_duel_mouse_input': True, 'full_control_mouse_input': True, 'containment_mouse_input': True, 'map_analysis_mouse_input': True, 'transfer_mouse_input': True, 'laser_rescue_mouse_input': True, 'companion_mouse_input': True, 'pair_flight_mouse_input': True, 'hover_tuning_mouse_input': True, 'freeze_crossing_mouse_input': True, 'fast_pair_route_mouse_input': True, 'default_language_russian': True, 'native_exit': 0}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'volumetric_impact_mouse_input': True, 'combat_mobility_mouse_input': True, 'dummy_duel_mouse_input': True, 'hook_hammer_mouse_input': True, 'patrol_mouse_input': True, 'active_transit_mouse_input': True, 'fleet_count_mouse_input': True, 'auto_duel_mouse_input': True, 'full_control_mouse_input': True, 'containment_mouse_input': True, 'map_analysis_mouse_input': True, 'transfer_mouse_input': True, 'laser_rescue_mouse_input': True, 'companion_mouse_input': True, 'pair_flight_mouse_input': True, 'hover_tuning_mouse_input': True, 'freeze_crossing_mouse_input': True, 'fast_pair_route_mouse_input': True, 'default_language_russian': True, 'native_exit': 0, 'cosmetic_controls_mouse_input': True, 'fov_hide_preserves_functions': True, 'individual_button_visibility_mouse_input': True, 'button_layout_saved_verified': True}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()

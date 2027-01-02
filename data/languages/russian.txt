@@ -3835,3 +3835,129 @@ This server does not allow dummies.
 
 Extra dummy map differs from the active map.
 == Карта дополнительного дамми отличается от основной.
+
+Character effects
+== Эффекты персонажа
+
+RESPAWN & TRAIL
+== ПОЯВЛЕНИЕ И СЛЕД
+
+Respawn animation
+== Анимация появления
+
+Nova
+== Сверхновая
+
+Portal
+== Портал
+
+Spiral
+== Спираль
+
+Spawn size
+== Размер появления
+
+Spawn duration
+== Длительность появления
+
+Movement trail
+== След при движении
+
+Double helix
+== Двойная спираль
+
+Sparks
+== Искры
+
+Wave
+== Волна
+
+Crystals
+== Кристаллы
+
+Rainbow
+== Радуга
+
+Trail width
+== Ширина следа
+
+Trail lifetime
+== Время следа
+
+Trail opacity
+== Яркость следа
+
+Effect tint
+== Цвет эффектов
+
+CURSOR & SKIN
+== КУРСОР И СКИН
+
+Smooth cursor
+== Плавный курсор
+
+Cursor response
+== Плавность курсора
+
+Visual smoothing; aim inputs stay immediate.
+== Сглаживается только изображение курсора.
+
+Hide all FOV circles
+== Скрыть все круги FOV
+
+Target selection stays enabled.
+== Наведение продолжает работать.
+
+Iridescent skin
+== Переливающийся скин
+
+Hue speed
+== Скорость переливания
+
+Skin saturation
+== Насыщенность скина
+
+Skin tint is visible only in your client.
+== Переливание видно только в твоём клиенте.
+
+BUTTON EDITOR
+== РЕДАКТОР КНОПОК
+
+Show this button
+== Показывать эту кнопку
+
+The menu button remains accessible.
+== Кнопка меню всегда доступна.
+
+Horizontal position
+== Позиция по горизонтали
+
+Vertical position
+== Позиция по вертикали
+
+Button size
+== Размер кнопки
+
+Apply button layout
+== Сохранить расположение
+
+Button layout saved.
+== Расположение сохранено.
+
+Could not save button layout.
+== Не удалось сохранить расположение.
+
+Back to interface
+== Назад к интерфейсу
+
+LAYOUT PREVIEW
+== РАСПОЛОЖЕНИЕ КНОПОК
+
+Visibility does not disable the function.
+== Скрытие кнопки не выключает функцию.
+
+Positions use 0-1000 screen coordinates.
+== Позиция: от 0 до 1000 по размеру экрана.
+
+Customize individual buttons
+== Настроить отдельные кнопки
