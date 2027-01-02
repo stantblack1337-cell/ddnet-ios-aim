@@ -336,15 +336,17 @@ try:
     click(850, 359)
     assert query_int('cl_assist_bind_mask') == 511
     configs = list(data_home.rglob('touch_controls.json'))
-    assert configs
-    layout_file = max(configs, key=lambda p: p.stat().st_mtime_ns)
-    previous_layout = json.loads(layout_file.read_text())
+    baseline_file = max(configs, key=lambda p: p.stat().st_mtime_ns) if configs else root / 'data/touch_controls.json'
+    previous_layout = json.loads(baseline_file.read_text())
     previous = next(b for b in previous_layout['touch-buttons'] if b['behavior'].get('command') == '+assist_fire')
     click(796, 400)
     click(750, 446)
     click(806, 492)
     click(700, 532)
     time.sleep(0.5)
+    configs = list(data_home.rglob('touch_controls.json'))
+    assert configs, 'Button editor did not write the user layout'
+    layout_file = max(configs, key=lambda p: p.stat().st_mtime_ns)
     saved_layout = json.loads(layout_file.read_text())
     saved = next(b for b in saved_layout['touch-buttons'] if b['behavior'].get('command') == '+assist_fire')
     assert saved['x'] != previous['x'] and saved['y'] != previous['y'] and saved['w'] != previous['w']
