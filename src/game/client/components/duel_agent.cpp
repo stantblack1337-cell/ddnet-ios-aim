@@ -20,6 +20,8 @@ CNetObj_PlayerInput Duel::CAgent::Think(CGameWorld &World, int Local, const std:
 	}
 	if(Tick == m_LastTick)
 		return m_Input;
+	if(Settings.m_FireBase >= 0)
+		m_Input.m_Fire = Settings.m_FireBase & INPUT_STATE_MASK;
 	const int Elapsed = m_LastTick >= 0 ? Tick - m_LastTick : 1;
 	m_LastTick = Tick;
 	auto *p = World.GetCharacterById(Local);

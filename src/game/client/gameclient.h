@@ -700,11 +700,14 @@ public:
 		vec2 m_Start{};
 		float m_MaxTravel = 0;
 		int m_LastRespawn = -1;
+		int64_t m_LastSnapshotTime = 0;
 	};
-	std::array<std::unique_ptr<CFleetWorld>, 4> m_apFleetWorld;
+	std::array<std::unique_ptr<CFleetWorld>, 5> m_apFleetWorld;
 
 public:
 	std::array<int, 6> OwnedTeeIds() const;
+	void OnInactiveSnapshot(int Conn, int Tick, const CSnapshot *pSnapshot) override;
+	bool IndependentDummyInput(CNetObj_PlayerInput &Input);
 	bool IsOwnedTee(int Id) const;
 	int OnFleetSnapshot(int Index, int Tick, int InputTick, const CSnapshot *pSnapshot, int *pInput) override;
 	int OnFleetTick(int Index, int InputTick, int *pInput) override;

@@ -430,6 +430,7 @@ public:
 	virtual int OnSnapInput(int *pData, bool Dummy, bool Force) = 0;
 	virtual int OnFleetSnapshot(int, int, int, const CSnapshot *, int *) { return 0; }
 	virtual int OnFleetTick(int, int, int *) { return 0; }
+	virtual void OnInactiveSnapshot(int, int, const CSnapshot *) {}
 	virtual void OnFleetDisconnect(int) {}
 	virtual void OnFleetTuning(int, const int *, int) {}
 

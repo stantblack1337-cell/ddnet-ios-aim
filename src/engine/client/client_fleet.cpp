@@ -16,6 +16,11 @@
 #include <algorithm>
 #include <limits>
 
+namespace
+{
+	constexpr int FleetConnectDelaySeconds = 8;
+}
+
 void CClient::StopFleetPeer(int Index, const char *pReason)
 {
 	if(Index < 0 || Index >= 4)
@@ -80,7 +85,7 @@ void CClient::PumpFleet()
 		const int Conn = CONN_BOT_FIRST + Index;
 		if(!m_apFleet[Index])
 		{
-			if(!DummyConnected() || Now - m_LastFleetConnect < 5 * time_freq())
+			if(!DummyConnected() || Now - m_LastFleetConnect < FleetConnectDelaySeconds * time_freq())
 				continue;
 			m_apFleet[Index] = std::make_unique<CFleetPeer>();
 			m_aNetClient[Conn].Connect(m_aNetClient[CONN_MAIN].ServerAddress(), 1);

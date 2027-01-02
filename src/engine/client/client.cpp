@@ -2269,6 +2269,8 @@ void CClient::ProcessServerPacket(CNetChunk *pPacket, int Conn, bool Dummy)
 						return;
 					}
 
+					if(Dummy && g_Config.m_ClDummyDuel)
+						GameClient()->OnInactiveSnapshot(Conn, GameTick, AltSnapBuffer.AsSnapshot());
 					// add new
 					m_aSnapshotStorage[Conn].Add(GameTick, time_get(), SnapSize, TmpBuffer3.AsSnapshot(), AltSnapSize, AltSnapBuffer.AsSnapshot());
 

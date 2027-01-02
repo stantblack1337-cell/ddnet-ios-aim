@@ -10,6 +10,7 @@ namespace Duel
 	struct CAgentSettings
 	{
 		int m_Range = 4000;
+		int m_FireBase = -1;
 		bool m_Jump = true, m_Hook = true, m_Transit = true, m_Roam = true, m_Technique = true, m_Transfer = true;
 		unsigned m_Seed = 1;
 	};

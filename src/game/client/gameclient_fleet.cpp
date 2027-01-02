@@ -2,6 +2,7 @@
 
 #include <base/log.h>
 #include <base/mem.h>
+#include <base/time.h>
 
 #include <game/client/prediction/entities/character.h>
 
@@ -22,12 +23,12 @@ bool CGameClient::IsOwnedTee(int Id) const
 }
 void CGameClient::OnFleetDisconnect(int Index)
 {
-	if(Index >= 0 && Index < 4)
+	if(Index >= 0 && Index < 5)
 		m_apFleetWorld[Index].reset();
 }
 void CGameClient::OnFleetTuning(int Index, const int *pValues, int Count)
 {
-	if(Index < 0 || Index >= 4 || !pValues || Count <= 0)
+	if(Index < 0 || Index >= 5 || !pValues || Count <= 0)
 		return;
 	if(!m_apFleetWorld[Index])
 		m_apFleetWorld[Index] = std::make_unique<CFleetWorld>();
@@ -42,11 +43,12 @@ void CGameClient::OnFleetTuning(int Index, const int *pValues, int Count)
 }
 int CGameClient::OnFleetSnapshot(int Index, int Tick, int InputTick, const CSnapshot *pSnapshot, int *pInput)
 {
-	if(Index < 0 || Index >= 4 || !pSnapshot || !pInput || !m_PredictedWorld.Collision())
+	if(Index < 0 || Index >= 5 || !pSnapshot || !pInput || !m_PredictedWorld.Collision())
 		return 0;
 	if(!m_apFleetWorld[Index])
 		m_apFleetWorld[Index] = std::make_unique<CFleetWorld>();
 	auto &State = *m_apFleetWorld[Index];
+	State.m_LastSnapshotTime = time_get();
 	int Local = -1;
 	for(int I = 0; I < pSnapshot->NumItems(); ++I)
 		if(pSnapshot->GetItemType(I) == NETOBJTYPE_PLAYERINFO && pSnapshot->GetItemSize(I) == sizeof(CNetObj_PlayerInfo))
@@ -130,19 +132,22 @@ int CGameClient::OnFleetSnapshot(int Index, int Tick, int InputTick, const CSnap
 			State.m_Start = p->Core()->m_Pos;
 		State.m_MaxTravel = std::max(State.m_MaxTravel, distance(State.m_Start, p->Core()->m_Pos));
 	}
+	if(Index == 4)
+		return 0;
 	return OnFleetTick(Index, InputTick, pInput);
 }
 int CGameClient::OnFleetTick(int Index, int InputTick, int *pInput)
 {
-	if(Index < 0 || Index >= 4 || !pInput || !m_apFleetWorld[Index])
+	if(Index < 0 || Index >= 5 || !pInput || !m_apFleetWorld[Index])
 		return 0;
 	auto &State = *m_apFleetWorld[Index];
 	auto &World = State.m_World;
-	if(!State.m_pAgent || !World.Collision() || InputTick < World.m_GameTick || InputTick - World.m_GameTick > 25)
+	if(!State.m_pAgent || !World.Collision() || InputTick < World.m_GameTick || InputTick - World.m_GameTick > 25 || (!State.m_History.empty() && InputTick < State.m_History.back().first))
 		return 0;
 	CNetObj_PlayerInput Output{};
 	Output.m_TargetY = -1;
 	Output.m_PlayerFlags = PLAYERFLAG_PLAYING;
+	Output.m_Fire = (pInput[4] + (pInput[4] & 1)) & INPUT_STATE_MASK;
 	while(World.m_GameTick < InputTick)
 	{
 		CNetObj_PlayerInput Input{};
@@ -174,10 +179,15 @@ int CGameClient::OnFleetTick(int Index, int InputTick, int *pInput)
 			}
 			State.m_pAgent->Reset();
 		}
+		else if(Index == 4)
+		{
+			m_Controls.IndependentDuelInput(Output, World, !g_Config.m_ClDummy);
+		}
 		else
 		{
 			Duel::CAgentSettings Settings;
 			Settings.m_Range = g_Config.m_ClDummyDuelRange;
+			Settings.m_FireBase = pInput[4];
 			Settings.m_Jump = g_Config.m_ClAutoPvpJump != 0;
 			Settings.m_Hook = g_Config.m_ClAutoPvpHook != 0;
 			Settings.m_Transit = g_Config.m_ClDummyDuelTransit != 0;
@@ -201,7 +211,46 @@ int CGameClient::OnFleetTick(int Index, int InputTick, int *pInput)
 	while(State.m_History.size() > 64)
 		State.m_History.pop_front();
 	mem_copy(pInput, &Output, sizeof(Output));
-	if(InputTick % 100 == Index * 2)
+	if(Index == 4 && InputTick % 100 == 0)
+		log_info("fleet-agent", "bot=1 id=%d tick=%d travel=%.1f direction=%d target=%d independent=1", State.m_Player, InputTick, State.m_MaxTravel, Output.m_Direction, m_Controls.CurrentDuelTarget(!g_Config.m_ClDummy));
+	if(Index < 4 && InputTick % 100 == Index * 2)
 		log_info("fleet-agent", "bot=%d id=%d tick=%d travel=%.1f direction=%d hook=%d target=%d", Index + 2, State.m_Player, InputTick, State.m_MaxTravel, Output.m_Direction, Output.m_Hook, State.m_pAgent->Target());
 	return sizeof(Output);
+}
+
+void CGameClient::OnInactiveSnapshot(int Conn, int Tick, const CSnapshot *pSnapshot)
+{
+	if(Conn < 0 || Conn >= NUM_DUMMIES || Conn == g_Config.m_ClDummy)
+		return;
+	OnFleetTuning(4, m_aTuning[Conn].NetworkArray(), CTuningParams::Num());
+	int aInput[10]{};
+	aInput[2] = -1;
+	OnFleetSnapshot(4, Tick, Tick + 1, pSnapshot, aInput);
+}
+bool CGameClient::IndependentDummyInput(CNetObj_PlayerInput &Input)
+{
+	if(!m_apFleetWorld[4] || m_apFleetWorld[4]->m_Player != m_aLocalIds[!g_Config.m_ClDummy])
+		return false;
+	auto Quiet = [&] {
+		const int Fire = Input.m_Fire;
+		Input = {};
+		Input.m_TargetY = -1;
+		Input.m_PlayerFlags = PLAYERFLAG_PLAYING;
+		Input.m_Fire = (Fire + (Fire & 1)) & INPUT_STATE_MASK;
+	};
+	if(time_get() - m_apFleetWorld[4]->m_LastSnapshotTime > time_freq() / 2)
+	{
+		Quiet();
+		return true;
+	}
+	int aInput[10];
+	mem_copy(aInput, &Input, sizeof(Input));
+	const int Tick = Client()->PredGameTick(g_Config.m_ClDummy);
+	if(OnFleetTick(4, Tick, aInput) != sizeof(Input))
+	{
+		Quiet();
+		return true;
+	}
+	mem_copy(&Input, aInput, sizeof(Input));
+	return true;
 }

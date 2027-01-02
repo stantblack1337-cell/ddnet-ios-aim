@@ -75,7 +75,7 @@ try:
         identities = {int(bot): int(cid) for bot, cid in re.findall(r'dummy=(\d+) id=(\d+) snapshot=\d+ input=\d+', content)}
         targets = {int(bot) for bot, target in re.findall(r'fleet-agent: bot=(\d+) .*?target=(-?\d+)', content) if int(target) == 0}
         travel = {int(bot): float(value) for bot, value in re.findall(r'fleet-agent: bot=(\d+) .*?travel=([0-9.]+)', content)}
-        return set(identities) == {2, 3, 4, 5} and targets == {1, 2, 3, 4, 5} and all(travel.get(bot, 0) > 16 for bot in (2, 3, 4, 5))
+        return set(identities) == {2, 3, 4, 5} and targets == {1, 2, 3, 4, 5} and all(travel.get(bot, 0) > 16 for bot in (1, 2, 3, 4, 5))
     wait_for(exercised, 80)
     command('dummy_fleet_status')
     time.sleep(1)
@@ -83,12 +83,13 @@ try:
     states = {}
     for bot, cid, snapshot, predicted in re.findall(r'dummy=(\d+) id=(\d+) snapshot=(\d+) input=(\d+)', content):
         states[int(bot)] = dict(client_id=int(cid), snapshot_tick=int(snapshot), input_tick=int(predicted))
+    assert re.search(r'fleet-agent: bot=1 .*?independent=1', content)
     assert len({state['client_id'] for state in states.values()}) == 4
     assert all(state['input_tick'] >= state['snapshot_tick'] > 0 for state in states.values())
     report = dict(source_commit=os.environ.get('GITHUB_SHA'), dummies=5, owned_connections=6,
                   total_connections_with_opponent=7, protocol='0.6', isolated_loopback_server=True,
                   fleet_network_verified=True, all_five_pvp_targets_verified=True,
-                  extra_bot_authoritative_movement_verified=True, peer_states=states)
+                  extra_bot_authoritative_movement_verified=True, standard_dummy_independent_snapshot_verified=True, peer_states=states)
     (review / 'fleet-network-checks.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 finally:

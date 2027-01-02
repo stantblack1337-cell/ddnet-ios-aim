@@ -72,8 +72,10 @@ public:
 	void ClampMousePos();
 	void ResetInput(int Dummy);
 	void RenderAssistVisuals();
+	bool IndependentDuelInput(CNetObj_PlayerInput &Input, CGameWorld &World, int Slot);
 	void EnsureDuelArena() { UpdateDuelArena(); }
 	const Duel::CArena &DuelArena() const { return m_DuelArena; }
+	int CurrentDuelTarget(int Slot) const { return Slot >= 0 && Slot < NUM_DUMMIES ? m_aDuelTarget[Slot] : -1; }
 	int DuelMapProgress() const { return m_DuelArena.Progress(); }
 	int LaserRescueStatus(int Dummy) const { return Dummy >= 0 && Dummy < NUM_DUMMIES ? m_aLaserRescueStatus[Dummy] : 0; }
 	bool DuelMapReady() const { return m_DuelArena.Ready(); }
@@ -102,7 +104,7 @@ private:
 	int m_CompanionTick = -1, m_CompanionHelper = -1, m_CompanionLeader = -1, m_CompanionStatus = 0;
 	unsigned m_CompanionSettings = 0;
 	bool m_CompanionOwned = false;
-	bool ApplyAutoDuel(int Slot = -1);
+	bool ApplyAutoDuel(int Slot = -1, CGameWorld *pWorld = nullptr);
 	bool DummyDuelInput(CNetObj_PlayerInput &Input);
 	bool m_DummyDuelOwned = false;
 
@@ -123,8 +125,8 @@ private:
 		std::array<int, 8> m_Recent{};
 	};
 	CPatrol m_aPatrol[NUM_DUMMIES];
-	bool ApplySoloTransit(CNetObj_PlayerInput &Input, int Slot, int Target, vec2 Goal);
-	bool ApplyPatrol(CNetObj_PlayerInput &Input, int Slot, bool Enabled);
+	bool ApplySoloTransit(CNetObj_PlayerInput &Input, int Slot, int Target, vec2 Goal, CGameWorld *pWorld = nullptr);
+	bool ApplyPatrol(CNetObj_PlayerInput &Input, int Slot, bool Enabled, CGameWorld *pWorld = nullptr);
 	void UpdateDuelArena();
 	vec2 DuelWaypoint(vec2 Origin, vec2 Goal, int Dummy, int Tick, int HookReach);
 	Duel::CArena m_DuelArena;

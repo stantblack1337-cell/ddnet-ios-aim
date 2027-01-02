@@ -79,6 +79,7 @@ def main():
         network = json.loads(Path('native-menu-review/fleet-network-checks.json').read_text())
         assert network['source_commit'] == source and network['dummies'] == 5 and network['owned_connections'] == 6
         assert network['all_five_pvp_targets_verified'] is True and network['extra_bot_authoritative_movement_verified'] is True
+        assert network.get('standard_dummy_independent_snapshot_verified') is True
         menu['fleet_network_verified'] = network['fleet_network_verified'] is True
         shutil.copyfile('native-menu-review/fleet-network-checks.json', folder / 'fleet-network-checks.json')
         shutil.copyfile('native-menu-review/fleet-patrol-settings.png', folder / 'fleet-patrol-preview.png')
