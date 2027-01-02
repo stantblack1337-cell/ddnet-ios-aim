@@ -44,6 +44,17 @@ int main()
 	assert(AssistBindings::Display(-1, Config));
 	assert(AssistBindings::Priority(AssistBindings::MENU) > AssistBindings::Priority(AssistBindings::FIRE));
 	assert(AssistBindings::Priority(AssistBindings::FIRE) > AssistBindings::Priority(-1));
+	auto Hit = [](std::initializer_list<int> Ids) {
+		return AssistBindings::HitWinner(static_cast<int>(Ids.size()), [&](int I) { return Ids.begin()[I]; }, [](int) { return true; });
+	};
+	assert(Hit({-1, AssistBindings::MENU}) == 1);
+	assert(Hit({AssistBindings::FIRE, -1, AssistBindings::MENU}) == 2);
+	assert(Hit({AssistBindings::MENU, AssistBindings::FIRE}) == 0);
+	assert(Hit({-1, AssistBindings::FIRE}) == 1);
+	assert(Hit({-1, -1}) == -2);
+	assert(Hit({AssistBindings::FIRE, AssistBindings::HOOK}) == -2);
+	assert(Hit({}) == -1);
+	assert(AssistBindings::HitWinner(2, [](int) { return AssistBindings::MENU; }, [](int) { return false; }) == -1);
 	CConfig Legacy{};
 	Legacy.m_ClAssistVisuals = 1;
 	Legacy.m_ClLaserAim = 1;

@@ -1273,6 +1273,11 @@ void CTouchControls::UpdateButtonsGame(const std::vector<IInput::CTouchFingerSta
 	// Update touch button states after the active action fingers were removed from the vector
 	// so that current cursor movement can cross over touch buttons without activating them.
 
+	auto Winner = [&](const IInput::CTouchFingerState &Finger) {
+		return AssistBindings::HitWinner(static_cast<int>(m_vTouchButtons.size()), [&](int I) { return AssistButtonId(m_vTouchButtons[I]); }, [&](int I) { return m_vTouchButtons[I].IsVisible() && m_vTouchButtons[I].IsInside(Finger.m_Position * ScreenSize); });
+	};
+	std::erase_if(vRemainingTouchFingerStates, [&](const IInput::CTouchFingerState &Finger) { return Winner(Finger) == -2; });
+
 	// Activate visible, inactive buttons with hovered finger. Deactivate previous button being
 	// activated by the same finger. Touch buttons are only activated if they became visible
 	// before the respective touch finger was pressed down, to prevent repeatedly activating
@@ -1285,21 +1290,10 @@ void CTouchControls::UpdateButtonsGame(const std::vector<IInput::CTouchFingerSta
 		}
 		const auto FingerInsideButton = std::find_if(vRemainingTouchFingerStates.begin(), vRemainingTouchFingerStates.end(), [&](const IInput::CTouchFingerState &TouchFingerState) {
 			return TouchButton.m_VisibilityStartTime < TouchFingerState.m_PressTime &&
-			       TouchButton.IsInside(TouchFingerState.m_Position * ScreenSize);
+			       Winner(TouchFingerState) == static_cast<int>(&TouchButton - m_vTouchButtons.data());
 		});
 		if(FingerInsideButton == vRemainingTouchFingerStates.end())
 		{
-			continue;
-		}
-		const auto OtherHoveredTouchButton = std::find_if(m_vTouchButtons.begin(), m_vTouchButtons.end(), [&](const CTouchButton &Button) {
-			return &Button != &TouchButton && Button.IsVisible() && Button.IsInside(FingerInsideButton->m_Position * ScreenSize) &&
-			       AssistBindings::Priority(AssistButtonId(Button)) >= AssistBindings::Priority(AssistButtonId(TouchButton));
-		});
-		if(OtherHoveredTouchButton != m_vTouchButtons.end())
-		{
-			// Do not activate any button if multiple overlapping buttons are hovered.
-			// TODO: Prevent overlapping buttons entirely when parsing the button configuration?
-			vRemainingTouchFingerStates.erase(FingerInsideButton);
 			continue;
 		}
 		auto PrevActiveTouchButton = std::find_if(m_vTouchButtons.begin(), m_vTouchButtons.end(), [&](const CTouchButton &Button) {

@@ -47,6 +47,28 @@ inline int Priority(int Id)
 	return Id == MENU ? 2 : Id >= 0 ? 1 :
 					  0;
 }
+// -1 is empty space; -2 is an ambiguous overlap at the highest priority.
+template<typename FId, typename FHit>
+int HitWinner(int Count, FId IdAt, FHit HitAt)
+{
+	int Winner = -1, Highest = -1;
+	bool Ambiguous = false;
+	for(int I = 0; I < Count; ++I)
+	{
+		if(!HitAt(I))
+			continue;
+		const int P = Priority(IdAt(I));
+		if(P > Highest)
+		{
+			Highest = P;
+			Winner = I;
+			Ambiguous = false;
+		}
+		else if(P == Highest)
+			Ambiguous = true;
+	}
+	return Ambiguous ? -2 : Winner;
+}
 inline int *Value(int Id, CConfig &Config)
 {
 	switch(Id)
