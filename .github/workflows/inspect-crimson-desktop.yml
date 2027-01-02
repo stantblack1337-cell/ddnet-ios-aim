@@ -20,6 +20,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Test production duel physics
         run: |
+          c++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/hammer.cpp -o /tmp/hammer-test
+          /tmp/hammer-test
           c++ -std=c++20 -Wall -Wextra -Werror -Isrc tests/cosmetics.cpp -o /tmp/cosmetics-test
           /tmp/cosmetics-test
           bash tests/run_duel_physics.sh build-duel-physics
@@ -43,7 +45,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: python3 .github/scripts/direct_release.py menu ios-persistent-controls-03
+        run: python3 .github/scripts/direct_release.py menu ios-floating-controls-01
       - uses: actions/upload-artifact@v4
         continue-on-error: ${{ steps.direct_menu_delivery.outputs.uploaded == 'true' }}
         if: always()

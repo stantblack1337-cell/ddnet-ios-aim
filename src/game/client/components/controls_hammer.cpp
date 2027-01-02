@@ -16,14 +16,24 @@ bool CControls::ApplyAutoHammer()
 	if(!g_Config.m_ClAutoHammer || Client()->State() != IClient::STATE_ONLINE ||
 		pGame->m_Snap.m_SpecInfo.m_Active || !pGame->m_Snap.m_pLocalCharacter ||
 		LocalId < 0 || LocalId >= MAX_CLIENTS || pGame->IsWorldPaused())
+	{
+		m_aRareHammer[Dummy].Reset();
 		return false;
+	}
 
 	auto *pLocal = pGame->m_PredictedWorld.GetCharacterById(LocalId);
 	if(!pLocal || pLocal->m_FreezeTime || pLocal->Core()->m_DeepFrozen || pLocal->HammerHitDisabled() ||
 		!pLocal->GetWeaponGot(WEAPON_HAMMER) || pLocal->GetWeaponAmmo(WEAPON_HAMMER) == 0)
 		return false;
 
+	if(!g_Config.m_ClHammerRandomTiming)
+		m_aRareHammer[Dummy].Reset();
 	auto &InputData = m_aInputData[Dummy];
+	if(g_Config.m_ClHammerRandomTiming && (InputData.m_Fire & 1))
+	{
+		m_aRareHammer[Dummy].Reset();
+		return false;
+	}
 	if((InputData.m_WantedWeapon != m_aLastData[Dummy].m_WantedWeapon && InputData.m_WantedWeapon > 1) ||
 		InputData.m_NextWeapon != m_aLastData[Dummy].m_NextWeapon || InputData.m_PrevWeapon != m_aLastData[Dummy].m_PrevWeapon)
 		return false;
@@ -67,16 +77,21 @@ bool CControls::ApplyAutoHammer()
 		return true;
 	}
 
+	const int64_t Now = time_get();
+	const int64_t NowMs = Now / time_freq() * 1000 + (Now % time_freq()) * 1000 / time_freq();
+	if(g_Config.m_ClHammerRandomTiming && !m_aRareHammer[Dummy].Ready(NowMs, g_Config.m_ClHammerIntervalMin, g_Config.m_ClHammerIntervalMax, random_float()))
+		return false;
 	m_aHammerTarget[Dummy] = BestId;
 	InputData.m_TargetX = static_cast<int>(std::round(BestDirection.x * Assist::TargetVectorLength));
 	InputData.m_TargetY = static_cast<int>(std::round(BestDirection.y * Assist::TargetVectorLength));
 	if(InputData.m_TargetX == 0 && InputData.m_TargetY == 0)
 		InputData.m_TargetX = 1;
 
-	const int64_t Now = time_get();
 	if(pLocal->GetReloadTimer() == 0 && Now >= m_aNextHammerTime[Dummy])
 	{
 		m_aHammerFire[Dummy].Pulse(INPUT_STATE_MASK);
+		if(g_Config.m_ClHammerRandomTiming)
+			m_aRareHammer[Dummy].Fired(NowMs, random_float());
 		InputData.m_Fire = m_aHammerFire[Dummy].Counter();
 		const auto &Tuning = pGame->m_aTuning[Dummy];
 		const float DelayMs = std::max({1.0f, static_cast<float>(Tuning.m_HammerFireDelay), static_cast<float>(Tuning.m_HammerHitFireDelay)});

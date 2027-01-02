@@ -418,9 +418,54 @@ try:
     start_client()
     assert assist_status() == dict(present=9, visible=9, menu=1, ordinary=0, total=29, touch=0)
     capture('persistent-controls-restored', ['cl_assist_interface_page 0', 'assist_menu 3'])
+    before_functions = [query_int(name) for name in names]
+    command('cl_assist_panel_hidden 1')
+    assert assist_status()['visible'] == 0 and assist_status()['menu'] == 0
+    assert [query_int(name) for name in names] == before_functions
+    command('cl_assist_panel_hidden 0')
+    command('cl_assist_menu_visible 0')
+    assert assist_status()['menu'] == 0
+    command('assist_buttons_show')
+    assert assist_status()['visible'] == 9 and assist_status()['menu'] == 1
+    initial = json.loads(layout_file.read_text())
+    fire = next(b for b in initial['touch-buttons'] if b['behavior'].get('command') == '+assist_fire')
+    source_x = round((fire['x'] + fire['w']/2)*1600/1000000)
+    source_y = round((fire['y'] + fire['h']/2)*740/1000000)
+    command('assist_float_edit')
+    time.sleep(0.7)
+    move_cursor(source_x, source_y)
+    subprocess.run(['xdotool','mousedown','1'],check=True)
+    time.sleep(0.3)
+    for step in range(10):
+        dx=round((450-source_x)*(step+1)/10)-round((450-source_x)*step/10)
+        dy=round((430-source_y)*(step+1)/10)-round((430-source_y)*step/10)
+        subprocess.run(['xdotool','mousemove_relative','--',str(dx),str(dy)],check=True)
+        time.sleep(0.06)
+    subprocess.run(['xdotool','mouseup','1'],check=True)
+    time.sleep(0.5)
+    final_layout=json.loads(layout_file.read_text())
+    moved=next(b for b in final_layout['touch-buttons'] if b['behavior'].get('command')=='+assist_fire')
+    assert moved['x']!=fire['x'] and moved['y']!=fire['y']
+    assert moved['w']==fire['w'] and moved['h']==fire['h']
+    assert final_layout['touch-buttons'][:20]==initial['touch-buttons'][:20]
+    assert [query_int(name) for name in names]==before_functions
+    capture('floating-buttons-edit',[])
+    click(800,707)
+    capture('floating-buttons-settings', ['cl_assist_interface_page 1','assist_menu 3'])
+    command('assist_menu 0')
+    command('cl_hammer_random_timing 1')
+    command('cl_hammer_interval_min 700')
+    command('cl_hammer_interval_max 1700')
+    time.sleep(0.5)
+    move_cursor(1050,500)
+    subprocess.run(['xdotool','click','--repeat','12','--delay','80','5'],check=True)
+    time.sleep(0.8)
+    assert query_int('cl_hammer_random_timing')==1
+    assert query_int('cl_hammer_interval_min')==700 and query_int('cl_hammer_interval_max')==1700
+    capture('random-hammer-timing',[])
     command('quit')
     assert process.wait(timeout=15) == 0
-    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'volumetric_impact_mouse_input': True, 'combat_mobility_mouse_input': True, 'dummy_duel_mouse_input': True, 'hook_hammer_mouse_input': True, 'patrol_mouse_input': True, 'active_transit_mouse_input': True, 'fleet_count_mouse_input': True, 'auto_duel_mouse_input': True, 'full_control_mouse_input': True, 'containment_mouse_input': True, 'map_analysis_mouse_input': True, 'transfer_mouse_input': True, 'laser_rescue_mouse_input': True, 'companion_mouse_input': True, 'pair_flight_mouse_input': True, 'hover_tuning_mouse_input': True, 'freeze_crossing_mouse_input': True, 'fast_pair_route_mouse_input': True, 'default_language_russian': True, 'native_exit': 0, 'cosmetic_controls_mouse_input': True, 'fov_hide_preserves_functions': True, 'individual_button_visibility_mouse_input': True, 'button_layout_saved_verified': True, 'foreign_layout_repair_verified': True, 'persistent_menu_with_touch_disabled_verified': True, 'layout_reload_idempotent_verified': True, 'small_bind_reload_verified': True}, indent=2) + '\n')
+    (review / 'interaction-checks.json').write_text(json.dumps({'slider_mouse_input': True, 'independent_switch_mouse_input': True, 'compact_bind_mouse_input': True, 'material_mouse_input': True, 'reset_preserves_function_states': True, 'independent_function_commands': True, 'chain_style_restored': True, 'color_alpha_round_trip': True, 'profile_mouse_input': True, 'profile_settings_persisted': True, 'cosmic_styles_captured': 12, 'volumetric_impact_mouse_input': True, 'combat_mobility_mouse_input': True, 'dummy_duel_mouse_input': True, 'hook_hammer_mouse_input': True, 'patrol_mouse_input': True, 'active_transit_mouse_input': True, 'fleet_count_mouse_input': True, 'auto_duel_mouse_input': True, 'full_control_mouse_input': True, 'containment_mouse_input': True, 'map_analysis_mouse_input': True, 'transfer_mouse_input': True, 'laser_rescue_mouse_input': True, 'companion_mouse_input': True, 'pair_flight_mouse_input': True, 'hover_tuning_mouse_input': True, 'freeze_crossing_mouse_input': True, 'fast_pair_route_mouse_input': True, 'default_language_russian': True, 'native_exit': 0, 'cosmetic_controls_mouse_input': True, 'fov_hide_preserves_functions': True, 'individual_button_visibility_mouse_input': True, 'button_layout_saved_verified': True, 'foreign_layout_repair_verified': True, 'persistent_menu_with_touch_disabled_verified': True, 'layout_reload_idempotent_verified': True, 'small_bind_reload_verified': True, 'floating_button_drag_saved_verified': True, 'complete_panel_hide_verified': True, 'menu_hide_recovery_verified': True, 'random_hammer_timing_controls_verified': True}, indent=2) + '\n')
 finally:
     if process is not None and process.poll() is None:
         process.terminate()

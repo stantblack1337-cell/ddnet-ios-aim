@@ -144,6 +144,7 @@ protected:
 	bool m_ShowStart;
 	bool m_MenuActive;
 	bool m_AssistQuickMenu = false;
+	bool m_AssistFloatingEditor = false;
 	std::array<IGraphics::CTextureHandle, 4> m_aSiltSurfaces;
 	bool m_SiltSurfacesReady = false;
 	int m_AssistTab = 0;
@@ -673,6 +674,7 @@ public:
 	bool IsInit() const { return m_IsInit; }
 
 	bool IsActive() const { return m_MenuActive; }
+	bool FloatingEditorActive() const { return m_AssistFloatingEditor; }
 	void SetActive(bool Active);
 
 	void OnInterfacesInit(CGameClient *pClient) override;

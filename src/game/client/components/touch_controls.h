@@ -51,6 +51,8 @@ public:
 	bool OnTouchState(std::vector<IInput::CTouchFingerState> &vTouchFingerStates) override;
 	void OnRender() override;
 	void RenderAssistBindPreview(CUIRect Rect, bool Interactive = true);
+	bool RenderFloatingEditor(CUIRect Screen);
+	void CancelFloatingEditor() { m_FloatingDragId = -1; }
 
 	bool LoadConfigurationFromFile(int StorageType);
 	bool LoadConfigurationFromClipboard();
@@ -595,6 +597,11 @@ private:
 	bool EnsureAssistButtons();
 	std::optional<CUnitRect> m_aAssistLayout[9];
 	bool m_AssistRepaired = false;
+	int m_FloatingDragId = -1;
+	vec2 m_FloatingOffset{};
+	CUnitRect m_FloatingDraft{};
+	bool m_FloatingSaveFailed = false;
+	int64_t m_AssistRecoveryStart = 0;
 	void InitVisibilityFunctions();
 	int NextActiveAction(int Action) const;
 	int NextDirectTouchAction() const;

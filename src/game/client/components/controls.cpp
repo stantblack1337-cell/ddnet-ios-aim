@@ -74,6 +74,7 @@ void CControls::ResetInput(int Dummy)
 	m_aInputData[Dummy] = m_aLastData[Dummy];
 	m_aHammerFire[Dummy].Reset(m_aInputData[Dummy].m_Fire);
 	m_aNextHammerTime[Dummy] = 0;
+	m_aRareHammer[Dummy].Reset();
 	m_aDuelTick[Dummy] = m_aDuelFireTick[Dummy] = m_aDuelTarget[Dummy] = -1;
 	m_aDuelResume[Dummy] = 0;
 	m_aDuelOwnsInput[Dummy] = false;

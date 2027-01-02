@@ -4,6 +4,7 @@
 int main()
 {
 	CConfig Config{};
+	Config.m_ClAssistMenuVisible = 1;
 	Config.m_ClAssistVisuals = 1;
 	Config.m_ClAimFire = Config.m_ClAimHook = 1;
 	AssistBindings::Migrate(Config);
@@ -55,6 +56,14 @@ int main()
 	assert(Hit({AssistBindings::FIRE, AssistBindings::HOOK}) == -2);
 	assert(Hit({}) == -1);
 	assert(AssistBindings::HitWinner(2, [](int) { return AssistBindings::MENU; }, [](int) { return false; }) == -1);
+	Config.m_ClAssistPanelHidden = 1;
+	assert(!AssistBindings::Display(AssistBindings::MENU, Config));
+	assert(!AssistBindings::Display(AssistBindings::FIRE, Config));
+	Config.m_ClAssistPanelHidden = 0;
+	Config.m_ClAssistMenuVisible = 0;
+	assert(!AssistBindings::Display(AssistBindings::MENU, Config));
+	Config.m_ClAssistMenuVisible = 1;
+	assert(AssistBindings::Display(AssistBindings::MENU, Config));
 	CConfig Legacy{};
 	Legacy.m_ClAssistVisuals = 1;
 	Legacy.m_ClLaserAim = 1;

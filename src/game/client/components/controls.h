@@ -193,6 +193,7 @@ private:
 	vec2 m_aaAvoidPath[NUM_DUMMIES][Assist::MaxFreezeTicks + 1]{};
 	int m_aAvoidPathCount[NUM_DUMMIES]{};
 	Assist::CFireComposer m_aHammerFire[NUM_DUMMIES];
+	Assist::CRareHammerCadence m_aRareHammer[NUM_DUMMIES];
 	int64_t m_aNextHammerTime[NUM_DUMMIES]{};
 	int m_aAimTarget[NUM_DUMMIES] = {-1, -1};
 	int m_aHammerTarget[NUM_DUMMIES] = {-1, -1};

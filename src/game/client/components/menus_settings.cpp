@@ -129,6 +129,11 @@ void CMenus::RenderSettings(CUIRect MainView)
 		static CButtonContainer s_OpenAssist;
 		if(DoButton_Menu(&s_OpenAssist, Localize("Open Cheat menu"), 0, &OpenButton))
 			m_AssistQuickMenu = true;
+		MainView.HSplitTop(10, nullptr, &MainView);
+		MainView.HSplitTop(42, &OpenButton, &MainView);
+		static CButtonContainer s_RestoreAssist;
+		if(DoButton_Menu(&s_RestoreAssist, Localize("Restore floating menu button"), 0, &OpenButton))
+			Console()->ExecuteLine("assist_buttons_show", -1);
 	}
 	else
 	{

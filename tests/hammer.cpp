@@ -5,6 +5,26 @@
 
 int main()
 {
+	Assist::CRareHammerCadence Cadence;
+	assert(!Cadence.Ready(1000, 600, 1800, 0));
+	assert(Cadence.Next() == 1600 && !Cadence.Ready(1599, 600, 1800, 1));
+	assert(Cadence.Ready(1600, 600, 1800, 1));
+	Cadence.Fired(1600, 1);
+	assert(Cadence.Next() == 3400);
+	assert(!Cadence.Ready(3399, 600, 1800, 0));
+	assert(Cadence.Ready(3400, 600, 1800, 0));
+	Cadence.Reset();
+	assert(!Cadence.Ready(4000, 1800, 600, 0.5f));
+	assert(Cadence.Next() == 5200);
+	assert(!Cadence.Ready(20, 1800, 600, 0));
+	assert(Cadence.Next() == 620);
+	for(int I = 0; I <= 100; ++I)
+	{
+		Cadence.Fired(1000, I / 100.0f);
+		assert(Cadence.Next() >= 1600 && Cadence.Next() <= 2800);
+	}
+	Cadence.Fired(1000, std::numeric_limits<float>::quiet_NaN());
+	assert(Cadence.Next() == 2200);
 	constexpr int Mask = 63;
 	Assist::CFireComposer Fire;
 	Fire.Begin(0, Mask);

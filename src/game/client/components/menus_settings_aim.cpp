@@ -40,6 +40,18 @@ void CMenus::OnConsoleInit()
 		pMenus->m_AssistQuickMenu = true;
 		pMenus->SetActive(true);
 	}, this, "Open menu: 0 aim, 1 movement, 2 visuals, 3 interface");
+	Console()->Register("assist_float_edit", "", CFGFLAG_CLIENT | CFGFLAG_STORE, [](IConsole::IResult *, void *pUserData) {
+		auto *p=static_cast<CMenus *>(pUserData);
+		p->m_AssistQuickMenu=true;
+		p->SetActive(true);
+		p->m_AssistFloatingEditor=true;
+		p->GameClient()->m_TouchControls.CancelFloatingEditor(); }, this, "Move floating function buttons without activating them");
+	Console()->Register("assist_buttons_show", "", CFGFLAG_CLIENT | CFGFLAG_STORE, [](IConsole::IResult *, void *pUserData) {
+		auto *p=static_cast<CMenus *>(pUserData);
+		g_Config.m_ClAssistPanelHidden=0;
+		g_Config.m_ClAssistMenuVisible=1;
+		g_Config.m_ClAssistQuickBinds=1;
+		p->ConfigManager()->Save(); }, this, "Restore access to the floating menu and enabled buttons");
 	struct SCallback { CMenus *m_pMenus; int m_Id; };
 	static std::array<SCallback, AssistBindings::COUNT> s_aCallbacks;
 	for(int Id = 1; Id < AssistBindings::COUNT; ++Id)
@@ -408,6 +420,12 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Slider(C, &g_Config.m_ClHammerFov, Localize("Sector angle"), 1, 360, "°");
 			Slider(C, &g_Config.m_ClHammerRadius, Localize("Radius", "SILT"), 5, 63);
 		}
+		auto Timing = Card(Bottom, Localize("AUTOMATIC HAMMER TIMING"), 200.0f);
+		Toggle(Timing, &g_Config.m_ClHammerRandomTiming, Localize("Random strike pauses"));
+		Slider(Timing, &g_Config.m_ClHammerIntervalMin, Localize("Minimum pause"), 100, 10000, " ms");
+		Slider(Timing, &g_Config.m_ClHammerIntervalMax, Localize("Maximum pause"), 100, 10000, " ms");
+		g_Config.m_ClHammerIntervalMax = std::max(g_Config.m_ClHammerIntervalMin, g_Config.m_ClHammerIntervalMax);
+		Hint(Timing, Localize("Only automatic hammer; manual strikes stay immediate."));
 	}
 	else if(m_AssistTab == 1)
 	{
@@ -707,16 +725,19 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			s_Result = 0;
 		}
 		s_Show = AssistBindings::Visible(s_Selected, g_Config);
-		if(s_Selected != 0)
-		{
-			Toggle(A, &s_Show, Localize("Show this button"));
-			if(s_Show)
-				g_Config.m_ClAssistBindMask |= 1 << s_Selected;
-			else
-				g_Config.m_ClAssistBindMask &= ~(1 << s_Selected);
-		}
+		const int WasShown = s_Show;
+		Toggle(A, &s_Show, Localize("Show this button"));
+		if(s_Selected == 0)
+			g_Config.m_ClAssistMenuVisible = s_Show;
+		else if(s_Show)
+			g_Config.m_ClAssistBindMask |= 1 << s_Selected;
 		else
-			Hint(A, Localize("The menu button remains accessible."));
+			g_Config.m_ClAssistBindMask &= ~(1 << s_Selected);
+		if(!WasShown && s_Show)
+		{
+			g_Config.m_ClAssistPanelHidden = 0;
+			g_Config.m_ClAssistQuickBinds = 1;
+		}
 		Slider(A, &s_X, Localize("Horizontal position"), 0, 1000);
 		Slider(A, &s_Y, Localize("Vertical position"), 0, 1000);
 		Slider(A, &s_Scale, Localize("Button size"), 50, 200, "%");
@@ -734,7 +755,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			s_Loaded = -1;
 		}
 		NextColumn();
-		auto B = Card(Right, Localize("LAYOUT PREVIEW"), 300.0f);
+		auto B = Card(Right, Localize("LAYOUT PREVIEW"), 570.0f);
 		Hint(B, Localize("Visibility does not disable the function."));
 		Hint(B, Localize("Positions use 0-1000 screen coordinates."));
 		CUIRect Canvas;
@@ -749,6 +770,31 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 				R.Draw(Accent.WithAlpha(AssistBindings::Visible(Id, g_Config) ? 0.8f : 0.15f), IGraphics::CORNER_ALL, 2);
 				Text(R, apButtons[Id], 5, White, TEXTALIGN_MC);
 			}
+		static CButtonContainer s_Drag, s_AddAll, s_RemoveAll;
+		const char *apDrag[] = {Localize("Move floating buttons")};
+		int Drag = -1;
+		if(Choices(B, &Drag, apDrag, 1, &s_Drag))
+		{
+			s_Loaded = -1;
+			m_AssistFloatingEditor = true;
+			GameClient()->m_TouchControls.CancelFloatingEditor();
+		}
+		const char *apAdd[] = {Localize("Add all buttons")};
+		int Add = -1;
+		if(Choices(B, &Add, apAdd, 1, &s_AddAll))
+		{
+			g_Config.m_ClAssistBindMask = 511;
+			g_Config.m_ClAssistMenuVisible = 1;
+			g_Config.m_ClAssistQuickBinds = 1;
+			g_Config.m_ClAssistPanelHidden = 0;
+		}
+		const char *apRemove[] = {Localize("Remove all function buttons")};
+		int Remove = -1;
+		if(Choices(B, &Remove, apRemove, 1, &s_RemoveAll))
+			g_Config.m_ClAssistBindMask = 0;
+		Toggle(B, &g_Config.m_ClAssistPanelHidden, Localize("Hide the entire button panel"));
+		Hint(B, Localize("Restore it from Settings: Open Cheat menu."));
+		Hint(B, Localize("Or hold four fingers for two seconds in game."));
 	}
 	else
 	{

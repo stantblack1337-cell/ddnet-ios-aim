@@ -3961,3 +3961,45 @@ Positions use 0-1000 screen coordinates.
 
 Customize individual buttons
 == Настроить отдельные кнопки
+
+Done moving buttons
+== Готово
+
+Drag buttons to any position. Functions stay unchanged.
+== Перетаскивай кнопки. Игровые функции не переключаются.
+
+Move floating buttons
+== Передвинуть кнопки на экране
+
+Add all buttons
+== Добавить все кнопки
+
+Remove all function buttons
+== Убрать все бинды
+
+Hide the entire button panel
+== Полностью скрыть мини-панель
+
+Restore it from Settings: Open Cheat menu.
+== Вернуть: Настройки → Открыть меню чита.
+
+Restore floating menu button
+== Вернуть плавающую кнопку меню
+
+Or hold four fingers for two seconds in game.
+== Или удерживай 4 пальца на экране игры 2 секунды.
+
+AUTOMATIC HAMMER TIMING
+== ПАУЗЫ АВТОМОЛОТКА
+
+Random strike pauses
+== Случайные паузы между ударами
+
+Minimum pause
+== Минимальная пауза
+
+Maximum pause
+== Максимальная пауза
+
+Only automatic hammer; manual strikes stay immediate.
+== Только автомолоток. Ручные удары без задержки.

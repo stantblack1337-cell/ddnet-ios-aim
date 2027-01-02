@@ -414,6 +414,57 @@ bool CTouchControls::SaveAssistBindRect(int Id, CUnitRect Rect)
 	return false;
 }
 
+bool CTouchControls::RenderFloatingEditor(CUIRect Screen)
+{
+	Screen.Draw(ColorRGBA(0.01f, 0.015f, 0.025f, 0.35f), IGraphics::CORNER_NONE, 0);
+	CUIRect Done{Screen.x + Screen.w * 0.36f, Screen.y + Screen.h - 42, Screen.w * 0.28f, 30};
+	static int s_Done;
+	const bool Finished = Ui()->DoButtonLogic(&s_Done, 0, &Done, BUTTONFLAG_LEFT) != 0;
+	const auto Mouse = Ui()->MousePos();
+	if(m_FloatingDragId < 0 && Ui()->MouseButtonClicked(0) && !Done.Inside(Mouse))
+	{
+		const int Id = AssistBindings::HitWinner(9, [](int I) { return I; }, [&](int I) {
+			if(!AssistBindings::Visible(I,g_Config)) return false;
+			const auto R=AssistBindRect(I);
+			return R && CUIRect{Screen.x+R->m_X*Screen.w/1000000,Screen.y+R->m_Y*Screen.h/1000000,R->m_W*Screen.w/1000000,R->m_H*Screen.h/1000000}.Inside(Mouse); });
+		if(Id >= 0)
+		{
+			m_FloatingDragId = Id;
+			m_FloatingDraft = *AssistBindRect(Id);
+			m_FloatingOffset = Mouse - vec2(Screen.x + m_FloatingDraft.m_X * Screen.w / 1000000, Screen.y + m_FloatingDraft.m_Y * Screen.h / 1000000);
+		}
+	}
+	if(m_FloatingDragId >= 0)
+	{
+		if(Ui()->MouseButton(0))
+		{
+			m_FloatingDraft.m_X = std::clamp(static_cast<int>((Mouse.x - m_FloatingOffset.x - Screen.x) * 1000000 / Screen.w), 0, 1000000 - m_FloatingDraft.m_W);
+			m_FloatingDraft.m_Y = std::clamp(static_cast<int>((Mouse.y - m_FloatingOffset.y - Screen.y) * 1000000 / Screen.h), 0, 1000000 - m_FloatingDraft.m_H);
+		}
+		else
+		{
+			m_FloatingSaveFailed = !SaveAssistBindRect(m_FloatingDragId, m_FloatingDraft);
+			m_FloatingDragId = -1;
+		}
+	}
+	for(int Id = 0; Id < 9; ++Id)
+		if(AssistBindings::Visible(Id, g_Config))
+			if(auto R = AssistBindRect(Id))
+			{
+				if(Id == m_FloatingDragId)
+					R = m_FloatingDraft;
+				CUIRect Rect{Screen.x + R->m_X * Screen.w / 1000000, Screen.y + R->m_Y * Screen.h / 1000000, R->m_W * Screen.w / 1000000, R->m_H * Screen.h / 1000000};
+				RenderAssistBind(Rect, {CButtonLabel::EType::PLAIN, Id == 8 ? "GO" : AssistBindings::Buttons[Id].m_pLabel}, Id == m_FloatingDragId, 0.95f);
+			}
+	Done.Draw(ColorRGBA(0.75f, 0.55f, 0.25f, 0.95f), IGraphics::CORNER_ALL, 5);
+	Ui()->DoLabel(&Done, Localize("Done moving buttons"), 12, TEXTALIGN_MC);
+	CUIRect Hint{Screen.x + 10, Screen.y + Screen.h - 72, Screen.w - 20, 25};
+	Ui()->DoLabel(&Hint, Localize(m_FloatingSaveFailed ? "Could not save button layout." : "Drag buttons to any position. Functions stay unchanged."), 10, TEXTALIGN_MC);
+	if(Finished)
+		CancelFloatingEditor();
+	return Finished;
+}
+
 void CTouchControls::RenderAssistBindPreview(CUIRect Rect, bool Interactive)
 {
 	for(int Id = 0; Id < AssistBindings::COUNT; ++Id)
@@ -971,6 +1022,8 @@ void CTouchControls::OnInit()
 
 void CTouchControls::OnReset()
 {
+	m_AssistRecoveryStart = 0;
+	CancelFloatingEditor();
 	ResetButtons();
 	m_EditingActive = false;
 }
@@ -988,6 +1041,21 @@ bool CTouchControls::OnTouchState(std::vector<IInput::CTouchFingerState> &vTouch
 {
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return false;
+	if(!AssistBindings::Display(AssistBindings::MENU, g_Config) && vTouchFingerStates.size() >= 4)
+	{
+		ResetButtons();
+		if(!m_AssistRecoveryStart)
+			m_AssistRecoveryStart = time_get();
+		if(time_get() - m_AssistRecoveryStart >= 2 * time_freq())
+		{
+			Console()->ExecuteLine("assist_buttons_show", -1);
+			Console()->ExecuteLine("assist_menu 3", -1);
+			m_AssistRecoveryStart = 0;
+		}
+		vTouchFingerStates.clear();
+		return true;
+	}
+	m_AssistRecoveryStart = 0;
 	if(GameClient()->m_Chat.IsActive() ||
 		GameClient()->m_GameConsole.IsActive() ||
 		GameClient()->m_Menus.IsActive() ||
@@ -1029,6 +1097,8 @@ bool CTouchControls::OnTouchState(std::vector<IInput::CTouchFingerState> &vTouch
 
 void CTouchControls::OnRender()
 {
+	if(GameClient()->m_Menus.FloatingEditorActive())
+		return;
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
 	if(GameClient()->m_Chat.IsActive() ||

@@ -36,11 +36,11 @@ inline int TouchId(std::string_view Command)
 }
 inline bool Visible(int Id, const CConfig &Config)
 {
-	return Id == MENU || (Id >= 0 && Id <= COUNT && (Config.m_ClAssistBindMask & (1 << Id)) != 0);
+	return (Id == MENU && Config.m_ClAssistMenuVisible) || (Id > 0 && Id <= COUNT && (Config.m_ClAssistBindMask & (1 << Id)) != 0);
 }
 inline bool Display(int Id, const CConfig &Config)
 {
-	return Id < 0 ? Config.m_ClTouchControls != 0 : Visible(Id, Config) && (Id == MENU || Config.m_ClAssistQuickBinds);
+	return Id < 0 ? Config.m_ClTouchControls != 0 : !Config.m_ClAssistPanelHidden && Visible(Id, Config) && (Id == MENU || Config.m_ClAssistQuickBinds);
 }
 inline int Priority(int Id)
 {

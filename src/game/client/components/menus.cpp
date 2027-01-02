@@ -1079,6 +1079,12 @@ void CMenus::Render()
 	if(m_AssistQuickMenu && m_Popup == POPUP_NONE &&
 		(ClientState == IClient::STATE_ONLINE || ClientState == IClient::STATE_DEMOPLAYBACK || ClientState == IClient::STATE_OFFLINE))
 	{
+		if(m_AssistFloatingEditor)
+		{
+			if(GameClient()->m_TouchControls.RenderFloatingEditor(*Ui()->Screen()))
+				m_AssistFloatingEditor = false;
+			return;
+		}
 		CUIRect Overlay = *Ui()->Screen();
 		Overlay.Draw(ColorRGBA(0.01f, 0.015f, 0.02f, 0.42f), IGraphics::CORNER_NONE, 0.0f);
 		CUIRect Window = Overlay;
@@ -2322,6 +2328,11 @@ void CMenus::PopupConfirmDemoReplaceVideo()
 
 void CMenus::SetActive(bool Active)
 {
+	if(!Active)
+	{
+		m_AssistFloatingEditor = false;
+		GameClient()->m_TouchControls.CancelFloatingEditor();
+	}
 	if(!Active && m_MenuActive && m_AssistQuickMenu && !ConfigManager()->Save())
 		log_error("assist_menu", "Could not save assistance settings");
 	if(!Active)

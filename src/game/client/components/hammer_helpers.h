@@ -3,7 +3,9 @@
 
 #include "aim_math.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace Assist
 {
@@ -24,6 +26,44 @@ namespace Assist
 		const vec2 Muzzle = Origin + Direction * (PhysicalSize * HammerMuzzleScale);
 		return distance(Target, Muzzle) < PhysicalSize * (1.0f + HammerSearchScale);
 	}
+
+	class CRareHammerCadence
+	{
+		int64_t m_Next = 0, m_Last = 0;
+		int m_Min = 0, m_Max = 0;
+		bool m_Armed = false;
+		int Sample(float Noise) const
+		{
+			if(!std::isfinite(Noise))
+				Noise = 0.5f;
+			return m_Min + static_cast<int>(std::round(std::clamp(Noise, 0.0f, 1.0f) * (m_Max - m_Min)));
+		}
+
+	public:
+		void Reset() { m_Armed = false; }
+		bool Ready(int64_t Now, int Min, int Max, float Noise)
+		{
+			Min = std::clamp(Min, 100, 10000);
+			Max = std::clamp(Max, 100, 10000);
+			if(Min > Max)
+				std::swap(Min, Max);
+			if(!m_Armed || Min != m_Min || Max != m_Max || Now < m_Last)
+			{
+				m_Min = Min;
+				m_Max = Max;
+				m_Armed = true;
+				m_Next = Now + Sample(Noise);
+			}
+			m_Last = Now;
+			return Now >= m_Next;
+		}
+		void Fired(int64_t Now, float Noise)
+		{
+			if(m_Armed)
+				m_Next = Now + Sample(Noise);
+		}
+		int64_t Next() const { return m_Next; }
+	};
 
 	// Compose automatic press/release edges onto the manual modulo counter, without
 	// writing artificial button states back into the touch/key event source.
