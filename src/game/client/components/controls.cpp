@@ -33,8 +33,12 @@ CControls::CControls()
 void CControls::OnReset()
 {
 	m_DummyDuelOwned = false;
-	m_DummyTransit.m_Valid = false;
-	m_DummyTransitTick = m_DummyTransitScan = m_DummyTransitId = m_DummyTransitTarget = -1;
+	for(int Slot = 0; Slot < NUM_DUMMIES; ++Slot)
+	{
+		m_aSoloTransit[Slot] = {};
+		m_aPatrol[Slot] = {};
+		m_aDuelTransitActive[Slot] = false;
+	}
 	m_CompanionOwned = false;
 	m_FlightView.Reset();
 	m_PairTick = -1;
@@ -368,7 +372,7 @@ int CControls::SnapInput(int *pData)
 			}
 			else if(!ApplyAutoDuel() && !ApplyAutoHammer() && !ApplyLaserAim())
 				ApplyAim();
-			if(!m_aPairOwned[Dummy])
+			if(!m_aPairOwned[Dummy] && !m_aDuelTransitActive[Dummy])
 			{
 				ApplyAvoidFreeze();
 				ApplyLaserRescue(FullAuto ? 0 : Restore.m_Manual);

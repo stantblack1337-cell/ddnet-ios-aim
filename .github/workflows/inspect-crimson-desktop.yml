@@ -22,10 +22,10 @@ jobs:
         run: bash tests/run_duel_physics.sh build-duel-physics
       - name: Build the same native C++ interface
         run: |
-          cmake -S . -B build-native-menu -G Ninja -DCMAKE_BUILD_TYPE=Release -DSERVER=OFF -DTOOLS=OFF -DVULKAN=OFF -DVIDEORECORDER=OFF -DDOWNLOAD_GTEST=OFF -DPREFER_BUNDLED_LIBS=OFF
-          cmake --build build-native-menu --target game-client -j 4
+          cmake -S . -B build-native-menu -G Ninja -DCMAKE_BUILD_TYPE=Release -DSERVER=ON -DTOOLS=OFF -DVULKAN=OFF -DVIDEORECORDER=OFF -DDOWNLOAD_GTEST=OFF -DPREFER_BUNDLED_LIBS=OFF
+          cmake --build build-native-menu --target game-client game-server -j 4
       - name: Capture native interface and effect previews
-        timeout-minutes: 7
+        timeout-minutes: 12
         run: |
           Xvfb :99 -screen 0 1600x740x24 -nolisten tcp > xvfb.log 2>&1 &
           XVFB_PID=$!
@@ -33,13 +33,14 @@ jobs:
           export DISPLAY=:99
           sleep 2
           python3 .github/scripts/capture_crimson.py
+          python3 .github/scripts/check_fleet_network.py
       - name: Deliver verified menu evidence directly to source-bound release
         id: direct_menu_delivery
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: python3 .github/scripts/direct_release.py menu ios-dummy-pvp-01
+        run: python3 .github/scripts/direct_release.py menu ios-patrol-fleet-01
       - uses: actions/upload-artifact@v4
         continue-on-error: ${{ steps.direct_menu_delivery.outputs.uploaded == 'true' }}
         if: always()

@@ -11,7 +11,49 @@
 #include <game/mapitems.h>
 namespace Duel
 {
-	int NearestOpponent(CGameWorld &World, int Player, int OtherLocal, float Range)
+	bool TerrainAnchor(CGameWorld &World, int Player, vec2 Goal, float Reach, vec2 &Anchor)
+	{
+		auto *pLocal = World.GetCharacterById(Player);
+		if(!pLocal)
+			return false;
+		const vec2 Origin = pLocal->Core()->m_Pos;
+		if(length(Goal - Origin) < 1 || Reach < 32)
+			return false;
+		const vec2 Desired = normalize(Goal - Origin);
+		float Best = -1e20f;
+		bool Found = false;
+		for(int Ray = -4; Ray < 4; ++Ray)
+		{
+			const float Angle = std::atan2(Desired.y, Desired.x) + Ray * pi / 4;
+			const vec2 Direction(std::cos(Angle), std::sin(Angle));
+			vec2 Hit, Before;
+			int Tele = 0;
+			const int Tile = World.Collision()->IntersectLineTeleHook(Origin, Origin + Direction * Reach, &Hit, &Before, &Tele);
+			if(!Tile || Tile == TILE_NOHOOK || Tele || dot(Direction, Desired) < 0.15f || distance(Origin, Hit) < 32)
+				continue;
+			vec2 CharacterHit;
+			if(World.IntersectCharacter(Origin, Hit, 2.0f, CharacterHit, pLocal, pLocal->GetCid()))
+				continue;
+			const float Score = dot(Direction, Desired) * Reach - distance(Hit, Goal) * 0.25f + (Hit.y < Origin.y ? 24.0f : 0.0f);
+			if(Score > Best)
+			{
+				Best = Score;
+				Anchor = Hit;
+				Found = true;
+			}
+		}
+		if(pLocal->Core()->m_HookState == HOOK_GRABBED && pLocal->Core()->HookedPlayer() < 0)
+		{
+			const vec2 Delta = pLocal->Core()->m_HookPos - Origin;
+			if(length(Delta) > 1 && dot(normalize(Delta), Desired) > 0.15f)
+			{
+				Anchor = pLocal->Core()->m_HookPos;
+				Found = true;
+			}
+		}
+		return Found;
+	}
+	int NearestOpponent(CGameWorld &World, int Player, int OtherLocal, float Range, std::span<const int> Excluded)
 	{
 		auto *p = World.GetCharacterById(Player);
 		if(!p || !std::isfinite(Range) || Range <= 0)
@@ -19,7 +61,7 @@ namespace Duel
 		int Best = -1;
 		for(int Id = 0; Id < MAX_CLIENTS; ++Id)
 		{
-			if(Id == Player || Id == OtherLocal || !p->CanCollide(Id))
+			if(Id == Player || Id == OtherLocal || std::find(Excluded.begin(), Excluded.end(), Id) != Excluded.end() || !p->CanCollide(Id))
 				continue;
 			auto *e = World.GetCharacterById(Id);
 			if(!e || e->Core()->m_Super || e->Core()->m_Invincible)

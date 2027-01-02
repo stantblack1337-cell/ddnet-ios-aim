@@ -39,6 +39,7 @@
 #include "components/countryflags.h"
 #include "components/damageind.h"
 #include "components/debughud.h"
+#include "components/duel_agent.h"
 #include "components/effects.h"
 #include "components/emoticon.h"
 #include "components/flow.h"
@@ -70,6 +71,7 @@
 #include "components/touch_controls.h"
 #include "components/voting.h"
 
+#include <deque>
 #include <memory>
 #include <vector>
 
@@ -686,6 +688,28 @@ public:
 
 	// DDRace
 
+	struct CFleetWorld
+	{
+		CGameWorld m_World;
+		std::array<CTuningParams, 256> m_Tuning;
+		CTuningParams m_ServerTuning;
+		bool m_HasTuning = false;
+		int m_Player = -1;
+		std::deque<std::pair<int, CNetObj_PlayerInput>> m_History;
+		std::unique_ptr<Duel::CAgent> m_pAgent;
+		vec2 m_Start{};
+		float m_MaxTravel = 0;
+		int m_LastRespawn = -1;
+	};
+	std::array<std::unique_ptr<CFleetWorld>, 4> m_apFleetWorld;
+
+public:
+	std::array<int, 6> OwnedTeeIds() const;
+	bool IsOwnedTee(int Id) const;
+	int OnFleetSnapshot(int Index, int Tick, int InputTick, const CSnapshot *pSnapshot, int *pInput) override;
+	int OnFleetTick(int Index, int InputTick, int *pInput) override;
+	void OnFleetDisconnect(int Index) override;
+	void OnFleetTuning(int Index, const int *pValues, int Count) override;
 	int m_aLocalIds[NUM_DUMMIES];
 	CNetObj_PlayerInput m_DummyInput;
 	CNetObj_PlayerInput m_HammerInput;

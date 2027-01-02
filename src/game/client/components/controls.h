@@ -72,6 +72,8 @@ public:
 	void ClampMousePos();
 	void ResetInput(int Dummy);
 	void RenderAssistVisuals();
+	void EnsureDuelArena() { UpdateDuelArena(); }
+	const Duel::CArena &DuelArena() const { return m_DuelArena; }
 	int DuelMapProgress() const { return m_DuelArena.Progress(); }
 	int LaserRescueStatus(int Dummy) const { return Dummy >= 0 && Dummy < NUM_DUMMIES ? m_aLaserRescueStatus[Dummy] : 0; }
 	bool DuelMapReady() const { return m_DuelArena.Ready(); }
@@ -103,8 +105,26 @@ private:
 	bool ApplyAutoDuel(int Slot = -1);
 	bool DummyDuelInput(CNetObj_PlayerInput &Input);
 	bool m_DummyDuelOwned = false;
-	FreezeTransit::CSoloPlan m_DummyTransit;
-	int m_DummyTransitTick = -1, m_DummyTransitScan = -1, m_DummyTransitId = -1, m_DummyTransitTarget = -1;
+
+	struct CDuelTransit
+	{
+		FreezeTransit::CSoloPlan m_Plan;
+		int m_Tick = -1, m_Scan = -1, m_Player = -1, m_Target = -2;
+		vec2 m_Goal{};
+	};
+	CDuelTransit m_aSoloTransit[NUM_DUMMIES];
+	bool m_aDuelTransitActive[NUM_DUMMIES]{};
+	struct CPatrol
+	{
+		bool m_HasGoal = false;
+		vec2 m_Goal{}, m_Previous{};
+		int m_Start = -1, m_Scan = -1, m_Tick = -1, m_Stuck = 0, m_RecentCount = 0, m_RecentNext = 0;
+		unsigned m_Sequence = 0;
+		std::array<int, 8> m_Recent{};
+	};
+	CPatrol m_aPatrol[NUM_DUMMIES];
+	bool ApplySoloTransit(CNetObj_PlayerInput &Input, int Slot, int Target, vec2 Goal);
+	bool ApplyPatrol(CNetObj_PlayerInput &Input, int Slot, bool Enabled);
 	void UpdateDuelArena();
 	vec2 DuelWaypoint(vec2 Origin, vec2 Goal, int Dummy, int Tick, int HookReach);
 	Duel::CArena m_DuelArena;

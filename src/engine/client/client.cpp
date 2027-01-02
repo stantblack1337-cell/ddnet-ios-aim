@@ -864,6 +864,7 @@ void CClient::DummyConnect()
 
 void CClient::DummyDisconnect(const char *pReason)
 {
+	StopFleet();
 	m_aNetClient[CONN_DUMMY].Disconnect(pReason);
 	g_Config.m_ClDummy = 0;
 
@@ -2730,6 +2731,7 @@ void CClient::PumpNetwork()
 		}
 	}
 
+	PumpFleet();
 	// process packets
 	CNetChunk Packet;
 	SECURITY_TOKEN ResponseToken;
@@ -2743,6 +2745,11 @@ void CClient::PumpNetwork()
 					continue;
 
 				ProcessConnlessPacket(&Packet);
+				continue;
+			}
+			if(Conn >= CONN_BOT_FIRST)
+			{
+				ProcessFleetPacket(&Packet, Conn - CONN_BOT_FIRST);
 				continue;
 			}
 			if(Conn == CONN_MAIN || Conn == CONN_DUMMY)
@@ -3585,6 +3592,7 @@ bool CClient::InitNetworkClient(char *pError, size_t ErrorSize)
 
 bool CClient::InitNetworkClientImpl(NETADDR BindAddr, int Conn, char *pError, size_t ErrorSize)
 {
+	int ExtraPort = 0;
 	int *pPort;
 	const char *pName;
 	switch(Conn)
@@ -3602,7 +3610,14 @@ bool CClient::InitNetworkClientImpl(NETADDR BindAddr, int Conn, char *pError, si
 		pName = "contact";
 		break;
 	default:
-		dbg_assert_failed("unreachable");
+		if(Conn < CONN_BOT_FIRST || Conn >= NUM_CONNS)
+		{
+			str_copy(pError, "Invalid fleet connection", ErrorSize);
+			return false;
+		}
+		pPort = &ExtraPort;
+		pName = "fleet";
+		break;
 	}
 	if(m_aNetClient[Conn].State() != NETSTATE_OFFLINE)
 	{
@@ -4627,6 +4642,8 @@ void CClient::RegisterCommands()
 {
 	m_pConsole = Kernel()->RequestInterface<IConsole>();
 
+	m_pConsole->Register("dummy_fleet", "i[count]", CFGFLAG_CLIENT, Con_DummyFleet, this, "Connect one to five dummies");
+	m_pConsole->Register("dummy_fleet_status", "", CFGFLAG_CLIENT, Con_FleetStatus, this, "Print fleet connection state");
 	m_pConsole->Register("dummy_connect", "", CFGFLAG_CLIENT, Con_DummyConnect, this, "Connect dummy");
 	m_pConsole->Register("dummy_disconnect", "", CFGFLAG_CLIENT, Con_DummyDisconnect, this, "Disconnect dummy");
 	m_pConsole->Register("dummy_reset", "", CFGFLAG_CLIENT, Con_DummyResetInput, this, "Reset dummy");

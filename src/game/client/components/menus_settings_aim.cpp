@@ -465,6 +465,8 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 				else
 					Hint(A, Localize("Connect to analyze the map."));
 			}
+			Toggle(A, &g_Config.m_ClAutoPvpRoam, Localize("Patrol while searching"));
+			Toggle(A, &g_Config.m_ClAutoPvpTransit, Localize("Verified PvP freeze crossing"));
 			NextColumn();
 			auto B = Card(Right, Localize("CONTROL & OVERRIDE"), 312.0f);
 			Toggle(B, &g_Config.m_ClAutoPvpFullControl, Localize("Full bot control"));
@@ -536,8 +538,17 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			static CButtonContainer s_ConnectDummy;
 			const char *apConnect[] = {Localize("Connect dummy")};
 			int Connect = -1;
-			if(Choices(A, &Connect, apConnect, 1, &s_ConnectDummy) && Client()->State() == IClient::STATE_ONLINE && !Client()->DummyConnected() && !Client()->DummyConnecting())
-				Client()->DummyConnect();
+			if(Choices(A, &Connect, apConnect, 1, &s_ConnectDummy) && Client()->State() == IClient::STATE_ONLINE)
+			{
+				g_Config.m_ClDummyDuel = 1;
+				g_Config.m_ClCompanion = 0;
+				g_Config.m_ClAutoPvp = 0;
+				Client()->ConnectDummyFleet(g_Config.m_ClDummyFleetCount);
+			}
+			Slider(A, &g_Config.m_ClDummyFleetCount, Localize("Dummy count"), 1, 5);
+			char aFleetStatus[96];
+			str_format(aFleetStatus, sizeof(aFleetStatus), Localize("Connected dummies: %d / %d"), Client()->FleetConnected(), g_Config.m_ClDummyFleetCount);
+			Hint(A, aFleetStatus);
 			Hint(A, Client()->DummyConnected() ? Localize("Dummy connected.") : Client()->DummyConnecting() ? Localize("Dummy connecting...") :
 															  Localize("Connect to a server first."));
 			Slider(A, &g_Config.m_ClDummyDuelRange, Localize("Opponent search"), 200, 12000);
@@ -545,9 +556,14 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			NextColumn();
 			auto B = Card(Right, Localize("DUMMY MOVEMENT"), 312.0f);
 			Toggle(B, &g_Config.m_ClDummyDuelTransit, Localize("Verified solo freeze crossing"));
+			Toggle(B, &g_Config.m_ClDummyDuelRoam, Localize("Patrol while searching"));
 			Hint(B, Localize("No verified exit: seek a safe route."));
 			Hint(B, Localize("Uses the shared PvP hook and hammer settings."));
-			Hint(B, Localize("The server must allow dummy connections."));
+			Hint(B, Localize("The server must allow six clients from one IP."));
+			Hint(B, Localize("Extra connections start five seconds apart."));
+			Hint(B, Localize("Two to five dummies require protocol 0.6."));
+			if(Client()->FleetError()[0])
+				Hint(B, Localize(Client()->FleetError()));
 		}
 	}
 	else if(m_AssistTab == 2)

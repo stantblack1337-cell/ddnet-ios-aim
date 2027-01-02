@@ -5,6 +5,7 @@
 #include <engine/shared/config.h>
 
 #include <game/client/components/companion.h>
+#include <game/client/components/duel_agent.h>
 #include <game/client/components/duel_simulation.h>
 #include <game/client/components/flight_view.h>
 #include <game/client/components/freeze_transit.h>
@@ -577,6 +578,79 @@ int main()
   assert(Duel::NearestOpponent(Targets.m_World,1,0,100)==-1);
   Targets.m_World.GetCharacterById(3)->m_FreezeTime=100;
   assert(Duel::NearestOpponent(Targets.m_World,1,0,4000)==3);
+ }
+
+ {
+	 CFixture SoloMain({820, 480}, {600, 945});
+	 for(int Y = 18; Y < 23; ++Y)
+		 for(int X = 24; X < 40; ++X)
+			 SoloMain.m_Map.m_Tiles[Y * CFixtureMap::W + X].m_Index = TILE_FREEZE;
+	 for(int X = 24; X < 40; ++X)
+		 SoloMain.m_Map.m_Tiles[23 * CFixtureMap::W + X].m_Index = TILE_UNFREEZE;
+	 const auto Crossing = FreezeTransit::FindSolo(SoloMain.m_World, 0, {}, vec2(820, 880), true);
+	 assert(Crossing.m_Valid && Crossing.m_Count < 100);
+	 std::puts("active_pvp_transit=passed");
+ }
+ {
+	 CFixture Arena({700, 945}, {500, 945});
+	 Duel::CArena Map;
+	 Map.Begin(CFixtureMap::W, CFixtureMap::H);
+	 while(!Map.Ready())
+		 Map.Update([&](int Id, vec2 P) {
+			 if(Arena.m_Collision.CheckPoint(P))
+				 return static_cast<unsigned char>(Duel::CArena::SOLID | Duel::CArena::HOOKABLE);
+			 if(Duel::Hazard(Arena.m_World, Id, 0))
+				 return static_cast<unsigned char>(Duel::CArena::FREEZE);
+			 return static_cast<unsigned char>(Duel::CArena::SAFE | (Arena.m_Collision.IsOnGround(P, 28) ? Duel::CArena::SUPPORTED : 0));
+		 });
+	 Duel::CAgent Agent;
+	 Duel::CAgentSettings Settings;
+	 const std::array<int, 6> Owned{0, 1, -1, -1, -1, -1};
+	 float Travel = 0;
+	 for(int Tick = 0; Tick < 70; ++Tick)
+	 {
+		 const auto Input = Agent.Think(Arena.m_World, 0, Owned, Map, Settings);
+		 assert(Agent.Target() == -1 && !(Input.m_Fire & 1));
+		 auto *P = Arena.m_World.GetCharacterById(0);
+		 P->OnDirectInput(&Input);
+		 P->OnPredictedInput(&Input);
+		 ++Arena.m_World.m_GameTick;
+		 Arena.m_World.Tick();
+		 P = Arena.m_World.GetCharacterById(0);
+		 assert(P && !P->m_FreezeTime);
+		 Travel = std::max(Travel, distance(P->Core()->m_Pos, vec2(700, 945)));
+	 }
+	 std::printf("patrol_agent travel=%.1f\n", Travel);
+	 std::fflush(stdout);
+	 assert(Travel > 64);
+	 std::puts("patrol_physics=passed");
+	 CFixture Group({600, 945}, {640, 945});
+	 for(int Id = 2; Id <= 6; ++Id)
+	 {
+		 CNetObj_Character Snapshot{};
+		 Snapshot.m_Tick = 1000;
+		 Snapshot.m_X = Id == 6 ? 900 : 660 + Id * 40;
+		 Snapshot.m_Y = 945;
+		 Snapshot.m_HookedPlayer = -1;
+		 Snapshot.m_HookState = HOOK_IDLE;
+		 Snapshot.m_Weapon = WEAPON_HAMMER;
+		 Snapshot.m_AmmoCount = -1;
+		 Group.m_World.NetCharAdd(Id, &Snapshot, nullptr, 0, false);
+		 auto *P = Group.m_World.GetCharacterById(Id);
+		 P->GiveWeapon(WEAPON_HAMMER);
+		 P->SetActiveWeapon(WEAPON_HAMMER);
+	 }
+	 std::array<Duel::CAgent, 4> Agents;
+	 const std::array<int, 6> AllOwned{0, 1, 2, 3, 4, 5};
+	 Settings.m_Jump = false;
+	 Settings.m_Hook = false;
+	 Settings.m_Transit = false;
+	 for(int Index = 0; Index < 4; ++Index)
+	 {
+		 Agents[Index].Think(Group.m_World, Index + 2, AllOwned, Map, Settings);
+		 assert(Agents[Index].Target() == 6);
+	 }
+	 std::puts("fleet_agents_physics=passed");
  }
 	CFixture single(vec2(1220, 945), vec2(920, 945));
 	CNetObj_PlayerInput one{};

@@ -76,6 +76,8 @@ namespace Duel
 		std::vector<int> m_Regions, m_Queue, m_Boundary;
 		std::vector<std::uint16_t> m_Depth;
 		std::vector<CRegion> m_Traps;
+		std::vector<int> m_PatrolPoints;
+		unsigned m_PatrolSeen = 0;
 		bool Valid(int X, int Y) const { return X >= 0 && Y >= 0 && X < m_Width && Y < m_Height; }
 		int Id(int X, int Y) const { return Y * m_Width + X; }
 		template<class T>
@@ -185,6 +187,19 @@ namespace Duel
 						continue;
 					}
 					m_Cells[m_Cursor] = Provider(m_Cursor, Point(m_Cursor));
+					if((m_Cells[m_Cursor] & (SAFE | SUPPORTED)) == (SAFE | SUPPORTED))
+					{
+						++m_PatrolSeen;
+						if(m_PatrolPoints.size() < 4096)
+							m_PatrolPoints.push_back(m_Cursor);
+						else
+						{
+							const unsigned Slot = (static_cast<unsigned>(m_Cursor) * 2654435761u) % m_PatrolSeen;
+							if(Slot < m_PatrolPoints.size())
+								m_PatrolPoints[Slot] = m_Cursor;
+						}
+					}
+
 					if((m_Cells[m_Cursor] & (SOLID | FREEZE)) == FREEZE)
 						++m_FrozenCells;
 					++m_Cursor;
@@ -389,6 +404,54 @@ namespace Duel
 				Points.erase(Points.begin(), Points.begin() + static_cast<std::ptrdiff_t>(Closest));
 			while(Points.size() > 1 && distance(Origin, Points.front()) < 28)
 				Points.erase(Points.begin());
+		}
+
+		bool PatrolGoal(vec2 Origin, unsigned Sequence, const std::array<int, 8> &Recent, int RecentCount, int HookReach, bool Jump, vec2 &Goal) const
+		{
+			if(!Ready() || m_PatrolPoints.empty() || !std::isfinite(Origin.x) || !std::isfinite(Origin.y))
+				return false;
+			struct CChoice
+			{
+				int m_Cell = -1;
+				float m_Value = -1e20f;
+			};
+			std::array<CChoice, 8> Choices;
+			for(unsigned I = 0; I < 64; ++I)
+			{
+				const int CellId = m_PatrolPoints[(Sequence * 2654435761u + I * 2246822519u) % m_PatrolPoints.size()];
+				const vec2 P = Point(CellId);
+				const float Span = distance(Origin, P);
+				if(Span < 128 || Span > 1536)
+					continue;
+				float Score = std::min(Span, 768.0f) - Span * 0.2f;
+				for(int R = 0; R < std::clamp(RecentCount, 0, 8); ++R)
+					if(Recent[R] >= 0 && distance(P, Point(Recent[R])) < 160)
+						Score -= 512;
+				bool Duplicate = false;
+				for(const auto &C : Choices)
+					Duplicate |= C.m_Cell == CellId;
+				if(Duplicate)
+					continue;
+				for(int C = 0; C < 8; ++C)
+					if(Score > Choices[C].m_Value)
+					{
+						for(int K = 7; K > C; --K)
+							Choices[K] = Choices[K - 1];
+						Choices[C] = {CellId, Score};
+						break;
+					}
+			}
+			for(const auto &C : Choices)
+				if(C.m_Cell >= 0)
+				{
+					const auto Path = Route(Origin, Point(C.m_Cell), HookReach, -1, Jump);
+					if(Path.m_Reached && Path.m_Points.size() > 1)
+					{
+						Goal = Point(C.m_Cell);
+						return true;
+					}
+				}
+			return false;
 		}
 		CRoute Route(vec2 Start, vec2 Goal, int HookReach, int Blocked = -1, bool AllowJump = true) const
 		{

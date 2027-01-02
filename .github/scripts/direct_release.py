@@ -13,7 +13,7 @@ repo = os.environ['GH_REPO']
 source = os.environ.get('SILT_DELIVERY_SOURCE', os.environ['GITHUB_SHA'])
 checks_required = ('slider_mouse_input', 'independent_switch_mouse_input', 'compact_bind_mouse_input',
                    'material_mouse_input', 'reset_preserves_function_states', 'independent_function_commands',
-                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian', 'profile_settings_persisted', 'profile_mouse_input', 'auto_duel_mouse_input', 'full_control_mouse_input', 'containment_mouse_input', 'map_analysis_mouse_input', 'transfer_mouse_input', 'laser_rescue_mouse_input', 'companion_mouse_input', 'pair_flight_mouse_input', 'hover_tuning_mouse_input', 'freeze_crossing_mouse_input', 'fast_pair_route_mouse_input', 'volumetric_impact_mouse_input', 'combat_mobility_mouse_input', 'dummy_duel_mouse_input', 'hook_hammer_mouse_input')
+                   'chain_style_restored', 'color_alpha_round_trip', 'default_language_russian', 'profile_settings_persisted', 'profile_mouse_input', 'auto_duel_mouse_input', 'full_control_mouse_input', 'containment_mouse_input', 'map_analysis_mouse_input', 'transfer_mouse_input', 'laser_rescue_mouse_input', 'companion_mouse_input', 'pair_flight_mouse_input', 'hover_tuning_mouse_input', 'freeze_crossing_mouse_input', 'fast_pair_route_mouse_input', 'volumetric_impact_mouse_input', 'combat_mobility_mouse_input', 'dummy_duel_mouse_input', 'hook_hammer_mouse_input', 'patrol_mouse_input', 'active_transit_mouse_input', 'fleet_count_mouse_input', 'fleet_network_verified')
 
 def gh(*args, optional=False):
     for attempt in range(3):
@@ -46,6 +46,9 @@ def validate_pair(package, menu, assets):
     assert package.get('freeze_transit_physics_verified') is True
     assert package.get('combat_mobility_physics_verified') is True
     assert package.get('dummy_duel_physics_verified') is True
+    assert package.get('patrol_physics_verified') is True
+    assert package.get('active_pvp_transit_verified') is True
+    assert package.get('fleet_agents_physics_verified') is True
     assert package.get('hook_hammer_capture_verified') is True
     assert package.get('duel_physics_verified') is True and package.get('duel_physics_source') == source
     assert any(asset['name'] == 'physics-checks.txt' for asset in assets)
@@ -73,6 +76,13 @@ def main():
     folder.mkdir(exist_ok=True)
     if mode == 'menu':
         menu = json.loads(Path('native-menu-review/interaction-checks.json').read_text())
+        network = json.loads(Path('native-menu-review/fleet-network-checks.json').read_text())
+        assert network['source_commit'] == source and network['dummies'] == 5 and network['owned_connections'] == 6
+        assert network['all_five_pvp_targets_verified'] is True and network['extra_bot_authoritative_movement_verified'] is True
+        menu['fleet_network_verified'] = network['fleet_network_verified'] is True
+        shutil.copyfile('native-menu-review/fleet-network-checks.json', folder / 'fleet-network-checks.json')
+        shutil.copyfile('native-menu-review/fleet-patrol-settings.png', folder / 'fleet-patrol-preview.png')
+        shutil.copyfile('native-menu-review/patrol-pvp-settings.png', folder / 'patrol-pvp-preview.png')
         assert all(menu.get(key) is True for key in checks_required)
         menu['source_commit'] = source
         menu['ui_run'] = os.environ.get('SILT_UI_RUN', os.environ['GITHUB_RUN_ID'])
@@ -91,7 +101,7 @@ def main():
                         str(folder / 'validation.json'), 'data/touch_controls.json'], env=env, check=True)
         package = json.loads((folder / 'validation.json').read_text())
         physics = Path('build-duel-physics-results.txt').read_text()
-        assert 'source_commit=' + source in physics and 'physics_result=passed' in physics and 'laser_rescue=passed' in physics and 'companion_physics=passed' in physics and 'pair_flight_physics=passed' in physics and 'flight_camera_state=passed' in physics and 'pair_hover_rescue=passed' in physics and 'freeze_transit_physics=passed' in physics and 'fast_pair_route=passed' in physics and 'combat_mobility_physics=passed' in physics and 'dummy_duel_physics=passed' in physics and 'hook_hammer_capture=passed' in physics
+        assert 'source_commit=' + source in physics and 'physics_result=passed' in physics and 'laser_rescue=passed' in physics and 'companion_physics=passed' in physics and 'pair_flight_physics=passed' in physics and 'flight_camera_state=passed' in physics and 'pair_hover_rescue=passed' in physics and 'freeze_transit_physics=passed' in physics and 'fast_pair_route=passed' in physics and 'combat_mobility_physics=passed' in physics and 'dummy_duel_physics=passed' in physics and 'hook_hammer_capture=passed' in physics and 'patrol_physics=passed' in physics and 'active_pvp_transit=passed' in physics and 'fleet_agents_physics=passed' in physics
         package['duel_physics_verified'] = True
         package['laser_rescue_physics_verified'] = True
         package['companion_physics_verified'] = True
@@ -100,6 +110,9 @@ def main():
         package['freeze_transit_physics_verified'] = True
         package['combat_mobility_physics_verified'] = True
         package['dummy_duel_physics_verified'] = True
+        package['patrol_physics_verified'] = True
+        package['active_pvp_transit_verified'] = True
+        package['fleet_agents_physics_verified'] = True
         package['hook_hammer_capture_verified'] = True
         package['duel_physics_source'] = source
         (folder / 'validation.json').write_text(json.dumps(package, indent=2) + '\n')

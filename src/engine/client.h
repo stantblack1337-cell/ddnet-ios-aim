@@ -125,6 +125,10 @@ public:
 		CONN_MAIN = 0,
 		CONN_DUMMY,
 		CONN_CONTACT,
+		CONN_BOT_FIRST,
+		CONN_BOT_SECOND,
+		CONN_BOT_THIRD,
+		CONN_BOT_FOURTH,
 		NUM_CONNS,
 	};
 
@@ -219,6 +223,11 @@ public:
 	// dummy
 	virtual void DummyDisconnect(const char *pReason) = 0;
 	virtual void DummyConnect() = 0;
+	virtual void ConnectDummyFleet(int) { DummyConnect(); }
+	virtual int FleetConnected() const { return DummyConnected() ? 1 : 0; }
+	virtual int FleetClientId(int) const { return -1; }
+	virtual const char *FleetError() const { return ""; }
+
 	virtual bool DummyConnected() const = 0;
 	virtual bool DummyConnecting() const = 0;
 	virtual bool DummyConnectingDelayed() const = 0;
@@ -419,6 +428,11 @@ public:
 	virtual void OnWindowResize() = 0;
 
 	virtual int OnSnapInput(int *pData, bool Dummy, bool Force) = 0;
+	virtual int OnFleetSnapshot(int, int, int, const CSnapshot *, int *) { return 0; }
+	virtual int OnFleetTick(int, int, int *) { return 0; }
+	virtual void OnFleetDisconnect(int) {}
+	virtual void OnFleetTuning(int, const int *, int) {}
+
 	virtual void OnDummySwap() = 0;
 	virtual void SendDummyInfo(bool Start) = 0;
 

@@ -3,6 +3,7 @@
 #ifndef ENGINE_CLIENT_CLIENT_H
 #define ENGINE_CLIENT_CLIENT_H
 
+#include "fleet_peer.h"
 #include "graph.h"
 #include "smooth_time.h"
 
@@ -78,6 +79,16 @@ class CClient : public IClient, public CDemoPlayer::IListener
 	IUpdater *m_pUpdater = nullptr;
 
 	CNetClient m_aNetClient[NUM_CONNS];
+	std::array<std::unique_ptr<CFleetPeer>, 4> m_apFleet;
+	int m_FleetWanted = 0;
+	int64_t m_LastFleetConnect = 0;
+	char m_aFleetError[160]{};
+	void PumpFleet();
+	void SendFleetInput(int Index, int Tick, bool Recompute);
+	void ProcessFleetPacket(CNetChunk *pPacket, int Index);
+	void StopFleetPeer(int Index, const char *pReason);
+	void StopFleet();
+
 	CDemoPlayer m_DemoPlayer;
 	CDemoRecorder m_aDemoRecorders[RECORDER_MAX];
 	CDemoRecorder m_aDemoRecordersSixup[RECORDER_MAX];
@@ -344,6 +355,11 @@ public:
 
 	void DummyDisconnect(const char *pReason) override;
 	void DummyConnect() override;
+	void ConnectDummyFleet(int Count) override;
+	int FleetConnected() const override;
+	int FleetClientId(int Index) const override;
+	const char *FleetError() const override { return m_aFleetError; }
+
 	bool DummyConnected() const override;
 	bool DummyConnecting() const override;
 	bool DummyConnectingDelayed() const override;
@@ -428,6 +444,8 @@ public:
 	static void Con_Connect(IConsole::IResult *pResult, void *pUserData);
 	static void Con_Disconnect(IConsole::IResult *pResult, void *pUserData);
 
+	static void Con_DummyFleet(IConsole::IResult *pResult, void *pUserData);
+	static void Con_FleetStatus(IConsole::IResult *pResult, void *pUserData);
 	static void Con_DummyConnect(IConsole::IResult *pResult, void *pUserData);
 	static void Con_DummyDisconnect(IConsole::IResult *pResult, void *pUserData);
 	static void Con_DummyResetInput(IConsole::IResult *pResult, void *pUserData);

@@ -2589,6 +2589,8 @@ if(CLIENT)
     blocklist_driver.h
     checksum.h
     client.cpp
+    client_fleet.cpp
+    fleet_peer.h
     client.h
     demoedit.cpp
     demoedit.h
@@ -2670,6 +2672,8 @@ if(CLIENT)
     components/companion.cpp
     components/companion.h
     components/controls_duel.cpp
+    components/duel_agent.cpp
+    components/duel_agent.h
     components/duel_simulation.cpp
     components/duel_simulation.h
     components/laser_rescue.cpp
@@ -2778,6 +2782,7 @@ if(CLIENT)
     components/voting.cpp
     components/voting.h
     gameclient.cpp
+    gameclient_fleet.cpp
     gameclient.h
     laser_data.cpp
     laser_data.h

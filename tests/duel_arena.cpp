@@ -92,4 +92,16 @@ int main()
 		FastPath.emplace_back(X * 32 + 16, 16);
 	A::Advance(FastPath, vec2(200, 16));
 	assert(!FastPath.empty() && FastPath.front().x > 200);
+	std::vector<unsigned char> PatrolCells(40 * 20, A::SAFE | A::SUPPORTED);
+	A PatrolMap;
+	Build(PatrolMap, 40, 20, PatrolCells);
+	std::array<int, 8> Recent{};
+	vec2 PatrolGoal;
+	assert(PatrolMap.PatrolGoal({300, 300}, 1, Recent, 0, 0, true, PatrolGoal));
+	assert(distance(PatrolGoal, vec2(300, 300)) >= 128);
+	assert(PatrolMap.Flags(PatrolMap.Cell(PatrolGoal)) & A::SUPPORTED);
+	assert(PatrolMap.Route({300, 300}, PatrolGoal, 0).m_Reached);
+	PatrolCells.assign(40 * 20, A::SOLID);
+	Build(PatrolMap, 40, 20, PatrolCells);
+	assert(!PatrolMap.PatrolGoal({300, 300}, 1, Recent, 0, 0, true, PatrolGoal));
 }
