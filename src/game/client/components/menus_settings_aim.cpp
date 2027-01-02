@@ -560,7 +560,7 @@ void CMenus::RenderSettingsAim(CUIRect MainView)
 			Hint(B, Localize("No verified exit: seek a safe route."));
 			Hint(B, Localize("Uses the shared PvP hook and hammer settings."));
 			Hint(B, Localize("The server must allow six clients from one IP."));
-			Hint(B, Localize("Extra connections start five seconds apart."));
+			Hint(B, Localize("Extra connections start eight seconds apart."));
 			Hint(B, Localize("Two to five dummies require protocol 0.6."));
 			if(Client()->FleetError()[0])
 				Hint(B, Localize(Client()->FleetError()));

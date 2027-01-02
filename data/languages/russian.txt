@@ -3821,8 +3821,8 @@ Connected dummies: %d / %d
 The server must allow six clients from one IP.
 == Сервер должен разрешать 6 соединений с одного IP.
 
-Extra connections start five seconds apart.
-== Подключения запускаются с интервалом 5 секунд.
+Extra connections start eight seconds apart.
+== Подключения запускаются с интервалом 8 секунд.
 
 Two to five dummies require protocol 0.6.
 == Для 2–5 дамми требуется протокол 0.6.
