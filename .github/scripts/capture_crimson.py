@@ -358,6 +358,8 @@ try:
         command('assist_touch_status')
         end = time.monotonic() + 10
         while time.monotonic() < end:
+            if process.poll() is not None:
+                raise RuntimeError(f'Native client exited during touch reload: {process.returncode}')
             matches = re.findall(r'assist-touch: present=(\d+) visible=(\d+) menu=(\d+) ordinary=(\d+) total=(\d+) touch=(\d+)', (review / 'client.log').read_text(errors='replace')[offset:])
             if matches:
                 return dict(zip(('present', 'visible', 'menu', 'ordinary', 'total', 'touch'), map(int, matches[-1])))
