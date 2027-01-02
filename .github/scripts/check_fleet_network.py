@@ -46,7 +46,7 @@ def wait_for(test, seconds):
 client = root / 'build-native-menu' / 'DDNet'
 server = root / 'build-native-menu' / 'DDNet-Server'
 base = [str(client), 'loglevel 2', 'cl_menu_map ""', 'snd_enable 0', 'cl_show_welcome 0',
-        'cl_skip_start_menu 1', 'gfx_backend OpenGL', 'gfx_fullscreen 0', 'gfx_screen_width 640',
+        'cl_skip_start_menu 1', 'cl_auto_demo_record 1', 'gfx_backend OpenGL', 'gfx_fullscreen 0', 'gfx_screen_width 640',
         'gfx_screen_height 360', 'cl_refresh_rate 120', 'cl_refresh_rate_inactive 120', 'gfx_refresh_rate 120']
 try:
     launch([str(server), 'bindaddr 127.0.0.1', 'sv_port 18303', 'sv_register 0', 'sv_name FleetFixture',
@@ -61,6 +61,7 @@ try:
            main_log, root / 'fleet-main-home')
     wait_for(lambda: fifo.exists() and 'fifo: Opened fifo' in main_log.read_text(errors='replace'), 40)
     wait_for(lambda: len(re.findall('player has entered the game', server_log.read_text(errors='replace'))) >= 2, 40)
+    wait_for(lambda: 'demo_recorder: Recording to' in main_log.read_text(errors='replace'), 40)
     command('dummy_fleet 5')
     def connected():
         command('dummy_fleet_status')
